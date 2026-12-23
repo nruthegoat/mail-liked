@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 const PORT = process.env.PORT || 8787;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+const UA_MOBILE = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36";
 const ALLOW = /(^|\.)(mail\.ru|my\.mail\.ru|foto\.mail\.ru|cdn-vk\.net)$/i;
 
 function send(res, status, type, body){
@@ -20,11 +21,12 @@ function proxy(target, cookie, res, depth = 0){
   try { u = new URL(target); } catch { return send(res, 400, "text/plain", "bad url"); }
   if (!ALLOW.test(u.hostname)) return send(res, 400, "text/plain", "host not allowed: " + u.hostname);
 
+  const mobile = /^m\./i.test(u.hostname);
   const headers = {
-    "user-agent": UA,
+    "user-agent": mobile ? UA_MOBILE : UA,
     "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "accept-language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-    "referer": "https://my.mail.ru/",
+    "referer": mobile ? "https://m.my.mail.ru/" : "https://my.mail.ru/",
     "upgrade-insecure-requests": "1"
   };
   if (cookie) headers["cookie"] = cookie;

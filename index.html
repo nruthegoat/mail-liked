@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mail.ru Liked Feed</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --line:#252c36; --fg:#e6edf3; --dim:#8b949e;
+    --acc:#3d8bfd; --ok:#2ea043; --warn:#d29922; --bad:#f85149;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
+  aside{width:360px;min-width:360px;background:var(--panel);border-right:1px solid var(--line);
+        padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+  h1{font-size:15px;margin:0;letter-spacing:.3px}
+  h1 span{color:var(--acc)}
+  label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);display:block;margin-bottom:4px}
+  textarea,select,input[type=number],input[type=text]{
+    width:100%;background:#0b0f14;border:1px solid var(--line);color:var(--fg);
+    border-radius:6px;padding:7px 8px;font:inherit;font-size:13px}
+  textarea{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .row{display:flex;gap:8px}
+  .row>*{flex:1;min-width:0}
+  button{background:#21262d;border:1px solid var(--line);color:var(--fg);border-radius:6px;
+         padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
+  button:hover{background:#2b333d}
+  button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+  button.primary:hover{background:#2f7ae5}
+  button:disabled{opacity:.45;cursor:default}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{padding:4px 8px;font-size:12px;border-radius:20px}
+  .chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .check{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--dim)}
+  .check input{width:auto}
+  #log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim);
+       background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:8px;
+       height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+  #log .e{color:var(--bad)} #log .w{color:var(--warn)} #log .s{color:var(--ok)}
+  #log div[data-raw]{cursor:pointer} #log div[data-raw]:hover{color:var(--fg)}
+  details{border:1px solid var(--line);border-radius:6px;padding:8px;background:#0b0f14}
+  summary{cursor:pointer;font-size:12.5px;color:var(--dim);outline:none}
+  main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);
+         background:var(--panel);flex-wrap:wrap}
+  header .stat{font-size:12.5px;color:var(--dim)}
+  header .stat b{color:var(--fg)}
+  #feed{flex:1;overflow-y:auto;padding:16px;display:grid;
+        grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-content:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+        display:flex;flex-direction:column;transition:border-color .15s}
+  .card:hover{border-color:#3a4553}
+  .thumb{position:relative;aspect-ratio:16/10;background:#0b0f14 center/cover no-repeat;display:block}
+  .thumb video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+  .badge{position:absolute;top:7px;left:7px;background:#000b;backdrop-filter:blur(4px);
+         font-size:11px;padding:2px 7px;border-radius:20px;color:#fff;letter-spacing:.2px}
+  .badge.fresh{background:#2ea043dd} .badge.mid{background:#d29922dd} .badge.old{background:#000b}
+  .body{padding:9px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .title{font-size:13px;line-height:1.35;max-height:5.4em;overflow:hidden;
+         display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+  .meta{display:flex;gap:9px;font-size:11.5px;color:var(--dim);margin-top:auto;flex-wrap:wrap}
+  .meta a{color:var(--acc);text-decoration:none}
+  .meta a:hover{text-decoration:underline}
+  .comm{color:#a5b3c2}
+  .empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:70px 20px;line-height:1.9}
+  .empty b{color:var(--fg)}
+  #diag{display:flex;flex-direction:column;gap:5px;font-size:11.5px;max-height:190px;overflow-y:auto}
+  #diag .d{display:flex;gap:7px;align-items:center;background:#0b0f14;border:1px solid var(--line);
+           border-radius:5px;padding:5px 7px}
+  #diag .d.ok{border-color:#1c3a26} #diag .d.bad{border-color:#4a2020}
+  #diag .d span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #diag .d a,#diag .d button{font-size:11px;padding:2px 6px;border-radius:4px}
+  #overlay{position:fixed;inset:0;background:#000d;display:none;padding:40px;z-index:50}
+  #overlay.on{display:block}
+  #overlay pre{background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:14px;
+               height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0}
+  #overlay .close{position:absolute;top:14px;right:20px}
+  @media(max-width:820px){
+    body{flex-direction:column;height:auto;overflow:auto}
+    aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
+    main{overflow:visible} #feed{overflow:visible}
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <h1>mail.ru <span>liked feed</span></h1>
+
+  <div>
+    <label for="accounts">Accounts (one per line)</label>
+    <textarea id="accounts" rows="6" placeholder="https://my.mail.ru/mail/loli71/
+natali258"></textarea>
+  </div>
+
+  <div>
+    <label for="proxy">Transport</label>
+    <select id="proxy"></select>
+    <input id="customProxy" type="text" placeholder="http://localhost:8787/?url={url}" style="margin-top:6px;display:none">
+    <div class="check" style="margin-top:7px">
+      <input id="autoAll" type="checkbox"><label for="autoAll" style="margin:0">try every transport</label>
+    </div>
+  </div>
+
+  <div>
+    <label>Post age</label>
+    <div class="chips" id="presets">
+      <button data-min="0" data-max="1">24h</button>
+      <button data-min="0" data-max="3">3d</button>
+      <button data-min="0" data-max="7">1w</button>
+      <button data-min="0" data-max="30">1mo</button>
+      <button data-min="0" data-max="365">1y</button>
+      <button data-min="0" data-max="0">all</button>
+    </div>
+    <div class="row" style="margin-top:7px">
+      <div><label for="minAge">min (days)</label><input id="minAge" type="number" min="0" step="0.5" value="0"></div>
+      <div><label for="maxAge">max (days)</label><input id="maxAge" type="number" min="0" step="0.5" value="7"></div>
+    </div>
+    <div class="check" style="margin-top:7px">
+      <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
+    </div>
+  </div>
+
+  <div class="row">
+    <button class="primary" id="run">Collect</button>
+    <button id="stop" disabled>Stop</button>
+  </div>
+  <div class="row">
+    <button id="diagnose">Diagnose</button>
+    <button id="clear">Clear feed</button>
+    <button id="export">JSON</button>
+  </div>
+
+  <div>
+    <label>Accounts status</label>
+    <div id="diag"></div>
+  </div>
+
+  <details>
+    <summary>Paste HTML manually (bypasses CORS)</summary>
+    <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+      <input id="pasteName" type="text" placeholder="account name">
+      <textarea id="pasteHtml" rows="5" placeholder="Ctrl+U on the /video-liked page → copy the source → paste here"></textarea>
+      <button id="pasteGo">Parse pasted HTML</button>
+    </div>
+  </details>
+
+  <div id="log"></div>
+</aside>
+
+<main>
+  <header>
+    <span class="stat">in feed: <b id="count">0</b></span>
+    <span class="stat">accounts: <b id="accCount">0</b></span>
+    <span style="flex:1"></span>
+    <select id="sort" style="width:auto">
+      <option value="new">newest first</option>
+      <option value="old">oldest first</option>
+      <option value="rand">shuffled</option>
+    </select>
+    <select id="typeFilter" style="width:auto">
+      <option value="all">all types</option>
+      <option value="video">video only</option>
+      <option value="post">posts only</option>
+    </select>
+  </header>
+  <div id="feed"><div class="empty">Paste accounts on the left, hit <b>Collect</b>.<br>Target endpoint is <b>/video-liked</b>.</div></div>
+</main>
+
+<div id="overlay"><button class="close">close</button><pre></pre></div>
+
+<script>
+"use strict";
+
+/* ---------- transports ---------- */
+const PROXIES = [
+  { id:"same",      label:"same-origin /fetch",   tpl:"./fetch?url={url}" },
+  { id:"local",     label:"local proxy (localhost:8787)", tpl:"http://localhost:8787/?url={url}" },
+  { id:"jinaHtml",  label:"r.jina.ai (html mode)",  tpl:"https://r.jina.ai/{url}", raw:true,
+    headers:{ "X-Return-Format":"html" } },
+  { id:"allorigins",label:"allorigins.win (raw)",   tpl:"https://api.allorigins.win/raw?url={url}", retry:2 },
+  { id:"codetabs",  label:"codetabs.com proxy",     tpl:"https://api.codetabs.com/v1/proxy?quest={url}" },
+  { id:"isogit",    label:"cors.isomorphic-git.org",tpl:"https://cors.isomorphic-git.org/{url}", raw:true },
+  { id:"whatever",  label:"whateverorigin.org",     tpl:"https://whateverorigin.org/get?url={url}", json:true },
+  { id:"jina",      label:"r.jina.ai (markdown)",   tpl:"https://r.jina.ai/{url}", raw:true, md:true },
+  { id:"custom",    label:"custom template…",       tpl:"" },
+  { id:"direct",    label:"direct (CORS-blocked)",  tpl:"{url}", raw:true }
+];
+const MONTHS = { январ:0, феврал:1, марта:2, апреля:3, мая:4, июн:5, июл:6,
+                 августа:7, сентября:8, октября:9, ноября:10, декабря:11 };
+const DAY = 86400000;
+
+const $ = s => document.querySelector(s);
+const state = { items:[], seen:new Set(), accounts:[], running:false, abort:false, diag:new Map() };
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("mlk."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem("mlk."+k, JSON.stringify(v)); }catch{} }
+};
+
+/* ---------- logging ---------- */
+function log(msg, cls="", raw){
+  const el = document.createElement("div");
+  if(cls) el.className = cls;
+  el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
+  if(raw){
+    el.dataset.raw = "1";
+    el.title = "click to inspect the raw response";
+    el.onclick = () => showRaw(raw);
+  }
+  $("#log").appendChild(el);
+  $("#log").scrollTop = 1e9;
+}
+function showRaw(text){
+  $("#overlay pre").textContent = text.slice(0, 400000);
+  $("#overlay").classList.add("on");
+}
+$("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
+$("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
+
+/* ---------- transport UI ---------- */
+const proxySel = $("#proxy");
+PROXIES.forEach(p => {
+  const o = document.createElement("option");
+  o.value = p.id; o.textContent = p.label;
+  proxySel.appendChild(o);
+});
+proxySel.value = store.get("proxy", "same");
+$("#customProxy").value = store.get("customProxy", "");
+$("#customProxy").style.display = proxySel.value === "custom" ? "block" : "none";
+$("#autoAll").checked = store.get("autoAll", false);
+proxySel.onchange = () => {
+  store.set("proxy", proxySel.value);
+  $("#customProxy").style.display = proxySel.value === "custom" ? "block" : "none";
+};
+$("#customProxy").oninput = e => store.set("customProxy", e.target.value);
+$("#autoAll").onchange = e => store.set("autoAll", e.target.checked);
+
+function buildChain(){
+  const first = PROXIES.find(p => p.id === proxySel.value);
+  const chain = [];
+  if(first && first.id === "custom"){
+    const t = $("#customProxy").value.trim();
+    if(t) chain.push({ id:"custom", tpl:t, raw:true });
+  } else if(first) chain.push(first);
+
+  if($("#autoAll").checked){
+    for(const p of PROXIES){
+      if(p.id === "custom" || p.id === first?.id) continue;
+      chain.push(p);
+    }
+  }
+  return chain;
+}
+
+/* ---------- fetch with retry ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function grab(p, url){
+  const target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
+  const tries = 1 + (p.retry || 0);
+  let lastErr;
+  for(let i = 0; i < tries; i++){
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 25000);
+    try{
+      const res = await fetch(target, {
+        signal: ctl.signal, redirect:"follow", headers: p.headers || {}
+      });
+      if(!res.ok) throw new Error("HTTP " + res.status);
+      let text = await res.text();
+      if(p.json){
+        let j;
+        try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); }
+        text = j.contents || j.body || j.data || "";
+      }
+      return text;
+    }catch(err){
+      lastErr = err;
+      if(i < tries - 1) await sleep(900);
+    }finally{ clearTimeout(timer); }
+  }
+  throw lastErr;
+}
+
+/* ---------- sanity ---------- */
+function unescapeHtml(s){
+  if(!/&lt;\s*(div|a|span)/.test(s)) return s;
+  const t = document.createElement("textarea");
+  t.innerHTML = s;
+  return t.value;
+}
+function looksLikeLogin(s){
+  return /name=["']?password|id=["']?loginForm/i.test(s) && !/history-event|multipost|_groupvideo/i.test(s);
+}
+function countMarkers(s){ return (s.match(/multipost|_groupvideo/g) || []).length; }
+
+/* ---------- date parsing ---------- */
+function parseDate(card){
+  const now = Date.now();
+  const t = card.querySelector("time[datetime]");
+  if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return v; }
+  for(const attr of ["data-date","data-ts","data-time","data-created","data-published"]){
+    const el = card.querySelector("[" + attr + "]");
+    if(!el) continue;
+    const raw = el.getAttribute(attr);
+    let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
+    if(v && v < 1e12) v *= 1000;
+    if(!isNaN(v) && v > 0) return v;
+  }
+  const txt = card.textContent || "";
+  let m;
+  if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(txt)))
+    return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
+  if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(txt)))
+    return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+  if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(txt))){
+    const y = m[3] ? +m[3] : new Date().getFullYear();
+    const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+    return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
+  }
+  if(/позавчера/i.test(txt)) return now - 2*DAY;
+  if(/вчера/i.test(txt)) return now - DAY;
+  if(/сегодня|только что/i.test(txt)) return now;
+  if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год)/i.exec(txt))){
+    const n = +m[1], u = m[2].toLowerCase();
+    if(u.startsWith("мин")) return now - n*60000;
+    if(u.startsWith("час")) return now - n*3600000;
+    if(u.startsWith("дн") || u.startsWith("день") || u.startsWith("дня")) return now - n*DAY;
+    if(u.startsWith("недел")) return now - n*7*DAY;
+    if(u.startsWith("месяц")) return now - n*30*DAY;
+    if(u.startsWith("год")) return now - n*365*DAY;
+  }
+  return null;
+}
+
+/* ---------- html parsing ---------- */
+function absolutize(href, base){
+  try{ return new URL(href, base).href; }catch{ return null; }
+}
+
+function parseHtml(html, account, silent){
+  const base = "https://my.mail.ru/mail/" + account + "/video-liked";
+  const doc = new DOMParser().parseFromString(unescapeHtml(html), "text/html");
+
+  let cards = [...doc.querySelectorAll(".b-history-event")];
+  if(!cards.length) cards = [...doc.querySelectorAll('[class*="history-event"]')];
+  if(!cards.length){
+    cards = [...new Set([...doc.querySelectorAll('a[href*="/multipost/"], a[href*="/_groupvideo/"]')]
+      .map(a => a.closest("div,li,article") || a.parentElement).filter(Boolean))];
+  }
+  if(!silent) log(account + ": " + cards.length + " block(s)");
+
+  const out = [];
+  for(const card of cards){
+    const hrefs = [...card.querySelectorAll("a[href]")].map(a => a.getAttribute("href")).filter(Boolean);
+    const postHref = hrefs.find(h => /\/multipost\/|_groupvideo/.test(h));
+    const commHref = hrefs.find(h => /\/community\//.test(h));
+    const isVideo = hrefs.some(h => /_groupvideo/.test(h));
+
+    const titleEl = card.querySelector('[class*="title"], h2, h3, h4')
+      || [...card.querySelectorAll("a[href]")].sort((a,b) => b.textContent.length - a.textContent.length)[0];
+    const title = (titleEl?.textContent || "").replace(/\s+/g," ").trim().slice(0, 400);
+
+    const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
+    const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
+    const img = card.querySelector("img[src], img[data-src], img[data-original]");
+    let thumb = img?.getAttribute("src") || img?.getAttribute("data-src") || img?.getAttribute("data-original") || "";
+    if(!thumb){
+      const bm = /url\(['"]?([^'")]+)/.exec(card.getAttribute("style") || "");
+      if(bm) thumb = bm[1];
+    }
+    if(!postHref && !title && !thumb && !src) continue;
+
+    const comm = commHref ? (/\/community\/([^/?#]+)/.exec(commHref) || [])[1] || "" : "";
+    const countIn = sel => {
+      const el = card.querySelector('[class*="' + sel + '"]');
+      const n = el ? (/(\d+)/.exec(el.textContent || "") || [])[1] : null;
+      return n ? +n : null;
+    };
+
+    out.push({
+      account, title: title || (comm || "untitled"),
+      url: postHref ? absolutize(postHref, base) : null,
+      community: comm,
+      communityUrl: commHref ? absolutize(commHref, base) : null,
+      thumb: thumb ? absolutize(thumb, base) : null,
+      video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null,
+      likes: countIn("like"), comments: countIn("comment"),
+      ts: parseDate(card), isVideo
+    });
+  }
+  return out;
+}
+
+/* ---------- markdown parsing ---------- */
+function parseMarkdown(md, account){
+  const base = "https://my.mail.ru/mail/" + account + "/video-liked";
+  const out = [], seen = new Set();
+
+  for(const line of md.split("\n")){
+    const urls = line.match(/https?:\/\/[^\s)\]"'<>]+/g) || [];
+    const post = urls.find(u => /multipost|_groupvideo/.test(u));
+    if(!post || seen.has(post)) continue;
+    seen.add(post);
+
+    const comm = (/\/community\/([^/?#]+)/.exec(post) || [])[1] || "";
+    const imgUrl = urls.find(u => /\.(jpe?g|png|webp|gif)/i.test(u)) || null;
+    const title = line
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+      .replace(/https?:\/\/[^\s)\]"'<>]+/g, "")
+      .replace(/^[\s>*\-–—]+/, "")
+      .replace(/\s+/g, " ").trim().slice(0, 400);
+
+    out.push({
+      account, title: title || comm || "untitled",
+      url: absolutize(post, base), community: comm,
+      communityUrl: comm ? "https://my.mail.ru/community/" + comm : null,
+      thumb: imgUrl, video: null, likes: null, comments: null,
+      ts: null, isVideo: /_groupvideo/.test(post)
+    });
+  }
+  return out;
+}
+
+/* ---------- fetch + parse with verification ---------- */
+async function fetchAndParse(url, account){
+  const chain = buildChain();
+  const failures = [];
+
+  for(const p of chain){
+    if(state.abort) throw new Error("stopped");
+    try{
+      const text = await grab(p, url);
+      if(!text || text.length < 500) throw new Error("only " + (text||"").length + " bytes");
+      if(looksLikeLogin(text)) throw new Error("login wall");
+
+      const items = p.md ? parseMarkdown(text, account) : parseHtml(text, account, true);
+      if(!items.length){
+        const markers = countMarkers(text);
+        throw new Error("0 parsed" + (markers ? " (" + markers + " links present)" : " (no post links)"));
+      }
+      log("ok ← " + p.id + " → " + items.length + " post(s)", "s", text);
+      return { items, via:p.id };
+    }catch(err){
+      if(err.message === "stopped") throw err;
+      failures.push(p.id + ": " + err.message);
+      log("fail ← " + p.id + ": " + err.message, "w");
+    }
+    await sleep(200);
+  }
+  throw new Error(failures.join(" | "));
+}
+
+/* ---------- feed ---------- */
+function addItems(items){
+  let added = 0;
+  for(const it of items){
+    const key = it.url || (it.account + "|" + it.title + "|" + it.community);
+    if(state.seen.has(key)) continue;
+    state.seen.add(key); state.items.push(it); added++;
+  }
+  return added;
+}
+
+function ageDays(it){ return it.ts ? (Date.now() - it.ts) / DAY : null; }
+
+function visible(){
+  const min = parseFloat($("#minAge").value) || 0;
+  const max = parseFloat($("#maxAge").value) || 0;
+  const hide = $("#hideUndated").checked;
+  const type = $("#typeFilter").value;
+
+  const list = state.items.filter(it => {
+    if(type === "video" && !it.isVideo) return false;
+    if(type === "post" && it.isVideo) return false;
+    if(!it.ts) return !hide;
+    const a = ageDays(it);
+    if(a < min) return false;
+    if(max > 0 && a > max) return false;
+    return true;
+  });
+
+  const sort = $("#sort").value;
+  if(sort === "new") list.sort((a,b) => (b.ts||0) - (a.ts||0));
+  else if(sort === "old") list.sort((a,b) => (a.ts||9e15) - (b.ts||9e15));
+  else list.sort(() => Math.random() - .5);
+  return list;
+}
+
+function fmtAge(ts){
+  if(!ts) return "no date";
+  const a = (Date.now() - ts) / DAY;
+  if(a < 1/24) return Math.max(1, Math.round(a*1440)) + "m";
+  if(a < 1) return Math.round(a*24) + "h";
+  if(a < 45) return Math.round(a) + "d";
+  if(a < 730) return Math.round(a/30) + "mo";
+  return Math.round(a/365) + "y";
+}
+
+function render(){
+  const list = visible();
+  const feed = $("#feed");
+  feed.innerHTML = "";
+  $("#count").textContent = list.length;
+  $("#accCount").textContent = state.accounts.length;
+
+  if(!list.length){
+    feed.innerHTML = '<div class="empty">Nothing here. Loosen the age filter or check the status panel.</div>';
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  for(const it of list){
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const a = document.createElement("a");
+    a.className = "thumb";
+    a.href = it.url || "#";
+    a.target = "_blank"; a.rel = "noopener";
+
+    const a2 = ageDays(it);
+    const badge = document.createElement("span");
+    badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old");
+    badge.textContent = fmtAge(it.ts);
+    a.appendChild(badge);
+
+    if(it.video){
+      const v = document.createElement("video");
+      v.src = it.video; v.controls = true; v.preload = "none"; v.muted = true;
+      if(it.thumb) v.poster = it.thumb;
+      v.onclick = e => { e.preventDefault(); v.play().catch(()=>{}); };
+      a.appendChild(v);
+    } else if(it.thumb){
+      a.style.backgroundImage = 'url("' + it.thumb.replace(/"/g,'%22') + '")';
+    } else {
+      a.style.background = "linear-gradient(135deg,#1b2430,#0e1116)";
+    }
+    card.appendChild(a);
+
+    const body = document.createElement("div");
+    body.className = "body";
+    const t = document.createElement("div");
+    t.className = "title"; t.textContent = it.title;
+    body.appendChild(t);
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const who = document.createElement("span");
+    who.className = "comm";
+    who.textContent = "@" + it.account + (it.community ? " · " + it.community : "");
+    meta.appendChild(who);
+    if(it.likes != null){ const s = document.createElement("span"); s.textContent = "♥ " + it.likes; meta.appendChild(s); }
+    if(it.comments != null){ const s = document.createElement("span"); s.textContent = "💬 " + it.comments; meta.appendChild(s); }
+    if(it.url){
+      const link = document.createElement("a");
+      link.href = it.url; link.target = "_blank"; link.rel = "noopener"; link.textContent = "open";
+      meta.appendChild(link);
+    }
+    body.appendChild(meta);
+    card.appendChild(body);
+    frag.appendChild(card);
+  }
+  feed.appendChild(frag);
+}
+
+/* ---------- diagnostics ---------- */
+function diagSet(name, cls, text){
+  state.diag.set(name, { cls, text });
+  const box = $("#diag");
+  box.innerHTML = "";
+  for(const [acc, d] of state.diag){
+    const row = document.createElement("div");
+    row.className = "d " + d.cls;
+    const s = document.createElement("span");
+    s.textContent = acc + " — " + d.text;
+    s.title = d.text;
+    row.appendChild(s);
+    const a = document.createElement("a");
+    a.href = "https://my.mail.ru/mail/" + acc + "/video-liked";
+    a.target = "_blank"; a.rel = "noopener"; a.textContent = "open";
+    row.appendChild(a);
+    const b = document.createElement("button");
+    b.textContent = "paste";
+    b.onclick = () => {
+      $("#pasteName").value = acc;
+      $("#pasteHtml").focus();
+      $("#pasteHtml").scrollIntoView({ block:"center" });
+    };
+    row.appendChild(b);
+    box.appendChild(row);
+  }
+}
+
+async function diagnose(){
+  const names = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+  const name = [...new Set(names)][0];
+  if(!name){ log("add an account first", "e"); return; }
+  const url = "https://my.mail.ru/mail/" + name + "/video-liked";
+  log("diagnosing " + name + " across all transports");
+  for(const p of PROXIES){
+    if(p.id === "custom"){
+      const t = $("#customProxy").value.trim();
+      if(!t) continue;
+    }
+    try{
+      const text = await grab(p, url);
+      const markers = countMarkers(text);
+      const isLogin = looksLikeLogin(text);
+      const items = p.md ? parseMarkdown(text, name) : parseHtml(text, name, true);
+      log(p.id + ": " + text.length + "b · " + markers + " links · " + items.length + " parsed" +
+          (isLogin ? " · LOGIN WALL" : ""), items.length ? "s" : "w", text);
+    }catch(err){
+      log(p.id + ": " + err.message, "e");
+    }
+    await sleep(400);
+  }
+  log("diagnose done — click a line to see the body");
+}
+
+/* ---------- run ---------- */
+function normalizeAccount(raw){
+  let s = raw.trim();
+  if(!s) return null;
+  s = s.replace(/[?#].*$/, "").replace(/\/+$/, "");
+  let m = /my\.mail\.ru\/mail\/([^/]+)/i.exec(s);
+  if(m) return m[1];
+  m = /^\/([^/]+)$/.exec(s);
+  if(m) return m[1];
+  if(/^[\w.\-]+$/.test(s)) return s;
+  return null;
+}
+
+async function run(){
+  if(state.running) return;
+  const names = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+  const uniq = [...new Set(names)];
+  if(!uniq.length){ log("no valid accounts", "e"); return; }
+
+  state.accounts = uniq;
+  state.diag.clear();
+  $("#diag").innerHTML = "";
+  store.set("accounts", $("#accounts").value);
+  state.running = true; state.abort = false;
+  $("#run").disabled = true; $("#stop").disabled = false;
+  log("start: " + uniq.length + " account(s)");
+
+  for(const name of uniq){
+    if(state.abort){ log("stopped", "w"); break; }
+    diagSet(name, "", "fetching…");
+    try{
+      const { items, via } = await fetchAndParse("https://my.mail.ru/mail/" + name + "/video-liked", name);
+      const added = addItems(items);
+      diagSet(name, "ok", added + " new via " + via);
+      log(name + ": +" + added + " (total " + state.items.length + ")", "s");
+      render();
+    }catch(err){
+      diagSet(name, "bad", err.message.slice(0, 160));
+      log(name + ": " + err.message, "e");
+    }
+    await sleep(900 + Math.random()*700);
+  }
+
+  state.running = false;
+  $("#run").disabled = false; $("#stop").disabled = true;
+  render();
+  log("done", "s");
+}
+
+/* ---------- wiring ---------- */
+$("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
+$("#run").onclick = run;
+$("#diagnose").onclick = diagnose;
+$("#stop").onclick = () => { state.abort = true; };
+$("#clear").onclick = () => { state.items = []; state.seen.clear(); render(); };
+$("#export").onclick = () => {
+  const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "liked-" + Date.now() + ".json";
+  a.click();
+};
+["#minAge","#maxAge","#hideUndated","#sort","#typeFilter"].forEach(s => {
+  $(s).oninput = render; $(s).onchange = render;
+});
+$("#presets").onclick = e => {
+  const b = e.target.closest("button");
+  if(!b) return;
+  $("#minAge").value = b.dataset.min;
+  $("#maxAge").value = b.dataset.max;
+  [...$("#presets").children].forEach(x => x.classList.toggle("on", x === b));
+  render();
+};
+$("#pasteGo").onclick = () => {
+  const name = ($("#pasteName").value || "manual").trim();
+  const html = $("#pasteHtml").value;
+  if(html.length < 200){ log("paste the full page source", "e"); return; }
+  const items = parseHtml(html, name, true);
+  if(!items.length){ log(name + ": 0 parsed — wrong page or truncated source", "e"); diagSet(name, "bad", "0 parsed from paste"); return; }
+  log(name + ": +" + addItems(items) + " from pasted source", "s");
+  diagSet(name, "ok", items.length + " parsed from paste");
+  render();
+};
+
+render();
+log("ready. transport is already set to same-origin /fetch");
+</script>
+</body>
+</html>

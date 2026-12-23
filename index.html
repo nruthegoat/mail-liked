@@ -114,7 +114,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 </head>
 <body>
 <aside>
-  <h1>mail.ru <span>liked feed</span> <i>v2.5</i></h1>
+  <h1>mail.ru <span>liked feed</span> <i>v2.6</i></h1>
 
   <div>
     <label for="accounts">Accounts (one per line)</label>
@@ -142,7 +142,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
   <details id="cookiePanel">
     <summary>Session cookie (for the real liked list)</summary>
     <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <p class="hint">my.mail.ru → DevTools → Application → Cookies → my.mail.ru, copy as <code>k=v; k=v</code>.</p>
+      <p class="hint">my.mail.ru → DevTools → Application → Cookies → my.mail.ru, copy as <code>k=v; k=v</code>. Needs the server.mjs forwarding patch to reach mail.ru.</p>
       <textarea id="cookie" rows="3" placeholder="mra=…; Mpopup=…"></textarea>
       <button id="cookieSave">Store cookie</button>
     </div>
@@ -195,7 +195,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
       <div class="check">
         <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
       </div>
-      <p class="hint">Per-fetch funnel, anchor vs kept counts, link rate, DOM samples, upstream error bodies.</p>
+      <p class="hint">Per-fetch funnel, anchor vs kept vs linked counts, DOM samples, upstream error bodies.</p>
       <div class="row">
         <button id="diagCopy">Copy bundle</button>
         <button id="diagDl">.json</button>
@@ -260,8 +260,8 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 
 <script>
 "use strict";
-const VERSION = "2.5";
-const BUILD = "v2.5-live-path";
+const VERSION = "2.6";
+const BUILD = "v2.6-cardroots";
 
 /* ---------- transports ---------- */
 const PROXIES = [
@@ -283,17 +283,19 @@ const SECTIONS = ["video","old-video","community","photo","music","audio","games
 const MONTHS = { январ:0, феврал:1, марта:2, апреля:3, мая:4, июн:5, июл:6, августа:7, сентября:8, октября:9, ноября:10, декабря:11 };
 const DAY = 86400000;
 
-const POST_LINK = /\/multipost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\//;
+const POST_LINK = /\/multipost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/_groupsphoto\//;
+const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\.(mp4|webm)(\?|$)/i;
 const COMM_IN_URL = /\/community\/([^/?#]+)\//;
 const REC_BLOCK = '[class*="recommend"],[class*="similar"],[class*="related"],[class*="more-link"],[class*="load-more"]';
 const CHROME_BLOCK = "aside,nav,footer,header";
-const TIMEISH = 'time, [class*="date"], [class*="time"], [datetime], [class*="ago"]';
+const HEAD_BLOCK = '[class*="b-history-event_head"],[class*="_time"],[class*="ownername"]';
+const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
 const GENERIC_COMMS = ["mir","vkplay"];
 
 const $ = s => document.querySelector(s);
 const state = {
   items:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false,
-  best:new Map(), probeLog:[], lastFailures:[], lastRunAt:0
+  best:new Map(), probeLog:[], lastFailures:[]
 };
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("mlk."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
@@ -310,7 +312,7 @@ const SELF_HASH = fnv(document.querySelector("script").textContent);
 
 /* ---------- diagnostics ---------- */
 const diag = { on:true, t0:Date.now(), env:null, events:[], samples:[], probe:[], funnel:[], notes:[] };
-const MAX_EVENTS = 900, MAX_SAMPLES = 120, MAX_FUNNEL = 200;
+const MAX_EVENTS = 900, MAX_SAMPLES = 140, MAX_FUNNEL = 200;
 function diagEvent(kind, data){ if(!diag.on || diag.events.length >= MAX_EVENTS) return; diag.events.push({ t: Date.now()-diag.t0, kind, ...data }); bumpDiagCount(); }
 function diagSample(rec){ if(!diag.on || diag.samples.length >= MAX_SAMPLES) return; diag.samples.push(rec); bumpDiagCount(); }
 function diagFunnel(rec){ if(diag.funnel.length >= MAX_FUNNEL) return; diag.funnel.push(rec); bumpDiagCount(); }
@@ -336,7 +338,7 @@ function buildBundle(){
   if(!diag.funnel.length) L.push("(none)");
   for(const f of diag.funnel){
     L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes,
-      "status="+(f.status||"-"),"anchors="+f.anchors,"kept="+f.kept,"linked="+f.linked,
+      "status="+(f.status||"-"),"roots="+f.anchors,"kept="+f.kept,"linked="+f.linked,
       "q="+f.quality,"err="+(f.err||"-")].join(" "));
   }
   L.push(""); L.push("-- probe matrix --");
@@ -416,10 +418,7 @@ const profOf = a => "https://my.mail.ru/" + a.p + "/" + a.n + "/";
 const labelOf = a => a.p + "/" + a.n;
 const wrap = u => "https://my.mail.ru/?page=" + encodeURIComponent(u);
 
-/* ---------- candidate sources ----------
-   live paths first: /video-liked answers 200 through the proxy.
-   /video/liked is a 404 upstream and /video/liked/ redirect-loops,
-   so both sit at the bottom where they can only win by scoring.        */
+/* ---------- candidate sources ---------- */
 const SOURCES = [
   { id:"videoLiked", label:"/video-liked  (live)", build: a => profOf(a) + "video-liked" },
   { id:"videoLikedXhr", label:"/video-liked (xhr)", build: a => profOf(a) + "video-liked", headers:{ "X-Requested-With":"XMLHttpRequest" } },
@@ -512,7 +511,7 @@ function scorePage(text, acc){
   const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const nickHits = Math.min((text.match(new RegExp(nick,"gi")) || []).length, 5);
   const title = ((/<title[^>]*>([\s\S]{0,200}?)<\/title>/i.exec(text) || [,""])[1] || "").replace(/\s+/g," ").trim().slice(0,140);
-  const cards = (text.match(/b-history-event/g) || []).length;
+  const cards = (text.match(/b-history-event(?![_-])/g) || []).length;
   const comms = [...text.matchAll(/\/community\/([^/?#"']+)\//g)].map(m => m[1].toLowerCase());
   const uniqComms = new Set(comms).size;
   const mirShare = comms.length ? comms.filter(c => GENERIC_COMMS.includes(c)).length / comms.length : 0;
@@ -534,16 +533,27 @@ function scorePage(text, acc){
 function looksLikeDate(t){
   const s = String(t||"").trim();
   if(!s) return false;
-  if(/^\d+\s*(м|мин|ч|час|д|дн|нед|мес|год|m|h|d|w|y)\b/i.test(s)) return true;
-  if(/^(вчера|сегодня|позавчера|только что)\b/i.test(s)) return true;
-  if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)\b/i.test(s)) return true;
-  if(/^\d{1,2}[.:]\d{2}/.test(s)) return true;
+  if(/^\d+\s*(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
+  if(/^(вчера|сегодня|позавчера|только что)(\s|$)/i.test(s)) return true;
+  if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(\s|$)/i.test(s)) return true;
+  if(/^\d{1,2}[.:]\d{2}(\s|$)/.test(s)) return true;
   if(/^\d{1,2}\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/i.test(s)) return true;
   if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
   return false;
 }
 function parseDate(card){
   const now = Date.now();
+
+  /* the root carries a real unix stamp in its own attributes */
+  const attrTs = card.getAttribute && card.getAttribute("time");
+  if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
+  const idAttr = card.getAttribute && card.getAttribute("data-id");
+  if(idAttr){
+    const m2 = /:(\d{10})$/.exec(idAttr);
+    if(m2) return Number(m2[1]) * 1000;
+  }
+
   const t = card.querySelector("time[datetime]");
   if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return v; }
   for(const attr of ["data-date","data-ts","data-time","data-created","data-published"]){
@@ -566,14 +576,14 @@ function parseDate(card){
   if(/позавчера/i.test(txt)) return now - 2*DAY;
   if(/вчера/i.test(txt)) return now - DAY;
   if(/сегодня|только что/i.test(txt)) return now;
-  if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год)/i.exec(txt))){
+  if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(txt))){
     const n = +m[1], u = m[2].toLowerCase();
     if(u.startsWith("мин")) return now - n*60000;
     if(u.startsWith("час")) return now - n*3600000;
     if(u.startsWith("дн") || u.startsWith("день") || u.startsWith("дня")) return now - n*DAY;
     if(u.startsWith("недел")) return now - n*7*DAY;
     if(u.startsWith("месяц")) return now - n*30*DAY;
-    if(u.startsWith("год")) return now - n*365*DAY;
+    if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
   }
   return null;
 }
@@ -591,9 +601,10 @@ function bgUrl(el){
 }
 
 /* mail.ru link shapes -> canonical, working form
-   /<p>/<n>/_myvideo/2           -> /<p>/<n>/video/_myvideo/2.html
-   /community/<c>/_groupvideo/ID -> /community/<c>/_groupvideo/ID.html
-   ?page=<encoded post url>      -> unwrapped                                */
+   /<p>/<n>/_myvideo/2             -> /<p>/<n>/video/_myvideo/2.html
+   /community/<c>/_groupvideo/ID   -> /community/<c>/video/_groupvideo/ID.html
+   /community/<c>/multipost/ID     -> /community/<c>/multipost/ID.html
+   ?page=<encoded post url>        -> unwrapped, parent= preserved            */
 function canonicalPostUrl(href, base){
   const abs = absolutize(href, base);
   if(!abs) return null;
@@ -603,17 +614,20 @@ function canonicalPostUrl(href, base){
   const inner = u.searchParams.get("page");
   if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
 
+  const parent = u.searchParams.get("parent");
   let p = u.pathname;
   const bare = p.replace(/\.html?$/i, "");
   let m;
 
   if((m = /^\/([^/]+)\/([^/]+)\/(_myvideo|_videonow)\/([^/]+)$/.exec(bare))){
-    if(m[1] === "community") p = "/community/" + m[2] + "/" + m[3] + "/" + m[4] + ".html";
+    if(m[1] === "community") p = "/community/" + m[2] + "/video/" + m[3] + "/" + m[4] + ".html";
     else p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4] + ".html";
   } else if((m = /^\/([^/]+)\/([^/]+)\/(_groupvideo|multipost)\/([^/]+)$/.exec(bare))){
-    if(m[1] === "community") p = "/community/" + m[2] + "/" + m[3] + "/" + m[4] + ".html";
+    if(m[1] === "community") p = "/community/" + m[2] + (m[3] === "_groupvideo" ? "/video/" : "/") + m[3] + "/" + m[4] + ".html";
     else if(m[3] === "_groupvideo") p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4] + ".html";
     else p = bare + ".html";
+  } else if(/\/community\/[^/]+\/photo\/_groupsphoto\/[^/]+$/.test(bare)){
+    p = bare + ".html";
   } else if(/\/community\/[^/]+\/(multipost|_groupvideo)\/[^/]+$/.test(bare)){
     p = bare + ".html";
   } else if(!/\.html?$/i.test(p) && POST_LINK.test(p)){
@@ -622,75 +636,66 @@ function canonicalPostUrl(href, base){
 
   if(p === u.pathname && !POST_LINK.test(p)) return null;
   u.pathname = p;
-  u.search = "";
+  u.search = parent ? "?parent=" + parent : "";
   u.hash = "";
   return u.href;
 }
 
-/* the card's own post: skip links nested inside a recommendation rail */
+/* the card's own post: skip links nested inside a recommendation rail,
+   and skip the head, where the community name and timestamp live        */
 function ownPostLink(card){
-  const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
+  const posts = [...card.querySelectorAll("a[href]")]
+    .filter(a => POST_LINK.test(a.getAttribute("href") || ""))
+    .filter(a => !a.closest(REC_BLOCK));
   if(!posts.length) return null;
   if(posts.length === 1) return posts[0];
-  const outside = posts.filter(a => {
-    if(a.closest(REC_BLOCK)) return false;
-    const owner = a.closest('[class*="history-event"]');
-    return !owner || owner === card;
-  });
-  return outside[0] || posts[0];
+  const own = posts.filter(a => !a.closest(HEAD_BLOCK));
+  return own[0] || posts[0];
 }
 
-/* grow the box upward but stop before it would swallow a second post */
-function boundedCard(anchor){
-  let node = anchor.parentElement;
-  if(!node) return null;
-  let best = node;
-  for(let i = 0; i < 6; i++){
-    const up = node.parentElement;
-    if(!up || up.tagName === "BODY") break;
-    const n = [...up.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || "")).length;
-    if(n > 1) break;
-    best = up; node = up;
-  }
-  return best;
-}
-
-/* both scans always run: a fresh module rarely reuses b-history-event,
-   and the old short-circuit hid it whenever the normal list matched      */
+/* ---------- card discovery ----------
+   [class*="history-event"] matches every sub-element too, so collect the
+   broad set and keep only nodes with no matching ancestor: that leaves the
+   card roots and drops __body / __videoevent / __photoevent-item / _time. */
 function findCards(doc){
+  const broad = [...doc.querySelectorAll('[class*="b-history-event"]')];
+  const roots = broad.filter(el => {
+    const par = el.parentElement;
+    return !par || !par.closest('[class*="b-history-event"]');
+  });
+
   const out = [], seen = new Set();
-  const push = (el, href, fallback) => {
-    const key = href || (el.outerHTML || "").slice(0, 120);
-    if(seen.has(key)) return;
-    seen.add(key);
-    out.push({ el, href, fallback });
-  };
+  for(const el of roots){
+    if(el.closest(CHROME_BLOCK)) continue;
+    const href = ownPostLink(el)?.getAttribute("href") || null;
+    if(href){ if(seen.has(href)) continue; seen.add(href); }
+    out.push({ el, href, fallback:false });
+  }
 
-  for(const el of doc.querySelectorAll(".b-history-event, [class*='history-event']"))
-    push(el, null, false);
-
+  /* anchor-only fallback, but only for links no root already covers */
   for(const a of doc.querySelectorAll('a[href*="/multipost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]')){
     const href = a.getAttribute("href") || "";
     if(!href || seen.has(href)) continue;
-    if(a.closest(CHROME_BLOCK)) continue;
-    const owner = a.closest("[class*='history-event']");
-    if(owner){ push(owner, null, false); continue; }
-    const box = boundedCard(a);
-    if(!box) continue;
-    push(box, href, true);
+    if(a.closest(CHROME_BLOCK) || a.closest('[class*="b-history-event"]')) continue;
+    let node = a.parentElement;
+    if(!node) continue;
+    seen.add(href);
+    out.push({ el: node, href, fallback:true });
   }
   return out;
 }
 
-/* title: prefer the post anchor itself, never a timestamp */
-function pickTitle(card, postHref){
-  const own = postHref
-    ? [...card.querySelectorAll("a[href]")].find(a => a.getAttribute("href") === postHref)
-    : null;
+/* title: prefer the media/text title, never the head, never a timestamp */
+function pickTitle(card, postHref, comm){
   const cands = [
-    own,
-    ...card.querySelectorAll('[class*="title"], h2, h3, h4'),
-    ...[...card.querySelectorAll("a[href]")].sort((a,b) => b.textContent.length - a.textContent.length)
+    card.querySelector('[class*="videoevent-name__text"]'),
+    card.querySelector('[class*="event-text"]'),
+    card.querySelector('[class*="title"]'),
+    card.querySelector("h2, h3, h4"),
+    ...(postHref ? [...card.querySelectorAll("a[href]")].filter(a => a.getAttribute("href") === postHref) : []),
+    ...[...card.querySelectorAll("a[href]")]
+      .filter(a => !a.closest(HEAD_BLOCK))
+      .sort((a,b) => b.textContent.length - a.textContent.length)
   ];
   for(const c of cands){
     if(!c) continue;
@@ -699,6 +704,7 @@ function pickTitle(card, postHref){
     if(t.length < 4) continue;
     if(looksLikeDate(t)) continue;
     if(/^https?:/i.test(t)) continue;
+    if(comm && t.toLowerCase() === comm.toLowerCase()) continue;
     return { text: t.slice(0,400), slug:false };
   }
   const alt = (card.querySelector("img[alt]")?.getAttribute("alt") || "").trim();
@@ -728,7 +734,7 @@ function parseHtml(html, acc, base, silent, via){
   const anchorTotal = doc.querySelectorAll(
     'a[href*="/multipost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]').length;
   const cards = findCards(doc);
-  if(!silent) log(labelOf(acc) + ": " + cards.length + " block(s) of " + anchorTotal + " anchor(s)");
+  if(!silent) log(labelOf(acc) + ": " + cards.length + " card(s) of " + anchorTotal + " anchor(s)");
 
   const out = [], seenUrls = new Set();
   let fallbackCount = 0, noLinkCount = 0;
@@ -740,7 +746,8 @@ function parseHtml(html, acc, base, silent, via){
     if(!url) noLinkCount++;
     if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
 
-    const { text: title, slug } = pickTitle(card, rawHref);
+    const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
+    const { text: title, slug } = pickTitle(card, rawHref, comm);
     const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
     const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
     const thumb = pickThumb(card);
@@ -748,8 +755,7 @@ function parseHtml(html, acc, base, silent, via){
 
     if(!url && !title && !thumb && !src) continue;
 
-    const isVideo = POST_LINK.test(rawHref || "") || /\.(mp4|webm)(\?|$)/i.test(src);
-    const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
+    const isVideo = VIDEO_LINK.test(rawHref || "") || VIDEO_LINK.test(src);
 
     const countIn = sel => {
       const e = card.querySelector('[class*="' + sel + '"]');
@@ -764,7 +770,8 @@ function parseHtml(html, acc, base, silent, via){
       account: labelOf(acc), title: title || (comm || ""), titleIsSlug: slug,
       url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null,
       thumb: thumb ? absolutize(thumb, base) : null, avatar: avatar ? absolutize(avatar, base) : null,
-      video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null,
+      video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null,
+      playerPath: src || null,
       likes: countIn("like"), comments: countIn("comment"), ts: parseDate(card), isVideo
     });
   }
@@ -787,25 +794,26 @@ function parseMarkdown(md, acc, base, via){
     const imgUrl = urls.find(u => /\.(jpe?g|png|webp|gif)/i.test(u)) || null;
     const title = line.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/https?:\/\/[^\s)\]"'<>]+/g,"")
       .replace(/^[\s>*\-–—]+/,"").replace(/\s+/g," ").trim().slice(0,400);
-    const clean = title && !looksLikeDate(title) ? title : "";
+    const clean = title && !looksLikeDate(title) && title.toLowerCase() !== comm.toLowerCase() ? title : "";
     out.push({ account: labelOf(acc), title: clean || comm || "", titleIsSlug: !clean,
       url: canonicalPostUrl(post, base), community: comm,
       communityUrl: comm ? "https://my.mail.ru/community/" + comm : null,
       thumb: imgUrl, avatar: null, video: null, playerPath: null,
-      likes: null, comments: null, ts: null, isVideo: POST_LINK.test(post) });
+      likes: null, comments: null, ts: null, isVideo: VIDEO_LINK.test(post) });
   }
   if(out.length) diagEvent("parse-md", { items: out.length, via: via || "?" });
   return { items: out, anchors, noLink: out.filter(i => !i.url).length };
 }
 
 /* ---------- parse quality ---------- */
+/* an item only counts as good when it has BOTH a real title and a link */
 function qualityOf(items){
   if(!items.length) return { ratio:0, mirShare:0, good:0, linkRatio:0 };
   let good = 0, mir = 0, linked = 0;
   for(const it of items){
     const t = (it.title || "").trim();
     const hasTitle = t.length >= 8 && !it.titleIsSlug && t !== it.community;
-    if(hasTitle || it.thumb || it.video) good++;
+    if(hasTitle && it.url) good++;
     if(GENERIC_COMMS.includes(it.community)) mir++;
     if(it.url) linked++;
   }
@@ -855,7 +863,7 @@ async function fetchSource(acc, source, transport, pageNum){
   }
 
   const q = qualityOf(items);
-  const thin = q.ratio < 0.5;
+  const thin = q.ratio < 0.5 || q.linkRatio < 0.6;
   const mirHeavy = q.mirShare > 0.6 && meta.nickHits < 3;
   const generic = meta.generic || thin || mirHeavy || (meta.feedSel && !meta.hasProfileBlock);
   if(generic) for(const it of items) it.generic = true;
@@ -926,7 +934,7 @@ async function probe(){
     try{
       const { meta, generic, quality, thin } = await fetchSource(acc, source, transport);
       const r = { id: source.id, label: source.label, score: meta.score, cls: verdict(meta, generic), raw: null, generic,
-        info: meta.cards + " cards · " + quality.good + " usable · link " + Math.round(quality.linkRatio*100) + "% · mir " +
+        info: meta.cards + " cards · " + quality.good + " good · link " + Math.round(quality.linkRatio*100) + "% · mir " +
           Math.round(quality.mirShare*100) + "% · nick " + meta.nickHits +
           (meta.hasProfileBlock ? " · profile block" : "") + (thin ? " · THIN" : "") + (generic ? " · GENERIC" : "") };
       state.probeLog.push(r);
@@ -1001,7 +1009,6 @@ function fmtAge(ts){
   return Math.round(a/365) + "y";
 }
 
-/* empty state always explains itself */
 function renderEmpty(){
   const box = document.createElement("div");
   box.className = "empty";
@@ -1189,7 +1196,6 @@ async function run(){
 
   state.accounts = uniq;
   state.lastFailures = [];
-  state.lastRunAt = Date.now();
   store.set("accounts", $("#accounts").value);
   state.running = true; state.abort = false;
   $("#run").disabled = true; $("#stop").disabled = false;
@@ -1214,7 +1220,7 @@ async function run(){
           if(r.generic){
             if(!genericHit) genericHit = { r, p };
             log(labelOf(acc) + ": " + (r.thin ? "thin shell" : "generic feed") + " via " + p.id +
-              " (q" + Math.round(r.quality.ratio*100) + "%) — trying next transport","w");
+              " (q" + Math.round(r.quality.ratio*100) + "%, link " + Math.round(r.quality.linkRatio*100) + "%) — trying next transport","w");
             await sleep(200);
             continue;
           }
@@ -1367,7 +1373,7 @@ diagEvent("boot", { version: VERSION, build: BUILD });
 $("#buildStamp").textContent = BUILD;
 identify();
 render();
-log("build " + BUILD + " ready — source defaults to /video-liked");
+log("build " + BUILD + " ready");
 </script>
 </body>
 </html>

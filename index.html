@@ -19,7 +19,7 @@ h1 span{color:var(--acc)}
 h1 i{font-style:normal;font-size:10.5px;color:var(--dim);border:1px solid var(--line);
   border-radius:10px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);display:block;margin-bottom:4px}
-textarea,select,input[type=number],input[type=text],input[type=password]{
+textarea,select,input[type=number],input[type=text]{
   width:100%;background:#0b0f14;border:1px solid var(--line);color:var(--fg);
   border-radius:6px;padding:7px 8px;font:inherit;font-size:13px}
 textarea{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
@@ -40,7 +40,6 @@ button:disabled{opacity:.45;cursor:default}
   background:#0b0f14;border:1px solid var(--line);border-radius:6px;padding:8px;
   height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
 #log .e{color:var(--bad)} #log .w{color:var(--warn)} #log .s{color:var(--ok)}
-#log .f{color:#79c0ff}
 #log div[data-raw]{cursor:pointer}
 #log div[data-raw]:hover{color:var(--fg)}
 details{border:1px solid var(--line);border-radius:6px;padding:8px;background:#0b0f14}
@@ -59,8 +58,6 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 .card:hover{border-color:#3a4553}
 .card.gen{border-left:3px solid var(--warn)}
 .card.nolink{border-left:3px solid var(--bad)}
-.card.dim{opacity:.4}
-.card.dim:hover{opacity:.85}
 .thumb{position:relative;aspect-ratio:16/10;background:#0b0f14 center/cover no-repeat;display:block;
   min-height:70px;border:0}
 .thumb video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
@@ -73,7 +70,6 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 .badge.old{background:#000b}
 .badge.generic{top:auto;bottom:7px;background:#d29922dd;color:#1a1200;font-weight:600}
 .badge.nolink{top:auto;bottom:7px;background:#f85149dd;color:#fff;font-weight:600}
-.badge.reason{top:auto;bottom:7px;background:#3d8bfddd;color:#fff;font-weight:600}
 .body{padding:9px 11px;display:flex;flex-direction:column;gap:6px;flex:1}
 .title{font-size:13px;line-height:1.35;max-height:5.4em;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
@@ -83,8 +79,14 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 .meta a:hover{text-decoration:underline}
 .meta button.mini{font-size:10.5px;padding:1px 6px;border-radius:4px;flex:0 0 auto}
 .comm{color:#a5b3c2}
-.empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:70px 20px;line-height:1.9}
+.empty{grid-column:1/-1;color:var(--dim);padding:40px 20px;line-height:1.8;max-width:760px;margin:0 auto}
+.empty h2{color:var(--fg);font-size:14px;margin:0 0 8px}
 .empty b{color:var(--fg)}
+.empty code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--warn);
+  background:#0b0f14;border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
+.empty ul{margin:8px 0;padding-left:18px}
+.empty li{margin:4px 0}
+.empty .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 #diag{display:flex;flex-direction:column;gap:5px;font-size:11px;max-height:230px;overflow-y:auto}
 #diag .d{display:flex;gap:6px;align-items:center;background:#0b0f14;border:1px solid var(--line);
   border-radius:5px;padding:5px 7px}
@@ -102,10 +104,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
   height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0}
 #overlay .close{position:absolute;top:14px;right:20px}
 #overlay .copybtn{position:absolute;top:14px;right:100px;background:var(--acc);border-color:var(--acc);color:#fff}
-.hint{font-size:11px;color:var(--dim);line-height:1.6;margin:0}
-.hint ol{margin:6px 0 0;padding-left:18px}
-.hint li{margin-bottom:3px}
-.hint code{background:#000;padding:0 3px;border-radius:3px;color:var(--fg)}
+.hint{font-size:11px;color:var(--dim);line-height:1.5;margin:0}
 @media(max-width:820px){
   body{flex-direction:column;height:auto;overflow:auto}
   aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
@@ -115,7 +114,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 </head>
 <body>
 <aside>
-  <h1>mail.ru <span>liked feed</span> <i>v2.4</i></h1>
+  <h1>mail.ru <span>liked feed</span> <i>v2.5</i></h1>
 
   <div>
     <label for="accounts">Accounts (one per line)</label>
@@ -141,24 +140,11 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
   </div>
 
   <details id="cookiePanel">
-    <summary>Session cookie — the real liked list needs this</summary>
+    <summary>Session cookie (for the real liked list)</summary>
     <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <p class="hint">Without a cookie, mail.ru serves a public "you might like" feed instead of your own liked list. That feed is ranked, so it has holes. One-time setup:
-        <ol>
-          <li>Open <code>my.mail.ru</code> in a new tab and log in.</li>
-          <li>Press <code>F12</code>.</li>
-          <li>Click the <code>Application</code> tab (Firefox: <code>Storage</code>).</li>
-          <li>In the left list open <code>Cookies</code> → <code>https://my.mail.ru</code>.</li>
-          <li>Right-click the table → <em>Copy all as…</em> → <em>cURL</em>, or select the rows and copy.</li>
-          <li>Paste below as <code>name=value; name=value</code>. Only <code>name=value</code> pairs, no other text.</li>
-        </ol>
-      </p>
+      <p class="hint">my.mail.ru → DevTools → Application → Cookies → my.mail.ru, copy as <code>k=v; k=v</code>.</p>
       <textarea id="cookie" rows="3" placeholder="mra=…; Mpopup=…"></textarea>
-      <div class="row">
-        <button id="cookieSave">Store</button>
-        <button id="cookieTest">Test</button>
-      </div>
-      <div id="cookieStatus" class="hint"></div>
+      <button id="cookieSave">Store cookie</button>
     </div>
   </details>
 
@@ -181,9 +167,6 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
     </div>
     <div class="check" style="margin-top:7px">
       <input id="hideGeneric" type="checkbox"><label for="hideGeneric" style="margin:0">hide generic-feed results</label>
-    </div>
-    <div class="check" style="margin-top:7px">
-      <input id="showAll" type="checkbox"><label for="showAll" style="margin:0">show everything, labelled with why it's hidden</label>
     </div>
   </div>
 
@@ -212,7 +195,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
       <div class="check">
         <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
       </div>
-      <p class="hint">Records the anchor → card → kept funnel per fetch, link resolution, date sources, and DOM samples.</p>
+      <p class="hint">Per-fetch funnel, anchor vs kept counts, link rate, DOM samples, upstream error bodies.</p>
       <div class="row">
         <button id="diagCopy">Copy bundle</button>
         <button id="diagDl">.json</button>
@@ -266,7 +249,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
       <option value="post">posts only</option>
     </select>
   </header>
-  <div id="feed"><div class="empty">Paste accounts on the left, hit <b>Probe sources</b> first.</div></div>
+  <div id="feed"></div>
 </main>
 
 <div id="overlay">
@@ -277,8 +260,8 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 
 <script>
 "use strict";
-const VERSION = "2.4";
-const BUILD = "v2.4-funnel";
+const VERSION = "2.5";
+const BUILD = "v2.5-live-path";
 
 /* ---------- transports ---------- */
 const PROXIES = [
@@ -301,15 +284,17 @@ const MONTHS = { январ:0, феврал:1, марта:2, апреля:3, м�
 const DAY = 86400000;
 
 const POST_LINK = /\/multipost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\//;
-const POST_ANCHOR_SEL = 'a[href*="/multipost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]';
 const COMM_IN_URL = /\/community\/([^/?#]+)\//;
 const REC_BLOCK = '[class*="recommend"],[class*="similar"],[class*="related"],[class*="more-link"],[class*="load-more"]';
 const CHROME_BLOCK = "aside,nav,footer,header";
-const TIMEISH = 'time, [class*="date"], [class*="time"], [datetime], [class*="ago"], [class*="posted"]';
+const TIMEISH = 'time, [class*="date"], [class*="time"], [datetime], [class*="ago"]';
 const GENERIC_COMMS = ["mir","vkplay"];
 
 const $ = s => document.querySelector(s);
-const state = { items:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, best:new Map(), probeLog:[] };
+const state = {
+  items:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false,
+  best:new Map(), probeLog:[], lastFailures:[], lastRunAt:0
+};
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("mlk."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
   set(k, v){ try{ localStorage.setItem("mlk."+k, JSON.stringify(v)); }catch{} }
@@ -324,12 +309,13 @@ function fnv(str){
 const SELF_HASH = fnv(document.querySelector("script").textContent);
 
 /* ---------- diagnostics ---------- */
-const diag = { on:true, t0:Date.now(), env:null, events:[], samples:[], probe:[], notes:[] };
-const MAX_EVENTS = 900, MAX_SAMPLES = 140;
+const diag = { on:true, t0:Date.now(), env:null, events:[], samples:[], probe:[], funnel:[], notes:[] };
+const MAX_EVENTS = 900, MAX_SAMPLES = 120, MAX_FUNNEL = 200;
 function diagEvent(kind, data){ if(!diag.on || diag.events.length >= MAX_EVENTS) return; diag.events.push({ t: Date.now()-diag.t0, kind, ...data }); bumpDiagCount(); }
 function diagSample(rec){ if(!diag.on || diag.samples.length >= MAX_SAMPLES) return; diag.samples.push(rec); bumpDiagCount(); }
+function diagFunnel(rec){ if(diag.funnel.length >= MAX_FUNNEL) return; diag.funnel.push(rec); bumpDiagCount(); }
 function diagNote(msg){ diag.notes.push({ t: Date.now()-diag.t0, msg }); bumpDiagCount(); }
-function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.samples.length + diag.probe.length; }
+function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.samples.length + diag.probe.length + diag.funnel.length; }
 function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent,
   lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone,
   screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
@@ -343,23 +329,29 @@ function buildBundle(){
   L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value,
     source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked,
     pages: $("#pages").value, minAge: $("#minAge").value, maxAge: $("#maxAge").value,
-    hideUndated: $("#hideUndated").checked, hideGeneric: $("#hideGeneric").checked, showAll: $("#showAll").checked,
+    hideUndated: $("#hideUndated").checked, hideGeneric: $("#hideGeneric").checked,
     cookieSet: !!$("#cookie").value.trim(), cookieLen: $("#cookie").value.trim().length,
     typeFilter: $("#typeFilter").value, feedSize: state.items.length }, null, 2));
   L.push(""); L.push("-- funnel per fetch --");
+  if(!diag.funnel.length) L.push("(none)");
+  for(const f of diag.funnel){
+    L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes,
+      "status="+(f.status||"-"),"anchors="+f.anchors,"kept="+f.kept,"linked="+f.linked,
+      "q="+f.quality,"err="+(f.err||"-")].join(" "));
+  }
+  L.push(""); L.push("-- probe matrix --");
   if(!diag.probe.length) L.push("(none)");
   for(const p of diag.probe){
-    L.push(["source="+p.id,"transport="+p.via,"anchors="+p.anchors,"cards="+p.cards,"kept="+p.items,
-      "dupes="+p.dupes,"noLink="+p.noLink,"score="+p.score,"good="+p.good,"quality="+p.quality,
-      "mir="+p.mir,"nick="+p.nick,"profile="+p.profile,"thin="+p.thin,"generic="+p.generic,
-      "bytes="+p.bytes,"err="+(p.err||"-")].join(" "));
+    L.push(["source="+p.id,"transport="+p.via,"score="+p.score,"cards="+p.cards,"items="+p.items,
+      "good="+p.good,"quality="+p.quality,"noLink="+p.noLink,"mir="+p.mir,"nick="+p.nick,
+      "profile="+p.profile,"thin="+p.thin,"generic="+p.generic,"bytes="+p.bytes,"err="+(p.err||"-")].join(" "));
   }
   L.push(""); L.push("-- newest 25 parsed --");
-  const newest = [...state.items].filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0,25);
-  if(!newest.length) L.push("(none with a timestamp)");
-  for(const i of newest) L.push(new Date(i.ts).toISOString() + "  src=" + i.tsSource + "  " + (i.url || "(no url)") + "  " + (i.title||"").slice(0,70));
+  const dated = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 25);
+  if(!dated.length) L.push("(none with a timestamp)");
+  for(const i of dated) L.push(new Date(i.ts).toISOString() + "  " + (i.url || "(no url)") + "  " + (i.title||"").slice(0,70));
   L.push(""); L.push("-- unresolved items --");
-  const noUrl = state.items.filter(i => !i.url).slice(0,30);
+  const noUrl = state.items.filter(i => !i.url).slice(0, 25);
   if(!noUrl.length) L.push("(none)");
   for(const i of noUrl) L.push("[" + i.community + "] " + (i.title||"").slice(0,80));
   L.push(""); L.push("-- events --");
@@ -371,7 +363,7 @@ function buildBundle(){
   L.push(""); L.push("-- dom samples (" + diag.samples.length + ") --");
   for(const s of diag.samples){
     L.push(""); L.push("### via="+s.via+" fallback="+s.fallback+" href="+(s.href||"-"));
-    L.push("title="+(s.title||"-")+"  comm="+(s.comm||"-")+"  ts="+(s.ts||"-")+"  tsSrc="+(s.tsSrc||"-"));
+    L.push("title="+(s.title||"-")+"  comm="+(s.comm||"-"));
     L.push(s.html);
   }
   L.push(""); L.push("=== end ===");
@@ -424,26 +416,27 @@ const profOf = a => "https://my.mail.ru/" + a.p + "/" + a.n + "/";
 const labelOf = a => a.p + "/" + a.n;
 const wrap = u => "https://my.mail.ru/?page=" + encodeURIComponent(u);
 
-/* ---------- candidate sources ---------- */
+/* ---------- candidate sources ----------
+   live paths first: /video-liked answers 200 through the proxy.
+   /video/liked is a 404 upstream and /video/liked/ redirect-loops,
+   so both sit at the bottom where they can only win by scoring.        */
 const SOURCES = [
-  { id:"videoLikedTab", label:"/video/liked", build: a => profOf(a) + "video/liked" },
-  { id:"videoLikedTabSl", label:"/video/liked/ (slash)", build: a => profOf(a) + "video/liked/" },
-  { id:"videoLikedTabP", label:"/video/liked via ?page=", build: a => wrap(profOf(a) + "video/liked") },
-  { id:"videoTab", label:"/video/ (own video page)", build: a => profOf(a) + "video/" },
-  { id:"videoLiked", label:"/video-liked", build: a => profOf(a) + "video-liked" },
-  { id:"videoLikedPage", label:"/video-liked via ?page=", build: a => wrap(profOf(a) + "video-liked") },
-  { id:"videoLikedSl", label:"/video-liked/ (slash)", build: a => profOf(a) + "video-liked/" },
-  { id:"videoLikedSlP", label:"/video-liked/ via ?page=", build: a => wrap(profOf(a) + "video-liked/") },
-  { id:"videoLikedXhr", label:"/video-liked (xhr headers)", build: a => profOf(a) + "video-liked", headers:{ "X-Requested-With":"XMLHttpRequest" } },
-  { id:"ajaxLiked", label:"+/<p>/<n>/video-liked (xhr)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/video-liked", headers:{ "X-Requested-With":"XMLHttpRequest" } },
-  { id:"ajaxLikedSlash", label:"+/<p>/<n>/video/liked (xhr)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/video/liked", headers:{ "X-Requested-With":"XMLHttpRequest" } },
-  { id:"oldVideoLiked", label:"old-video/liked/<p>/<n>", build: a => "https://my.mail.ru/old-video/liked/" + a.p + "/" + a.n },
+  { id:"videoLiked", label:"/video-liked  (live)", build: a => profOf(a) + "video-liked" },
+  { id:"videoLikedXhr", label:"/video-liked (xhr)", build: a => profOf(a) + "video-liked", headers:{ "X-Requested-With":"XMLHttpRequest" } },
+  { id:"videoOwn", label:"/video/ (own video page)", build: a => profOf(a) + "video/" },
   { id:"history", label:"/history", build: a => profOf(a) + "history" },
   { id:"liked", label:"/liked", build: a => profOf(a) + "liked" },
   { id:"profile", label:"profile feed /<p>/<n>/", build: a => profOf(a) },
+  { id:"ajaxLiked", label:"+/<p>/<n>/video-liked (xhr)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/video-liked", headers:{ "X-Requested-With":"XMLHttpRequest" } },
+  { id:"oldVideoLiked", label:"old-video/liked/<p>/<n>", build: a => "https://my.mail.ru/old-video/liked/" + a.p + "/" + a.n },
+  { id:"videoLikedSl", label:"/video-liked/ (slash)", build: a => profOf(a) + "video-liked/" },
+  { id:"videoLikedPage", label:"/video-liked via ?page=", build: a => wrap(profOf(a) + "video-liked") },
+  { id:"videoLikedTab", label:"/video/liked (404 upstream)", build: a => profOf(a) + "video/liked" },
+  { id:"videoLikedTabSl", label:"/video/liked/ (loop)", build: a => profOf(a) + "video/liked/" },
   { id:"profilePage", label:"profile via ?page=", build: a => wrap(profOf(a)) }
 ];
 const sourceById = id => SOURCES.find(s => s.id === id) || null;
+const DEFAULT_SOURCE = "videoLiked";
 
 /* ---------- transport UI ---------- */
 const proxySel = $("#proxy");
@@ -481,15 +474,11 @@ function buildChain(){
 /* ---------- fetch ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function grab(p, url, extra){
-  /* the nonce goes inside the target url so a target-keyed server cache actually misses */
-  let targetUrl = url;
-  if(p.id === "same" || p.id === "local" || p.id === "custom"){
-    targetUrl += (targetUrl.includes("?") ? "&" : "?") + "_cb=" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-  }
-  const target = p.tpl.replace("{url}", p.raw ? targetUrl : encodeURIComponent(targetUrl));
+  let target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
   const cookie = ($("#cookie")?.value || "").trim();
   const headers = { ...(p.headers||{}), ...(extra||{}) };
   if(cookie && (p.id === "same" || p.id === "local" || p.id === "custom")) headers["X-Mr-Cookie"] = cookie;
+  if(p.id === "same" || p.id === "local") target += (target.includes("?") ? "&" : "?") + "_cb=" + Date.now().toString(36);
   const tries = 1 + (p.retry || 0);
   let lastErr;
   for(let i = 0; i < tries; i++){
@@ -497,7 +486,13 @@ async function grab(p, url, extra){
     const timer = setTimeout(() => ctl.abort(), 25000);
     try{
       const res = await fetch(target, { signal: ctl.signal, redirect:"follow", credentials:"include", headers });
-      if(!res.ok) throw new Error("HTTP " + res.status);
+      if(!res.ok){
+        let body = "";
+        try{ body = (await res.text()).slice(0, 400).replace(/\s+/g, " ").trim(); }catch{}
+        const err = new Error("HTTP " + res.status + (body ? " — " + body : ""));
+        err.status = res.status;
+        throw err;
+      }
       let text = await res.text();
       if(p.json){ let j; try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); } text = j.contents || j.body || j.data || ""; }
       return text;
@@ -538,7 +533,7 @@ function scorePage(text, acc){
 /* ---------- date parsing ---------- */
 function looksLikeDate(t){
   const s = String(t||"").trim();
-  if(!s || s.length > 40) return false;
+  if(!s) return false;
   if(/^\d+\s*(м|мин|ч|час|д|дн|нед|мес|год|m|h|d|w|y)\b/i.test(s)) return true;
   if(/^(вчера|сегодня|позавчера|только что)\b/i.test(s)) return true;
   if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)\b/i.test(s)) return true;
@@ -547,22 +542,31 @@ function looksLikeDate(t){
   if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
   return false;
 }
-/* raw text -> timestamp, no DOM knowledge */
-function dateFromText(txt){
+function parseDate(card){
   const now = Date.now();
-  const s = String(txt||"");
+  const t = card.querySelector("time[datetime]");
+  if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return v; }
+  for(const attr of ["data-date","data-ts","data-time","data-created","data-published"]){
+    const el = card.querySelector("["+attr+"]");
+    if(!el) continue;
+    const raw = el.getAttribute(attr);
+    let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
+    if(v && v < 1e12) v *= 1000;
+    if(!isNaN(v) && v > 0) return v;
+  }
+  const txt = card.textContent || "";
   let m;
-  if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
-  if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
-  if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(s))){
+  if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(txt))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
+  if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(txt))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+  if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(txt))){
     const y = m[3] ? +m[3] : new Date().getFullYear();
     const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
     return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
   }
-  if(/позавчера/i.test(s)) return now - 2*DAY;
-  if(/вчера/i.test(s)) return now - DAY;
-  if(/сегодня|только что/i.test(s)) return now;
-  if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год)/i.exec(s))){
+  if(/позавчера/i.test(txt)) return now - 2*DAY;
+  if(/вчера/i.test(txt)) return now - DAY;
+  if(/сегодня|только что/i.test(txt)) return now;
+  if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год)/i.exec(txt))){
     const n = +m[1], u = m[2].toLowerCase();
     if(u.startsWith("мин")) return now - n*60000;
     if(u.startsWith("час")) return now - n*3600000;
@@ -572,34 +576,6 @@ function dateFromText(txt){
     if(u.startsWith("год")) return now - n*365*DAY;
   }
   return null;
-}
-/* scoped: attributes, then time-ish elements, then short labelled elements, card text last */
-function parseDate(card){
-  const t = card.querySelector("time[datetime]");
-  if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return { ts:v, src:"datetime" }; }
-  for(const attr of ["data-date","data-ts","data-time","data-created","data-published"]){
-    const el = card.querySelector("["+attr+"]");
-    if(!el) continue;
-    const raw = el.getAttribute(attr);
-    let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
-    if(v && v < 1e12) v *= 1000;
-    if(!isNaN(v) && v > 0) return { ts:v, src:"data-"+attr };
-  }
-  for(const z of card.querySelectorAll(TIMEISH)){
-    const txt = (z.textContent||"").replace(/\s+/g," ").trim();
-    if(txt.length > 60) continue;
-    const v = dateFromText(txt);
-    if(v) return { ts:v, src:"time-el" };
-  }
-  for(const el of card.querySelectorAll("span, div, a, em, i, b, p")){
-    if(el.children.length > 2) continue;
-    const txt = (el.textContent||"").replace(/\s+/g," ").trim();
-    if(!looksLikeDate(txt)) continue;
-    const v = dateFromText(txt);
-    if(v) return { ts:v, src:"short-el" };
-  }
-  const v = dateFromText(card.textContent || "");
-  return v ? { ts:v, src:"card-text" } : { ts:null, src:"none" };
 }
 
 /* ---------- url canonicalising ---------- */
@@ -613,16 +589,24 @@ function bgUrl(el){
   const m = /url\((['"]?)(.*?)\1\)/i.exec(el.getAttribute("style") || "");
   return m ? m[2] : "";
 }
+
+/* mail.ru link shapes -> canonical, working form
+   /<p>/<n>/_myvideo/2           -> /<p>/<n>/video/_myvideo/2.html
+   /community/<c>/_groupvideo/ID -> /community/<c>/_groupvideo/ID.html
+   ?page=<encoded post url>      -> unwrapped                                */
 function canonicalPostUrl(href, base){
   const abs = absolutize(href, base);
   if(!abs) return null;
   let u;
   try{ u = new URL(abs); }catch{ return null; }
+
   const inner = u.searchParams.get("page");
   if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
+
   let p = u.pathname;
   const bare = p.replace(/\.html?$/i, "");
   let m;
+
   if((m = /^\/([^/]+)\/([^/]+)\/(_myvideo|_videonow)\/([^/]+)$/.exec(bare))){
     if(m[1] === "community") p = "/community/" + m[2] + "/" + m[3] + "/" + m[4] + ".html";
     else p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4] + ".html";
@@ -635,8 +619,11 @@ function canonicalPostUrl(href, base){
   } else if(!/\.html?$/i.test(p) && POST_LINK.test(p)){
     p = bare + ".html";
   }
+
   if(p === u.pathname && !POST_LINK.test(p)) return null;
-  u.pathname = p; u.search = ""; u.hash = "";
+  u.pathname = p;
+  u.search = "";
+  u.hash = "";
   return u.href;
 }
 
@@ -653,53 +640,46 @@ function ownPostLink(card){
   return outside[0] || posts[0];
 }
 
-/* widen only while the parent still holds exactly ONE distinct post href */
+/* grow the box upward but stop before it would swallow a second post */
 function boundedCard(anchor){
-  const distinct = el => new Set([...el.querySelectorAll(POST_ANCHOR_SEL)].map(a => a.getAttribute("href") || "")).size;
-  let node = anchor;
-  let parent = node.parentElement;
-  if(!parent) return anchor;
+  let node = anchor.parentElement;
+  if(!node) return null;
+  let best = node;
   for(let i = 0; i < 6; i++){
-    if(parent.tagName === "BODY") break;
-    if(distinct(parent) > 1) break;
-    node = parent;
-    parent = parent.parentElement;
-    if(!parent) break;
+    const up = node.parentElement;
+    if(!up || up.tagName === "BODY") break;
+    const n = [...up.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || "")).length;
+    if(n > 1) break;
+    best = up; node = up;
   }
-  return node;
+  return best;
 }
 
-/* both passes always run — a class match never hides a differently-shaped module */
+/* both scans always run: a fresh module rarely reuses b-history-event,
+   and the old short-circuit hid it whenever the normal list matched      */
 function findCards(doc){
-  const out = [];
-  const seenHref = new Set();
+  const out = [], seen = new Set();
+  const push = (el, href, fallback) => {
+    const key = href || (el.outerHTML || "").slice(0, 120);
+    if(seen.has(key)) return;
+    seen.add(key);
+    out.push({ el, href, fallback });
+  };
 
-  const real = [...doc.querySelectorAll(".b-history-event")];
-  if(!real.length) real.push(...doc.querySelectorAll('[class*="history-event"]'));
-  for(const el of real){
-    const href = ownPostLink(el)?.getAttribute("href") || null;
-    if(href){
-      const canon = href;
-      if(seenHref.has(canon)) continue;
-      seenHref.add(canon);
-    }
-    out.push({ el, href, fallback:false });
-  }
+  for(const el of doc.querySelectorAll(".b-history-event, [class*='history-event']"))
+    push(el, null, false);
 
-  for(const a of doc.querySelectorAll(POST_ANCHOR_SEL)){
+  for(const a of doc.querySelectorAll('a[href*="/multipost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]')){
     const href = a.getAttribute("href") || "";
-    if(!href) continue;
+    if(!href || seen.has(href)) continue;
     if(a.closest(CHROME_BLOCK)) continue;
-    if(out.some(o => o.el.contains(a))) continue;
-    if(seenHref.has(href)) continue;
+    const owner = a.closest("[class*='history-event']");
+    if(owner){ push(owner, null, false); continue; }
     const box = boundedCard(a);
     if(!box) continue;
-    seenHref.add(href);
-    out.push({ el: box, href, fallback:true });
+    push(box, href, true);
   }
-
-  const anchors = doc.querySelectorAll(POST_ANCHOR_SEL).length;
-  return { cards: out, anchors };
+  return out;
 }
 
 /* title: prefer the post anchor itself, never a timestamp */
@@ -745,27 +725,29 @@ function pickThumb(card){
 
 function parseHtml(html, acc, base, silent, via){
   const doc = new DOMParser().parseFromString(unescapeHtml(html), "text/html");
-  const found = findCards(doc);
-  const cards = found.cards;
-  if(!silent) log(labelOf(acc) + ": " + cards.length + " block(s)");
+  const anchorTotal = doc.querySelectorAll(
+    'a[href*="/multipost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]').length;
+  const cards = findCards(doc);
+  if(!silent) log(labelOf(acc) + ": " + cards.length + " block(s) of " + anchorTotal + " anchor(s)");
+
   const out = [], seenUrls = new Set();
-  let fallbackCount = 0, noLinkCount = 0, dupes = 0;
+  let fallbackCount = 0, noLinkCount = 0;
 
   for(const { el: card, href: pinned, fallback } of cards){
     if(fallback) fallbackCount++;
     const rawHref = pinned || ownPostLink(card)?.getAttribute("href") || null;
     const url = rawHref ? canonicalPostUrl(rawHref, base) : null;
     if(!url) noLinkCount++;
-    if(url){ if(seenUrls.has(url)){ dupes++; continue; } seenUrls.add(url); }
+    if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
 
     const { text: title, slug } = pickTitle(card, rawHref);
     const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
     const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
     const thumb = pickThumb(card);
     const avatar = bgUrl(card.querySelector(".avatar"));
+
     if(!url && !title && !thumb && !src) continue;
 
-    const { ts, src: tsSource } = parseDate(card);
     const isVideo = POST_LINK.test(rawHref || "") || /\.(mp4|webm)(\?|$)/i.test(src);
     const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
 
@@ -775,45 +757,45 @@ function parseHtml(html, acc, base, silent, via){
       return n ? +n : null;
     };
 
-    diagSample({ via: via || "?", fallback: !!fallback, href: rawHref || "", title: title.slice(0,120),
-      comm, ts: ts ? new Date(ts).toISOString() : "-", tsSrc: tsSource,
+    diagSample({ via: via || "?", fallback: !!fallback, href: rawHref || "", title: title.slice(0,120), comm,
       html: (card.outerHTML || "").slice(0,1500) });
 
     out.push({
-      account: labelOf(acc), title: title || (comm || "untitled"), titleIsSlug: slug,
+      account: labelOf(acc), title: title || (comm || ""), titleIsSlug: slug,
       url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null,
       thumb: thumb ? absolutize(thumb, base) : null, avatar: avatar ? absolutize(avatar, base) : null,
       video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null,
-      likes: countIn("like"), comments: countIn("comment"), ts, tsSource, isVideo
+      likes: countIn("like"), comments: countIn("comment"), ts: parseDate(card), isVideo
     });
   }
 
-  const stats = { anchors: found.anchors, cards: cards.length, kept: out.length, dupes, noLink: noLinkCount, fallbackCards: fallbackCount };
-  if(out.length) diagEvent("parse", { ...stats, via: via || "?" });
-  return { items: out, stats };
+  if(out.length) diagEvent("parse", { fallbackCards: fallbackCount, noLink: noLinkCount,
+    anchors: anchorTotal, items: out.length, via: via || "?" });
+  return { items: out, anchors: anchorTotal, noLink: noLinkCount };
 }
 
 /* ---------- markdown parsing ---------- */
 function parseMarkdown(md, acc, base, via){
   const out = [], seen = new Set();
+  let anchors = 0;
   for(const line of md.split("\n")){
     const urls = line.match(/https?:\/\/[^\s)\]"'<>]+/g) || [];
     const post = urls.find(u => POST_LINK.test(u));
     if(!post || seen.has(post)) continue;
-    seen.add(post);
+    seen.add(post); anchors++;
     const comm = (/\/community\/([^/?#]+)/.exec(post) || [])[1] || "";
     const imgUrl = urls.find(u => /\.(jpe?g|png|webp|gif)/i.test(u)) || null;
     const title = line.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/https?:\/\/[^\s)\]"'<>]+/g,"")
       .replace(/^[\s>*\-–—]+/,"").replace(/\s+/g," ").trim().slice(0,400);
     const clean = title && !looksLikeDate(title) ? title : "";
-    out.push({ account: labelOf(acc), title: clean || comm || "untitled", titleIsSlug: !clean,
+    out.push({ account: labelOf(acc), title: clean || comm || "", titleIsSlug: !clean,
       url: canonicalPostUrl(post, base), community: comm,
       communityUrl: comm ? "https://my.mail.ru/community/" + comm : null,
       thumb: imgUrl, avatar: null, video: null, playerPath: null,
-      likes: null, comments: null, ts: null, tsSource: "none", isVideo: POST_LINK.test(post) });
+      likes: null, comments: null, ts: null, isVideo: POST_LINK.test(post) });
   }
   if(out.length) diagEvent("parse-md", { items: out.length, via: via || "?" });
-  return out;
+  return { items: out, anchors, noLink: out.filter(i => !i.url).length };
 }
 
 /* ---------- parse quality ---------- */
@@ -832,25 +814,44 @@ function qualityOf(items){
 
 /* ---------- one source, one transport, one page ---------- */
 async function fetchSource(acc, source, transport, pageNum){
+  const page = pageNum || 1;
   let url = source.build(acc);
-  if(pageNum && pageNum > 1) url += (url.includes("?") ? "&" : "?") + "page=" + pageNum;
-  diagEvent("fetch-start", { acc: labelOf(acc), source: source.id, via: transport.id, url, page: pageNum || 1 });
+  if(page > 1) url += (url.includes("?") ? "&" : "?") + "page=" + page;
+  diagEvent("fetch-start", { acc: labelOf(acc), source: source.id, via: transport.id, url, page });
 
   let text;
   try{ text = await grab(transport, url, source.headers); }
-  catch(err){ diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message }); throw err; }
-  if(!text || text.length < 500){ diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length }); throw new Error("only " + (text||"").length + " bytes"); }
-  if(looksLikeLogin(text)){ diagEvent("login-wall", { source: source.id, via: transport.id, bytes: text.length }); throw new Error("login wall"); }
+  catch(err){
+    diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message });
+    diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page,
+      bytes:0, status: err.status || null, anchors:0, kept:0, linked:0, quality:0, err: err.message.slice(0,180) });
+    throw err;
+  }
+  if(!text || text.length < 500){
+    const msg = "only " + (text||"").length + " bytes";
+    diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
+    diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page,
+      bytes:(text||"").length, status:null, anchors:0, kept:0, linked:0, quality:0, err: msg });
+    throw new Error(msg);
+  }
+  if(looksLikeLogin(text)){
+    diagEvent("login-wall", { source: source.id, via: transport.id, bytes: text.length });
+    diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page,
+      bytes:text.length, status:null, anchors:0, kept:0, linked:0, quality:0, err:"login wall" });
+    throw new Error("login wall");
+  }
 
   const meta = scorePage(text, acc);
-  let items, stats = {};
-  if(transport.md){ items = parseMarkdown(text, acc, url, transport.id); }
-  else { const r = parseHtml(text, acc, url, true, transport.id); items = r.items; stats = r.stats; }
+  const parsed = transport.md ? parseMarkdown(text, acc, url, transport.id) : parseHtml(text, acc, url, true, transport.id);
+  const items = parsed.items;
 
   if(!items.length){
     const markers = countMarkers(text);
+    const msg = "0 parsed" + (markers ? " (" + markers + " links present)" : " (no post links)");
     diagEvent("parse-empty", { source: source.id, via: transport.id, markers, head: text.slice(0,2500) });
-    throw new Error("0 parsed" + (markers ? " (" + markers + " links present)" : " (no post links)"));
+    diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page,
+      bytes:text.length, status:null, anchors:parsed.anchors, kept:0, linked:0, quality:0, err: msg });
+    throw new Error(msg);
   }
 
   const q = qualityOf(items);
@@ -859,17 +860,20 @@ async function fetchSource(acc, source, transport, pageNum){
   const generic = meta.generic || thin || mirHeavy || (meta.feedSel && !meta.hasProfileBlock);
   if(generic) for(const it of items) it.generic = true;
 
-  const funnel = "anchors " + (stats.anchors ?? "?") + " · cards " + (stats.cards ?? "?") + " · kept " + items.length +
-    " · dup " + (stats.dupes ?? 0) + " · nolink " + (stats.noLink ?? 0);
-  diagEvent("quality", { source: source.id, via: transport.id, ...stats, items: items.length,
-    good: q.good, quality: Math.round(q.ratio*100), link: Math.round(q.linkRatio*100),
-    mir: Math.round(q.mirShare*100), thin, mirHeavy, generic, funnel });
-  diag.probe.push({ id: source.id, via: transport.id, anchors: stats.anchors ?? null, cards: stats.cards ?? null,
-    items: items.length, dupes: stats.dupes ?? null, noLink: stats.noLink ?? null, score: meta.score,
-    good: q.good, quality: Math.round(q.ratio*100), mir: Math.round(q.mirShare*100),
+  const linked = items.filter(i => i.url).length;
+  diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page,
+    bytes:text.length, status:200, anchors:parsed.anchors, kept:items.length, linked,
+    quality: Math.round(q.ratio*100), err: null });
+
+  diagEvent("quality", { source: source.id, via: transport.id, items: items.length, good: q.good,
+    anchors: parsed.anchors, quality: Math.round(q.ratio*100), link: Math.round(q.linkRatio*100),
+    mir: Math.round(q.mirShare*100), thin, mirHeavy, generic });
+  diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cards: meta.cards,
+    items: items.length, good: q.good, quality: Math.round(q.ratio*100),
+    noLink: items.length - linked, mir: Math.round(q.mirShare*100),
     nick: meta.nickHits, profile: meta.hasProfileBlock, thin, generic, bytes: text.length, err: null });
 
-  return { items, meta, text, url, via: transport.id, generic, thin, quality: q, funnel, stats };
+  return { items, meta, text, url, via: transport.id, generic, thin, quality: q };
 }
 
 /* ---------- probe ---------- */
@@ -920,20 +924,19 @@ async function probe(){
   for(const source of SOURCES){
     if(state.abort){ log("probe stopped","w"); break; }
     try{
-      const r0 = await fetchSource(acc, source, transport);
-      const { meta, generic, quality, thin } = r0;
+      const { meta, generic, quality, thin } = await fetchSource(acc, source, transport);
       const r = { id: source.id, label: source.label, score: meta.score, cls: verdict(meta, generic), raw: null, generic,
-        info: r0.funnel + " · q" + Math.round(quality.ratio*100) + "% · mir " + Math.round(quality.mirShare*100) +
-          "% · nick " + meta.nickHits + (meta.hasProfileBlock ? " · profile block" : "") +
-          (thin ? " · THIN" : "") + (generic ? " · GENERIC" : "") };
+        info: meta.cards + " cards · " + quality.good + " usable · link " + Math.round(quality.linkRatio*100) + "% · mir " +
+          Math.round(quality.mirShare*100) + "% · nick " + meta.nickHits +
+          (meta.hasProfileBlock ? " · profile block" : "") + (thin ? " · THIN" : "") + (generic ? " · GENERIC" : "") };
       state.probeLog.push(r);
-      log(source.label + " → " + r0.funnel + (thin ? " thin" : "") + (generic ? " generic" : ""),
+      log(source.label + " → score " + meta.score + (thin ? " thin" : "") + (generic ? " generic" : ""),
         generic ? "w" : (r.cls === "ok" ? "s" : "w"));
       const prev = state.best.get(labelOf(acc));
       if(!generic && (!prev || meta.score > prev.score)) state.best.set(labelOf(acc), { source: source.id, score: meta.score });
     }catch(err){
-      diag.probe.push({ id: source.id, via: transport.id, score: null, err: err.message.slice(0,160) });
-      state.probeLog.push({ id: source.id, label: source.label, score: null, cls:"bad", info: err.message.slice(0,120), raw:null, generic:false });
+      state.probeLog.push({ id: source.id, label: source.label, score: null, cls:"bad",
+        info: err.message.slice(0,160), raw:null, generic:false });
       log(source.label + " → " + err.message, "e");
     }
     renderProbe(acc);
@@ -948,8 +951,8 @@ async function probe(){
     log("best: " + b.label + " — set as source","s");
     diagEvent("probe-best", { source: bestId });
   } else {
-    log("nothing usable — every source was thin or generic","w");
-    log("all generic usually means no cookie — open the cookie panel","w");
+    log("nothing usable — every source was thin, generic, or failed","w");
+    log("if all were generic, add a session cookie and try again","w");
     diagEvent("probe-none");
   }
   log("probe done — copy the log if it still looks wrong");
@@ -966,37 +969,28 @@ function addItems(items){
   return added;
 }
 function ageDays(it){ return it.ts ? (Date.now() - it.ts) / DAY : null; }
-
-function reasonFor(it){
+function visible(){
   const min = parseFloat($("#minAge").value) || 0;
   const max = parseFloat($("#maxAge").value) || 0;
-  if($("#hideGeneric").checked && it.generic) return "generic";
+  const hide = $("#hideUndated").checked;
+  const noGen = $("#hideGeneric").checked;
   const type = $("#typeFilter").value;
-  if(type === "video" && !it.isVideo) return "not video";
-  if(type === "post" && it.isVideo) return "not a post";
-  if(!it.ts) return $("#hideUndated").checked ? "undated" : null;
-  const a = ageDays(it);
-  if(a < min) return "too new for min";
-  if(max > 0 && a > max) return "older than max";
-  return null;
-}
-
-function visible(){
-  const showAll = $("#showAll").checked;
-  const list = [];
-  for(const it of state.items){
-    const reason = reasonFor(it);
-    if(!showAll && reason) continue;
-    list.push({ it, reason });
-  }
+  const list = state.items.filter(it => {
+    if(noGen && it.generic) return false;
+    if(type === "video" && !it.isVideo) return false;
+    if(type === "post" && it.isVideo) return false;
+    if(!it.ts) return !hide;
+    const a = ageDays(it);
+    if(a < min) return false;
+    if(max > 0 && a > max) return false;
+    return true;
+  });
   const sort = $("#sort").value;
-  const key = o => o.it.ts || 0;
-  if(sort === "new") list.sort((a,b) => key(b) - key(a));
-  else if(sort === "old") list.sort((a,b) => (a.it.ts || 9e15) - (b.it.ts || 9e15));
+  if(sort === "new") list.sort((a,b) => (b.ts||0) - (a.ts||0));
+  else if(sort === "old") list.sort((a,b) => (a.ts||9e15) - (b.ts||9e15));
   else list.sort(() => Math.random() - .5);
   return list;
 }
-
 function fmtAge(ts){
   if(!ts) return "no date";
   const a = (Date.now() - ts) / DAY;
@@ -1007,20 +1001,81 @@ function fmtAge(ts){
   return Math.round(a/365) + "y";
 }
 
+/* empty state always explains itself */
+function renderEmpty(){
+  const box = document.createElement("div");
+  box.className = "empty";
+  const h = document.createElement("h2");
+
+  if(!state.items.length){
+    if(state.lastFailures.length){
+      h.textContent = "Nothing collected — every attempt failed";
+      box.appendChild(h);
+      const ul = document.createElement("ul");
+      for(const f of state.lastFailures){
+        const li = document.createElement("li");
+        li.innerHTML = "<b>" + f.acc + "</b> via <b>" + f.via + "</b> on <b>" + f.source + "</b>: ";
+        const c = document.createElement("code");
+        c.textContent = f.err;
+        li.appendChild(c);
+        ul.appendChild(li);
+      }
+      box.appendChild(ul);
+      const p = document.createElement("p");
+      p.innerHTML = "If these are <code>HTTP 502</code> with <code>404</code> or a redirect URL in the body, the source path is dead. " +
+        "Probe sources to re-rank, or pick <b>/video-liked</b> by hand.";
+      box.appendChild(p);
+    } else {
+      h.textContent = "Nothing collected yet";
+      box.appendChild(h);
+      const p = document.createElement("p");
+      p.innerHTML = "Paste accounts on the left and hit <b>Probe sources</b>. Whatever scores highest becomes the source.";
+      box.appendChild(p);
+    }
+  } else {
+    h.textContent = state.items.length + " item(s) collected, none pass the current filter";
+    box.appendChild(h);
+    const p = document.createElement("p");
+    p.innerHTML = "Widen the age range, uncheck <b>hide generic</b> / <b>hide undated</b>, or set type to <b>all</b>.";
+    box.appendChild(p);
+  }
+
+  const acts = document.createElement("div");
+  acts.className = "acts";
+  const b1 = document.createElement("button");
+  b1.textContent = "Show everything";
+  b1.onclick = () => {
+    $("#minAge").value = 0; $("#maxAge").value = 0;
+    $("#hideUndated").checked = false; $("#hideGeneric").checked = false;
+    $("#typeFilter").value = "all";
+    [...$("#presets").children].forEach(x => x.classList.remove("on"));
+    render();
+  };
+  acts.appendChild(b1);
+  const b2 = document.createElement("button");
+  b2.textContent = "Probe sources";
+  b2.onclick = probe;
+  acts.appendChild(b2);
+  const b3 = document.createElement("button");
+  b3.textContent = "Copy diagnostics";
+  b3.onclick = copyBundle;
+  acts.appendChild(b3);
+  box.appendChild(acts);
+  $("#feed").appendChild(box);
+}
+
 function render(){
-  const rows = visible();
+  const list = visible();
   const feed = $("#feed");
   feed.innerHTML = "";
-  $("#count").textContent = rows.filter(r => !r.reason).length;
+  $("#count").textContent = list.length;
   $("#accCount").textContent = state.accounts.length;
-  if(!rows.length){
-    feed.innerHTML = '<div class="empty">Nothing here. Loosen the age filter, uncheck <b>hide generic</b>, or tick <b>show everything</b>.</div>';
-    return;
-  }
+  if(!list.length){ renderEmpty(); return; }
+
   const frag = document.createDocumentFragment();
-  for(const { it, reason } of rows){
+  for(const it of list){
     const card = document.createElement("div");
-    card.className = "card" + (it.generic ? " gen" : "") + (it.url ? "" : " nolink") + (reason ? " dim" : "");
+    card.className = "card" + (it.generic ? " gen" : "") + (it.url ? "" : " nolink");
 
     const thumbEl = it.url ? document.createElement("a") : document.createElement("div");
     thumbEl.className = "thumb";
@@ -1030,7 +1085,6 @@ function render(){
     const badge = document.createElement("span");
     badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old");
     badge.textContent = fmtAge(it.ts);
-    badge.title = it.tsSource;
     thumbEl.appendChild(badge);
 
     if(it.video){
@@ -1047,14 +1101,14 @@ function render(){
     }
     if(it.generic){ const g = document.createElement("span"); g.className = "badge generic"; g.textContent = "generic feed"; thumbEl.appendChild(g); }
     if(!it.url){ const g = document.createElement("span"); g.className = "badge nolink"; g.textContent = "no link"; thumbEl.appendChild(g); }
-    if(reason){ const g = document.createElement("span"); g.className = "badge reason"; g.textContent = "hidden: " + reason; thumbEl.appendChild(g); }
     card.appendChild(thumbEl);
 
     const body = document.createElement("div");
     body.className = "body";
     const t = document.createElement("div");
-    t.className = "title" + (it.titleIsSlug ? " slug" : "");
-    t.textContent = it.title;
+    const titleText = it.title || (it.url ? "untitled post" : "unresolved post");
+    t.className = "title" + (it.titleIsSlug || !it.title ? " slug" : "");
+    t.textContent = titleText;
     body.appendChild(t);
 
     const meta = document.createElement("div");
@@ -1090,15 +1144,15 @@ async function diagnose(){
   const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
   const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
   if(!acc){ log("add a valid account first","e"); return; }
-  const source = sourceById(srcSel.value) || sourceById("videoLikedTab");
+  const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
   log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
   diagEvent("diagnose-start", { acc: labelOf(acc), source: source.id });
   for(const p of PROXIES){
     if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
     try{
-      const r = await fetchSource(acc, source, p);
-      log(p.id + ": " + r.text.length + "b · " + r.funnel + (r.generic ? " · GENERIC" : ""),
-        r.generic ? "w" : "s", r.text);
+      const { meta, text, generic, quality } = await fetchSource(acc, source, p);
+      log(p.id + ": " + text.length + "b · score " + meta.score + " · q" + Math.round(quality.ratio*100) +
+        "% · link " + Math.round(quality.linkRatio*100) + "%" + (generic ? " · GENERIC" : ""), generic ? "w" : "s", text);
     }catch(err){ log(p.id + ": " + err.message, "e"); }
     await sleep(400);
   }
@@ -1114,7 +1168,7 @@ async function morePages(acc, source, transport, pages){
       const r = await fetchSource(acc, source, transport, pg);
       const n = addItems(r.items);
       total += n;
-      log(labelOf(acc) + ": page " + pg + " +" + n + " · " + r.funnel, n ? "s" : "w");
+      log(labelOf(acc) + ": page " + pg + " +" + n + (n ? "" : " (nothing new)"), n ? "s" : "w");
       render();
       if(!n) break;
     }catch(err){
@@ -1134,6 +1188,8 @@ async function run(){
   if(!uniq.length){ log("no valid accounts","e"); return; }
 
   state.accounts = uniq;
+  state.lastFailures = [];
+  state.lastRunAt = Date.now();
   store.set("accounts", $("#accounts").value);
   state.running = true; state.abort = false;
   $("#run").disabled = true; $("#stop").disabled = false;
@@ -1145,12 +1201,12 @@ async function run(){
   for(const acc of uniq){
     if(state.abort){ log("stopped","w"); break; }
     const best = state.best.get(labelOf(acc));
-    const sourceId = chosen === "auto" ? (best?.source || "videoLikedTab") : chosen;
-    const source = sourceById(sourceId) || sourceById("videoLikedTab");
+    const sourceId = chosen === "auto" ? (best?.source || DEFAULT_SOURCE) : chosen;
+    const source = sourceById(sourceId) || sourceById(DEFAULT_SOURCE);
     if(chosen === "auto" && !best) log(labelOf(acc) + ": no probe result, using " + source.label, "w");
 
     try{
-      let done = false, failures = [], genericHit = null;
+      let done = false, genericHit = null;
       for(const p of buildChain()){
         if(state.abort) break;
         try{
@@ -1158,19 +1214,19 @@ async function run(){
           if(r.generic){
             if(!genericHit) genericHit = { r, p };
             log(labelOf(acc) + ": " + (r.thin ? "thin shell" : "generic feed") + " via " + p.id +
-              " · " + r.funnel + " — trying next transport","w");
+              " (q" + Math.round(r.quality.ratio*100) + "%) — trying next transport","w");
             await sleep(200);
             continue;
           }
           let added = addItems(r.items);
-          log(labelOf(acc) + ": +" + added + " via " + r.via + " · " + r.funnel + " · link " +
-            Math.round(r.quality.linkRatio*100) + "%","s");
+          log(labelOf(acc) + ": +" + added + " via " + r.via + " (" + source.id + ", score " + r.meta.score +
+            ", link " + Math.round(r.quality.linkRatio*100) + "%)","s");
           render();
           if(pages > 1) added += await morePages(acc, source, p, pages);
           done = true;
           break;
         }catch(err){
-          failures.push(p.id + ": " + err.message);
+          state.lastFailures.push({ acc: labelOf(acc), via: p.id, source: source.id, err: err.message.slice(0,200) });
           log("fail ← " + p.id + ": " + err.message,"w");
         }
         await sleep(200);
@@ -1182,56 +1238,40 @@ async function run(){
         if(pages > 1) added += await morePages(acc, source, genericHit.p, pages);
         log(labelOf(acc) + ": only a generic page was reachable via " + genericHit.p.id +
           " (+" + added + ", tagged)","w");
-        log(labelOf(acc) + ": generic means the public ranked feed — a cookie is what replaces it","w");
+        log(labelOf(acc) + ": generic means the anonymous global feed — a session cookie is what fixes it","w");
         diagEvent("run-generic-fallback", { acc: labelOf(acc), via: genericHit.p.id, added });
         done = true;
       }
-      if(!done) log(labelOf(acc) + ": " + failures.join(" | "),"e");
-    }catch(err){ log(labelOf(acc) + ": " + err.message,"e"); }
+      if(!done) log(labelOf(acc) + ": all transports failed — see the grid","e");
+    }catch(err){
+      state.lastFailures.push({ acc: labelOf(acc), via: "?", source: source.id, err: err.message.slice(0,200) });
+      log(labelOf(acc) + ": " + err.message,"e");
+    }
     await sleep(900 + Math.random()*700);
   }
 
   state.running = false; $("#run").disabled = false; $("#stop").disabled = true;
   render();
   log("done","s");
-  diagEvent("run-end", { feedSize: state.items.length });
+  diagEvent("run-end", { feedSize: state.items.length, failures: state.lastFailures.length });
 }
 
 /* ---------- wiring ---------- */
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
 $("#srcLabel").textContent = srcSel.value === "auto" ? "auto" : (sourceById(srcSel.value)?.label || "?");
 $("#hideGeneric").checked = store.get("hideGeneric", false);
-$("#showAll").checked = store.get("showAll", false);
 $("#cookie").value = store.get("cookie", "");
 $("#cookieSave").onclick = () => { store.set("cookie", $("#cookie").value.trim()); log("cookie stored (" + $("#cookie").value.trim().length + " chars)","s"); };
 $("#cookie").oninput = e => store.set("cookie", e.target.value.trim());
-
-$("#cookieTest").onclick = async () => {
-  const box = $("#cookieStatus");
-  const ck = $("#cookie").value.trim();
-  box.textContent = "checking…";
-  try{
-    const r = await fetch("./fetch?url=" + encodeURIComponent("https://my.mail.ru/mail/sceownik/video/liked?_cb=" + Date.now()), {
-      headers: ck ? { "X-Mr-Cookie": ck } : {}
-    });
-    const t = await r.text();
-    const login = looksLikeLogin(t);
-    const nick = (t.match(/sceownik/gi) || []).length;
-    if(login){ box.innerHTML = "<span style='color:var(--bad)'>server is not forwarding the header — patch server.mjs (see notes)</span>"; }
-    else if(!ck){ box.textContent = "no cookie set — public feed only"; }
-    else if(nick < 3){ box.innerHTML = "<span style='color:var(--warn)'>cookie sent but the nickname barely appears (" + nick + " hits) — it may be stale</span>"; }
-    else { box.innerHTML = "<span style='color:var(--ok)'>cookie is working (" + nick + " nick hits, " + t.length + "b)</span>"; }
-  }catch(err){ box.textContent = "test failed: " + err.message; }
-};
 
 $("#run").onclick = run;
 $("#diagnose").onclick = diagnose;
 $("#probe").onclick = probe;
 $("#stop").onclick = () => { state.abort = true; };
 $("#stopProbe").onclick = () => { state.abort = true; };
-$("#clear").onclick = () => { state.items = []; state.seen.clear(); render(); };
+$("#clear").onclick = () => { state.items = []; state.seen.clear(); state.lastFailures = []; render(); };
 $("#export").onclick = () => {
-  const blob = new Blob([JSON.stringify(state.items, null, 2)], { type:"application/json" });
+  const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "liked-" + Date.now() + ".json";
@@ -1239,7 +1279,6 @@ $("#export").onclick = () => {
 };
 ["#minAge","#maxAge","#hideUndated","#sort","#typeFilter"].forEach(s => { $(s).oninput = render; $(s).onchange = render; });
 $("#hideGeneric").onchange = e => { store.set("hideGeneric", e.target.checked); render(); };
-$("#showAll").onchange = e => { store.set("showAll", e.target.checked); render(); };
 $("#presets").onclick = e => {
   const b = e.target.closest("button"); if(!b) return;
   $("#minAge").value = b.dataset.min; $("#maxAge").value = b.dataset.max;
@@ -1258,14 +1297,16 @@ $("#pasteGo").onclick = () => {
   const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
   const html = $("#pasteHtml").value;
   if(html.length < 200){ log("paste the full page source","e"); return; }
-  const source = sourceById(srcSel.value) || sourceById("videoLikedTab");
+  const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
   diagEvent("paste", { acc: labelOf(acc), bytes: html.length, source: source.id });
-  const { items, stats } = parseHtml(html, acc, source.build(acc), true, "paste");
-  if(!items.length){ log(labelOf(acc) + ": 0 parsed — wrong page or truncated source","e"); return; }
-  const q = qualityOf(items);
-  log(labelOf(acc) + ": +" + addItems(items) + " from paste · anchors " + stats.anchors +
-    " · cards " + stats.cards + " · dup " + stats.dupes + " · link " + Math.round(q.linkRatio*100) + "%",
-    q.ratio < 0.5 ? "w" : "s");
+  const parsed = parseHtml(html, acc, source.build(acc), true, "paste");
+  if(!parsed.items.length){
+    log(labelOf(acc) + ": 0 parsed of " + parsed.anchors + " anchor(s) — wrong page or truncated source","e");
+    return;
+  }
+  const q = qualityOf(parsed.items);
+  log(labelOf(acc) + ": +" + addItems(parsed.items) + " from paste · q" + Math.round(q.ratio*100) +
+    "% · link " + Math.round(q.linkRatio*100) + "%", q.ratio < 0.5 ? "w" : "s");
   render();
 };
 
@@ -1274,13 +1315,13 @@ $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
 $("#diagDl").onclick = () => {
   const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, samples: diag.samples,
-    probe: diag.probe, notes: diag.notes, feed: state.items }, null, 2)], { type:"application/json" });
+    probe: diag.probe, funnel: diag.funnel, notes: diag.notes, feed: state.items.slice(0,40) }, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "mailru-diag-" + Date.now() + ".json";
   a.click();
 };
-$("#diagClear").onclick = () => { diag.events = []; diag.samples = []; diag.probe = []; diag.notes = []; bumpDiagCount(); log("diagnostics buffer reset","s"); };
+$("#diagClear").onclick = () => { diag.events = []; diag.samples = []; diag.probe = []; diag.funnel = []; diag.notes = []; bumpDiagCount(); log("diagnostics buffer reset","s"); };
 
 /* ---------- identity ---------- */
 async function identify(){
@@ -1326,7 +1367,7 @@ diagEvent("boot", { version: VERSION, build: BUILD });
 $("#buildStamp").textContent = BUILD;
 identify();
 render();
-log("build " + BUILD + " ready");
+log("build " + BUILD + " ready — source defaults to /video-liked");
 </script>
 </body>
 </html>

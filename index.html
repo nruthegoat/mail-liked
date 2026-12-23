@@ -12,7 +12,7 @@
   *{box-sizing:border-box}
   body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
        background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
-  aside{width:360px;min-width:360px;background:var(--panel);border-right:1px solid var(--line);
+  aside{width:380px;min-width:380px;background:var(--panel);border-right:1px solid var(--line);
         padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
   h1{font-size:15px;margin:0;letter-spacing:.3px}
   h1 span{color:var(--acc)}
@@ -53,6 +53,8 @@
   .card:hover{border-color:#3a4553}
   .thumb{position:relative;aspect-ratio:16/10;background:#0b0f14 center/cover no-repeat;display:block}
   .thumb video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+  .playmark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+            font-size:28px;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none}
   .badge{position:absolute;top:7px;left:7px;background:#000b;backdrop-filter:blur(4px);
          font-size:11px;padding:2px 7px;border-radius:20px;color:#fff;letter-spacing:.2px}
   .badge.fresh{background:#2ea043dd} .badge.mid{background:#d29922dd} .badge.old{background:#000b}
@@ -65,12 +67,14 @@
   .comm{color:#a5b3c2}
   .empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:70px 20px;line-height:1.9}
   .empty b{color:var(--fg)}
-  #diag{display:flex;flex-direction:column;gap:5px;font-size:11.5px;max-height:190px;overflow-y:auto}
-  #diag .d{display:flex;gap:7px;align-items:center;background:#0b0f14;border:1px solid var(--line);
+  #diag{display:flex;flex-direction:column;gap:5px;font-size:11px;max-height:230px;overflow-y:auto}
+  #diag .d{display:flex;gap:6px;align-items:center;background:#0b0f14;border:1px solid var(--line);
            border-radius:5px;padding:5px 7px}
-  #diag .d.ok{border-color:#1c3a26} #diag .d.bad{border-color:#4a2020}
-  #diag .d span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #diag .d a,#diag .d button{font-size:11px;padding:2px 6px;border-radius:4px}
+  #diag .d.ok{border-color:#1c3a26} #diag .d.maybe{border-color:#4a3c1c} #diag .d.bad{border-color:#4a2020}
+  #diag .d .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #diag .d .sc{font-weight:700;font-variant-numeric:tabular-nums}
+  #diag .d .sc.pos{color:var(--ok)} #diag .d .sc.mid{color:var(--warn)} #diag .d .sc.neg{color:var(--bad)}
+  #diag .d button,#diag .d a{font-size:10.5px;padding:2px 5px;border-radius:4px}
   #overlay{position:fixed;inset:0;background:#000d;display:none;padding:40px;z-index:50}
   #overlay.on{display:block}
   #overlay pre{background:#0b0f14;border:1px solid var(--line);border-radius:8px;padding:14px;
@@ -91,7 +95,18 @@
   <div>
     <label for="accounts">Accounts (one per line)</label>
     <textarea id="accounts" rows="6" placeholder="https://my.mail.ru/mail/loli71/
+https://my.mail.ru/bk/arseniykz/
+https://my.mail.ru/vk.com/artemageenko1999/
 natali258"></textarea>
+  </div>
+
+  <div>
+    <label for="source">Source endpoint</label>
+    <select id="source"></select>
+    <div class="row" style="margin-top:7px">
+      <button id="probe">Probe sources</button>
+      <button id="stopProbe" disabled>Stop probe</button>
+    </div>
   </div>
 
   <div>
@@ -99,7 +114,7 @@ natali258"></textarea>
     <select id="proxy"></select>
     <input id="customProxy" type="text" placeholder="http://localhost:8787/?url={url}" style="margin-top:6px;display:none">
     <div class="check" style="margin-top:7px">
-      <input id="autoAll" type="checkbox"><label for="autoAll" style="margin:0">try every transport</label>
+      <input id="autoAll" type="checkbox"><label for="autoAll" style="margin:0">try every transport on collect</label>
     </div>
   </div>
 
@@ -133,15 +148,15 @@ natali258"></textarea>
   </div>
 
   <div>
-    <label>Accounts status</label>
+    <label>Probe results <span id="probeFor" style="text-transform:none;letter-spacing:0"></span></label>
     <div id="diag"></div>
   </div>
 
   <details>
     <summary>Paste HTML manually (bypasses CORS)</summary>
     <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <input id="pasteName" type="text" placeholder="account name">
-      <textarea id="pasteHtml" rows="5" placeholder="Ctrl+U on the /video-liked page → copy the source → paste here"></textarea>
+      <input id="pasteName" type="text" placeholder="account name or URL">
+      <textarea id="pasteHtml" rows="5" placeholder="Ctrl+U on the page → copy the source → paste here"></textarea>
       <button id="pasteGo">Parse pasted HTML</button>
     </div>
   </details>
@@ -153,6 +168,7 @@ natali258"></textarea>
   <header>
     <span class="stat">in feed: <b id="count">0</b></span>
     <span class="stat">accounts: <b id="accCount">0</b></span>
+    <span class="stat">source: <b id="srcLabel">auto</b></span>
     <span style="flex:1"></span>
     <select id="sort" style="width:auto">
       <option value="new">newest first</option>
@@ -165,7 +181,7 @@ natali258"></textarea>
       <option value="post">posts only</option>
     </select>
   </header>
-  <div id="feed"><div class="empty">Paste accounts on the left, hit <b>Collect</b>.<br>Target endpoint is <b>/video-liked</b>.</div></div>
+  <div id="feed"><div class="empty">Paste accounts on the left, hit <b>Probe sources</b> first.<br>Whatever scores highest becomes the source.</div></div>
 </main>
 
 <div id="overlay"><button class="close">close</button><pre></pre></div>
@@ -187,12 +203,19 @@ const PROXIES = [
   { id:"custom",    label:"custom template…",       tpl:"" },
   { id:"direct",    label:"direct (CORS-blocked)",  tpl:"{url}", raw:true }
 ];
+
+/* profile prefixes: any domain-shaped prefix is valid; site sections are rejected */
+const SHORT_PREFIXES = ["mail","list","bk","vk","inbox"];
+const SECTIONS = ["video","old-video","community","photo","music","audio","games","search",
+                  "help","api","cgi-bin","my","blog","stream","news","horo","afisha"];
+
 const MONTHS = { январ:0, феврал:1, марта:2, апреля:3, мая:4, июн:5, июл:6,
                  августа:7, сентября:8, октября:9, ноября:10, декабря:11 };
 const DAY = 86400000;
 
 const $ = s => document.querySelector(s);
-const state = { items:[], seen:new Set(), accounts:[], running:false, abort:false, diag:new Map() };
+const state = { items:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false,
+                best:new Map(), probeLog:[] };
 
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("mlk."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
@@ -213,11 +236,56 @@ function log(msg, cls="", raw){
   $("#log").scrollTop = 1e9;
 }
 function showRaw(text){
-  $("#overlay pre").textContent = text.slice(0, 400000);
+  $("#overlay pre").textContent = String(text).slice(0, 400000);
   $("#overlay").classList.add("on");
 }
 $("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
 $("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
+
+/* ---------- account normalising ---------- */
+function normalizeAccount(raw){
+  let s = String(raw || "").trim();
+  if(!s) return null;
+  s = s.replace(/[?#].*$/, "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+
+  let p, n, m;
+  if((m = /^my\.mail\.ru\/([^/]+)\/([^/]+)/i.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
+  else if((m = /^([^/]+)\/([^/]+)$/.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
+  else if(/^[\w.\-]+$/.test(s)){ p = "mail"; n = s; }
+  else return null;
+
+  if(!/^[a-z0-9][a-z0-9.\-]*$/.test(p)) return null;
+  if(!/^[\w.\-]+$/.test(n)) return null;
+
+  if(p.includes(".")) return { p, n };
+  if(SHORT_PREFIXES.includes(p)) return { p, n };
+  if(SECTIONS.includes(p)) return null;
+  return { p, n };
+}
+const profOf  = a => "https://my.mail.ru/" + a.p + "/" + a.n + "/";
+const labelOf = a => a.p + "/" + a.n;
+const wrap    = u => "https://my.mail.ru/?page=" + encodeURIComponent(u);
+
+/* ---------- candidate sources ---------- */
+const SOURCES = [
+  { id:"profile",        label:"profile feed  /<p>/<n>/",        build: a => profOf(a) },
+  { id:"profilePage",    label:"profile via ?page=",             build: a => wrap(profOf(a)) },
+  { id:"videoLiked",     label:"/video-liked",                   build: a => profOf(a) + "video-liked" },
+  { id:"videoLikedPage", label:"/video-liked via ?page=",        build: a => wrap(profOf(a) + "video-liked") },
+  { id:"videoLikedSl",   label:"/video-liked/ (slash)",          build: a => profOf(a) + "video-liked/" },
+  { id:"videoLikedSlP",  label:"/video-liked/ via ?page=",       build: a => wrap(profOf(a) + "video-liked/") },
+  { id:"videoLikedXhr",  label:"/video-liked (xhr headers)",     build: a => profOf(a) + "video-liked",
+    headers:{ "X-Requested-With":"XMLHttpRequest" } },
+  { id:"videoLikedP1",   label:"/video-liked?page=1",            build: a => profOf(a) + "video-liked?page=1" },
+  { id:"history",        label:"/history",                       build: a => profOf(a) + "history" },
+  { id:"historyPage",    label:"/history via ?page=",            build: a => wrap(profOf(a) + "history") },
+  { id:"historySl",      label:"/history/ (slash)",              build: a => profOf(a) + "history/" },
+  { id:"liked",          label:"/liked",                         build: a => profOf(a) + "liked" },
+  { id:"ajaxLiked",      label:"+/<p>/<n>/video-liked (xhr)",    build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/video-liked",
+    headers:{ "X-Requested-With":"XMLHttpRequest" } },
+  { id:"oldVideoLiked",  label:"old-video/liked/<p>/<n>",        build: a => "https://my.mail.ru/old-video/liked/" + a.p + "/" + a.n }
+];
+const sourceById = id => SOURCES.find(s => s.id === id) || null;
 
 /* ---------- transport UI ---------- */
 const proxySel = $("#proxy");
@@ -237,6 +305,16 @@ proxySel.onchange = () => {
 $("#customProxy").oninput = e => store.set("customProxy", e.target.value);
 $("#autoAll").onchange = e => store.set("autoAll", e.target.checked);
 
+/* ---------- source UI ---------- */
+const srcSel = $("#source");
+srcSel.appendChild(new Option("auto (best from probe)", "auto"));
+SOURCES.forEach(s => srcSel.appendChild(new Option(s.label, s.id)));
+srcSel.value = store.get("source", "auto");
+srcSel.onchange = () => {
+  store.set("source", srcSel.value);
+  $("#srcLabel").textContent = srcSel.value === "auto" ? "auto" : (sourceById(srcSel.value)?.label || "?");
+};
+
 function buildChain(){
   const first = PROXIES.find(p => p.id === proxySel.value);
   const chain = [];
@@ -254,11 +332,12 @@ function buildChain(){
   return chain;
 }
 
-/* ---------- fetch with retry ---------- */
+/* ---------- fetch ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function grab(p, url){
+async function grab(p, url, extra){
   const target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
+  const headers = { ...(p.headers || {}), ...(extra || {}) };
   const tries = 1 + (p.retry || 0);
   let lastErr;
   for(let i = 0; i < tries; i++){
@@ -266,7 +345,7 @@ async function grab(p, url){
     const timer = setTimeout(() => ctl.abort(), 25000);
     try{
       const res = await fetch(target, {
-        signal: ctl.signal, redirect:"follow", headers: p.headers || {}
+        signal: ctl.signal, redirect:"follow", credentials:"include", headers
       });
       if(!res.ok) throw new Error("HTTP " + res.status);
       let text = await res.text();
@@ -284,7 +363,7 @@ async function grab(p, url){
   throw lastErr;
 }
 
-/* ---------- sanity ---------- */
+/* ---------- sanity + scoring ---------- */
 function unescapeHtml(s){
   if(!/&lt;\s*(div|a|span)/.test(s)) return s;
   const t = document.createElement("textarea");
@@ -295,6 +374,36 @@ function looksLikeLogin(s){
   return /name=["']?password|id=["']?loginForm/i.test(s) && !/history-event|multipost|_groupvideo/i.test(s);
 }
 function countMarkers(s){ return (s.match(/multipost|_groupvideo/g) || []).length; }
+
+const GENERIC_REC = /Применяются рекомендательные технологии/i;
+const FEED_SELECTED = /data-id="feed"[^>]{0,120}b-left-menu__item_selected|b-left-menu__item_selected[^>]{0,120}data-id="feed"/i;
+
+function scorePage(text, acc){
+  const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const nickHits = Math.min((text.match(new RegExp(nick, "gi")) || []).length, 5);
+  const title = ((/<title[^>]*>([\s\S]{0,200}?)<\/title>/i.exec(text) || [,""])[1] || "")
+    .replace(/\s+/g, " ").trim().slice(0, 140);
+  const cards = (text.match(/b-history-event/g) || []).length;
+
+  const comms = [...text.matchAll(/\/community\/([^/?#"']+)\//g)].map(m => m[1].toLowerCase());
+  const uniqComms = new Set(comms).size;
+  const mirShare = comms.length ? comms.filter(c => c === "mir" || c === "vkplay").length / comms.length : 0;
+
+  const generic = GENERIC_REC.test(text);
+  const feedSel = FEED_SELECTED.test(text);
+  const hasProfileBlock = /b-profile|profile-header|b-profile__/i.test(text);
+
+  let score = 0;
+  score += nickHits * 10;
+  score += Math.min(cards, 25);
+  if(hasProfileBlock) score += 30;
+  if(uniqComms >= 3) score += 25;
+  score -= Math.round(mirShare * 45);
+  if(generic) score -= 30;
+  if(feedSel) score -= 20;
+
+  return { score, cards, nickHits, uniqComms, mirShare, generic, feedSel, hasProfileBlock, title };
+}
 
 /* ---------- date parsing ---------- */
 function parseDate(card){
@@ -339,9 +448,13 @@ function parseDate(card){
 function absolutize(href, base){
   try{ return new URL(href, base).href; }catch{ return null; }
 }
+function bgUrl(el){
+  if(!el) return "";
+  const m = /url\((['"]?)(.*?)\1\)/i.exec(el.getAttribute("style") || "");
+  return m ? m[2] : "";
+}
 
-function parseHtml(html, account, silent){
-  const base = "https://my.mail.ru/mail/" + account + "/video-liked";
+function parseHtml(html, acc, base, silent){
   const doc = new DOMParser().parseFromString(unescapeHtml(html), "text/html");
 
   let cards = [...doc.querySelectorAll(".b-history-event")];
@@ -350,14 +463,13 @@ function parseHtml(html, account, silent){
     cards = [...new Set([...doc.querySelectorAll('a[href*="/multipost/"], a[href*="/_groupvideo/"]')]
       .map(a => a.closest("div,li,article") || a.parentElement).filter(Boolean))];
   }
-  if(!silent) log(account + ": " + cards.length + " block(s)");
+  if(!silent) log(labelOf(acc) + ": " + cards.length + " block(s)");
 
   const out = [];
   for(const card of cards){
     const hrefs = [...card.querySelectorAll("a[href]")].map(a => a.getAttribute("href")).filter(Boolean);
     const postHref = hrefs.find(h => /\/multipost\/|_groupvideo/.test(h));
     const commHref = hrefs.find(h => /\/community\//.test(h));
-    const isVideo = hrefs.some(h => /_groupvideo/.test(h));
 
     const titleEl = card.querySelector('[class*="title"], h2, h3, h4')
       || [...card.querySelectorAll("a[href]")].sort((a,b) => b.textContent.length - a.textContent.length)[0];
@@ -365,13 +477,19 @@ function parseHtml(html, account, silent){
 
     const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
     const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
+
     const img = card.querySelector("img[src], img[data-src], img[data-original]");
     let thumb = img?.getAttribute("src") || img?.getAttribute("data-src") || img?.getAttribute("data-original") || "";
-    if(!thumb){
-      const bm = /url\(['"]?([^'")]+)/.exec(card.getAttribute("style") || "");
-      if(bm) thumb = bm[1];
-    }
+    if(!thumb) thumb = bgUrl(card.querySelector(".b-history-event__videoevent-object, [class*='videoevent-object']"));
+    if(!thumb) thumb = bgUrl(card.querySelector("[style*='background-image']"));
+    if(!thumb) thumb = bgUrl(card);
+    const avatar = bgUrl(card.querySelector(".avatar"));
+
     if(!postHref && !title && !thumb && !src) continue;
+
+    let url = postHref ? absolutize(postHref, base) : null;
+    if(!url && src) url = absolutize(src, base);
+    const isVideo = /_groupvideo/.test(postHref || "") || /_groupvideo|\.(mp4|webm)(\?|$)/i.test(src);
 
     const comm = commHref ? (/\/community\/([^/?#]+)/.exec(commHref) || [])[1] || "" : "";
     const countIn = sel => {
@@ -381,12 +499,15 @@ function parseHtml(html, account, silent){
     };
 
     out.push({
-      account, title: title || (comm || "untitled"),
-      url: postHref ? absolutize(postHref, base) : null,
+      account: labelOf(acc),
+      title: title || (comm || "untitled"),
+      url,
       community: comm,
       communityUrl: commHref ? absolutize(commHref, base) : null,
       thumb: thumb ? absolutize(thumb, base) : null,
+      avatar: avatar ? absolutize(avatar, base) : null,
       video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null,
+      playerPath: src || null,
       likes: countIn("like"), comments: countIn("comment"),
       ts: parseDate(card), isVideo
     });
@@ -395,8 +516,7 @@ function parseHtml(html, account, silent){
 }
 
 /* ---------- markdown parsing ---------- */
-function parseMarkdown(md, account){
-  const base = "https://my.mail.ru/mail/" + account + "/video-liked";
+function parseMarkdown(md, acc, base){
   const out = [], seen = new Set();
 
   for(const line of md.split("\n")){
@@ -414,43 +534,129 @@ function parseMarkdown(md, account){
       .replace(/\s+/g, " ").trim().slice(0, 400);
 
     out.push({
-      account, title: title || comm || "untitled",
+      account: labelOf(acc), title: title || comm || "untitled",
       url: absolutize(post, base), community: comm,
       communityUrl: comm ? "https://my.mail.ru/community/" + comm : null,
-      thumb: imgUrl, video: null, likes: null, comments: null,
+      thumb: imgUrl, avatar: null, video: null, playerPath: null,
+      likes: null, comments: null,
       ts: null, isVideo: /_groupvideo/.test(post)
     });
   }
   return out;
 }
 
-/* ---------- fetch + parse with verification ---------- */
-async function fetchAndParse(url, account){
-  const chain = buildChain();
-  const failures = [];
+/* ---------- one source, one transport ---------- */
+async function fetchSource(acc, source, transport){
+  const url = source.build(acc);
+  const text = await grab(transport, url, source.headers);
+  if(!text || text.length < 500) throw new Error("only " + (text || "").length + " bytes");
+  if(looksLikeLogin(text)) throw new Error("login wall");
 
-  for(const p of chain){
-    if(state.abort) throw new Error("stopped");
-    try{
-      const text = await grab(p, url);
-      if(!text || text.length < 500) throw new Error("only " + (text||"").length + " bytes");
-      if(looksLikeLogin(text)) throw new Error("login wall");
-
-      const items = p.md ? parseMarkdown(text, account) : parseHtml(text, account, true);
-      if(!items.length){
-        const markers = countMarkers(text);
-        throw new Error("0 parsed" + (markers ? " (" + markers + " links present)" : " (no post links)"));
-      }
-      log("ok ← " + p.id + " → " + items.length + " post(s)", "s", text);
-      return { items, via:p.id };
-    }catch(err){
-      if(err.message === "stopped") throw err;
-      failures.push(p.id + ": " + err.message);
-      log("fail ← " + p.id + ": " + err.message, "w");
-    }
-    await sleep(200);
+  const meta = scorePage(text, acc);
+  const items = transport.md
+    ? parseMarkdown(text, acc, url)
+    : parseHtml(text, acc, url, true);
+  if(!items.length){
+    const markers = countMarkers(text);
+    throw new Error("0 parsed" + (markers ? " (" + markers + " links present)" : " (no post links)"));
   }
-  throw new Error(failures.join(" | "));
+  return { items, meta, text, url, via: transport.id };
+}
+
+/* ---------- probe ---------- */
+function verdict(meta){
+  if(meta.score >= 40) return "ok";
+  if(meta.score >= 10) return "maybe";
+  return "bad";
+}
+
+function renderProbe(acc){
+  const box = $("#diag");
+  box.innerHTML = "";
+  $("#probeFor").textContent = acc ? "· " + labelOf(acc) : "";
+  for(const r of state.probeLog){
+    const row = document.createElement("div");
+    row.className = "d " + r.cls;
+
+    const lbl = document.createElement("span");
+    lbl.className = "lbl";
+    lbl.textContent = r.label + " — " + r.info;
+    lbl.title = r.info;
+    row.appendChild(lbl);
+
+    const sc = document.createElement("span");
+    sc.className = "sc " + (r.score >= 40 ? "pos" : r.score >= 10 ? "mid" : "neg");
+    sc.textContent = r.score === null ? "—" : (r.score > 0 ? "+" + r.score : String(r.score));
+    row.appendChild(sc);
+
+    if(r.raw){
+      const b = document.createElement("button");
+      b.textContent = "raw";
+      b.onclick = () => showRaw(r.raw);
+      row.appendChild(b);
+    }
+    if(r.score !== null && r.score >= 10){
+      const u = document.createElement("button");
+      u.textContent = "use";
+      u.onclick = () => { srcSel.value = r.id; srcSel.onchange(); log("source set to " + r.label, "s"); };
+      row.appendChild(u);
+    }
+    box.appendChild(row);
+  }
+}
+
+async function probe(){
+  if(state.probing || state.running) return;
+  const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+  const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
+  if(!acc){ log("add a valid account first", "e"); return; }
+
+  const transport = buildChain()[0];
+  if(!transport){ log("no transport configured", "e"); return; }
+
+  state.probing = true; state.abort = false;
+  state.probeLog = [];
+  $("#probe").disabled = true; $("#stopProbe").disabled = false;
+  log("probing " + labelOf(acc) + " via " + transport.id + " — " + SOURCES.length + " sources");
+
+  for(const source of SOURCES){
+    if(state.abort){ log("probe stopped", "w"); break; }
+    try{
+      const { meta } = await fetchSource(acc, source, transport);
+      const r = {
+        id: source.id, label: source.label, score: meta.score, cls: verdict(meta), raw: null,
+        info: meta.cards + " cards · " + meta.uniqComms + " comms · mir " +
+              Math.round(meta.mirShare * 100) + "% · nick " + meta.nickHits +
+              (meta.hasProfileBlock ? " · profile block" : "") +
+              (meta.generic ? " · rec-disclaimer" : "") +
+              (meta.feedSel ? " · feed-tab selected" : "") +
+              (meta.title ? " · title: " + meta.title : "")
+      };
+      state.probeLog.push(r);
+      log(source.label + " → score " + meta.score + " (" + r.cls + ")", r.cls === "ok" ? "s" : "w");
+      const prev = state.best.get(labelOf(acc));
+      if(!prev || meta.score > prev.score) state.best.set(labelOf(acc), { source: source.id, score: meta.score });
+    }catch(err){
+      state.probeLog.push({ id: source.id, label: source.label, score: null, cls: "bad",
+                            info: err.message.slice(0, 120), raw: null });
+      log(source.label + " → " + err.message, "e");
+    }
+    renderProbe(acc);
+    await sleep(450);
+  }
+
+  state.probing = false;
+  $("#probe").disabled = false; $("#stopProbe").disabled = true;
+
+  const bestId = state.best.get(labelOf(acc))?.source;
+  if(bestId){
+    const b = sourceById(bestId);
+    srcSel.value = bestId; srcSel.onchange();
+    log("best: " + b.label + " — set as source", "s");
+  } else {
+    log("nothing scored above zero", "w");
+  }
+  log("probe done — copy the panel if you want me to look");
 }
 
 /* ---------- feed ---------- */
@@ -507,7 +713,7 @@ function render(){
   $("#accCount").textContent = state.accounts.length;
 
   if(!list.length){
-    feed.innerHTML = '<div class="empty">Nothing here. Loosen the age filter or check the status panel.</div>';
+    feed.innerHTML = '<div class="empty">Nothing here. Loosen the age filter or check the probe panel.</div>';
     return;
   }
 
@@ -533,10 +739,15 @@ function render(){
       if(it.thumb) v.poster = it.thumb;
       v.onclick = e => { e.preventDefault(); v.play().catch(()=>{}); };
       a.appendChild(v);
-    } else if(it.thumb){
-      a.style.backgroundImage = 'url("' + it.thumb.replace(/"/g,'%22') + '")';
     } else {
-      a.style.background = "linear-gradient(135deg,#1b2430,#0e1116)";
+      const bg = it.thumb || it.avatar;
+      if(bg) a.style.backgroundImage = 'url("' + bg.replace(/"/g,'%22') + '")';
+      else a.style.background = "linear-gradient(135deg,#1b2430,#0e1116)";
+      if(it.isVideo){
+        const pm = document.createElement("span");
+        pm.className = "playmark"; pm.textContent = "▶";
+        a.appendChild(pm);
+      }
     }
     card.appendChild(a);
 
@@ -566,52 +777,22 @@ function render(){
   feed.appendChild(frag);
 }
 
-/* ---------- diagnostics ---------- */
-function diagSet(name, cls, text){
-  state.diag.set(name, { cls, text });
-  const box = $("#diag");
-  box.innerHTML = "";
-  for(const [acc, d] of state.diag){
-    const row = document.createElement("div");
-    row.className = "d " + d.cls;
-    const s = document.createElement("span");
-    s.textContent = acc + " — " + d.text;
-    s.title = d.text;
-    row.appendChild(s);
-    const a = document.createElement("a");
-    a.href = "https://my.mail.ru/mail/" + acc + "/video-liked";
-    a.target = "_blank"; a.rel = "noopener"; a.textContent = "open";
-    row.appendChild(a);
-    const b = document.createElement("button");
-    b.textContent = "paste";
-    b.onclick = () => {
-      $("#pasteName").value = acc;
-      $("#pasteHtml").focus();
-      $("#pasteHtml").scrollIntoView({ block:"center" });
-    };
-    row.appendChild(b);
-    box.appendChild(row);
-  }
-}
-
+/* ---------- diagnose (transports for the chosen source) ---------- */
 async function diagnose(){
-  const names = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-  const name = [...new Set(names)][0];
-  if(!name){ log("add an account first", "e"); return; }
-  const url = "https://my.mail.ru/mail/" + name + "/video-liked";
-  log("diagnosing " + name + " across all transports");
+  const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+  const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
+  if(!acc){ log("add a valid account first", "e"); return; }
+  const source = sourceById(srcSel.value) || sourceById("profile");
+  log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
+
   for(const p of PROXIES){
     if(p.id === "custom"){
       const t = $("#customProxy").value.trim();
       if(!t) continue;
     }
     try{
-      const text = await grab(p, url);
-      const markers = countMarkers(text);
-      const isLogin = looksLikeLogin(text);
-      const items = p.md ? parseMarkdown(text, name) : parseHtml(text, name, true);
-      log(p.id + ": " + text.length + "b · " + markers + " links · " + items.length + " parsed" +
-          (isLogin ? " · LOGIN WALL" : ""), items.length ? "s" : "w", text);
+      const { meta, text } = await fetchSource(acc, source, p);
+      log(p.id + ": " + text.length + "b · score " + meta.score + " · " + meta.cards + " cards", "s", text);
     }catch(err){
       log(p.id + ": " + err.message, "e");
     }
@@ -621,44 +802,47 @@ async function diagnose(){
 }
 
 /* ---------- run ---------- */
-function normalizeAccount(raw){
-  let s = raw.trim();
-  if(!s) return null;
-  s = s.replace(/[?#].*$/, "").replace(/\/+$/, "");
-  let m = /my\.mail\.ru\/mail\/([^/]+)/i.exec(s);
-  if(m) return m[1];
-  m = /^\/([^/]+)$/.exec(s);
-  if(m) return m[1];
-  if(/^[\w.\-]+$/.test(s)) return s;
-  return null;
-}
-
 async function run(){
-  if(state.running) return;
-  const names = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-  const uniq = [...new Set(names)];
+  if(state.running || state.probing) return;
+  const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+  const uniq = [...new Map(raw.map(a => [labelOf(a), a])).values()];
   if(!uniq.length){ log("no valid accounts", "e"); return; }
 
   state.accounts = uniq;
-  state.diag.clear();
-  $("#diag").innerHTML = "";
   store.set("accounts", $("#accounts").value);
   state.running = true; state.abort = false;
   $("#run").disabled = true; $("#stop").disabled = false;
   log("start: " + uniq.length + " account(s)");
 
-  for(const name of uniq){
+  const chosen = srcSel.value;
+  for(const acc of uniq){
     if(state.abort){ log("stopped", "w"); break; }
-    diagSet(name, "", "fetching…");
+    const best = state.best.get(labelOf(acc));
+    const sourceId = chosen === "auto" ? (best?.source || "profile") : chosen;
+    const source = sourceById(sourceId) || sourceById("profile");
+    if(chosen === "auto" && !best) log(labelOf(acc) + ": no probe result, using " + source.label, "w");
+
     try{
-      const { items, via } = await fetchAndParse("https://my.mail.ru/mail/" + name + "/video-liked", name);
-      const added = addItems(items);
-      diagSet(name, "ok", added + " new via " + via);
-      log(name + ": +" + added + " (total " + state.items.length + ")", "s");
-      render();
+      let done = false, failures = [];
+      for(const p of buildChain()){
+        if(state.abort) break;
+        try{
+          const { items, meta, via } = await fetchSource(acc, source, p);
+          const added = addItems(items);
+          log(labelOf(acc) + ": +" + added + " via " + via + " (" + source.id + ", score " + meta.score + ")", "s");
+          if(meta.score < 10) log(labelOf(acc) + ": low score — probably the generic feed", "w");
+          done = true;
+          render();
+          break;
+        }catch(err){
+          failures.push(p.id + ": " + err.message);
+          log("fail ← " + p.id + ": " + err.message, "w");
+        }
+        await sleep(200);
+      }
+      if(!done) log(labelOf(acc) + ": " + failures.join(" | "), "e");
     }catch(err){
-      diagSet(name, "bad", err.message.slice(0, 160));
-      log(name + ": " + err.message, "e");
+      log(labelOf(acc) + ": " + err.message, "e");
     }
     await sleep(900 + Math.random()*700);
   }
@@ -671,9 +855,12 @@ async function run(){
 
 /* ---------- wiring ---------- */
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
+$("#srcLabel").textContent = srcSel.value === "auto" ? "auto" : (sourceById(srcSel.value)?.label || "?");
 $("#run").onclick = run;
 $("#diagnose").onclick = diagnose;
+$("#probe").onclick = probe;
 $("#stop").onclick = () => { state.abort = true; };
+$("#stopProbe").onclick = () => { state.abort = true; };
 $("#clear").onclick = () => { state.items = []; state.seen.clear(); render(); };
 $("#export").onclick = () => {
   const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
@@ -694,18 +881,19 @@ $("#presets").onclick = e => {
   render();
 };
 $("#pasteGo").onclick = () => {
-  const name = ($("#pasteName").value || "manual").trim();
+  const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
   const html = $("#pasteHtml").value;
   if(html.length < 200){ log("paste the full page source", "e"); return; }
-  const items = parseHtml(html, name, true);
-  if(!items.length){ log(name + ": 0 parsed — wrong page or truncated source", "e"); diagSet(name, "bad", "0 parsed from paste"); return; }
-  log(name + ": +" + addItems(items) + " from pasted source", "s");
-  diagSet(name, "ok", items.length + " parsed from paste");
+  const source = sourceById(srcSel.value) || sourceById("profile");
+  const items = parseHtml(html, acc, source.build(acc), true);
+  if(!items.length){ log(labelOf(acc) + ": 0 parsed — wrong page or truncated source", "e"); return; }
+  const meta = scorePage(html, acc);
+  log(labelOf(acc) + ": +" + addItems(items) + " from paste (score " + meta.score + ")", "s");
   render();
 };
 
 render();
-log("ready. transport is already set to same-origin /fetch");
+log("ready. hit Probe sources first — it will tell you which endpoint is real");
 </script>
 </body>
 </html>

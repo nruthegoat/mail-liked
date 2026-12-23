@@ -93,14 +93,10 @@ button.mini.lkbtn{background:#241a21;border-color:#3a2a34}
 button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 .likers{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .likers[hidden]{display:none}
-.lk{display:inline-flex;align-items:center;gap:6px;background:#0c090d;border:1px solid var(--line);
-  border-radius:20px;padding:2px 9px 2px 2px;font-size:11.5px;color:var(--fg);
-  text-decoration:none;max-width:180px}
-.lk:hover{border-color:var(--acc);background:#1e1219}
-.lk img{width:19px;height:19px;border-radius:50%;object-fit:cover;background:#2a1f26;flex:0 0 auto;display:block}
-.lk .noav{width:19px;height:19px;border-radius:50%;background:#2a1f26;color:var(--acc);
-  display:flex;align-items:center;justify-content:center;font-size:10px;flex:0 0 auto}
-.lk .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk{display:inline-block;background:#0c090d;border:1px solid var(--line);
+  border-radius:20px;padding:2px 10px;font-size:11.5px;color:var(--fg);
+  text-decoration:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk:hover{border-color:var(--acc);background:#1e1219;color:#ffc9e4}
 .lk-note{font-size:11px;color:var(--dim)}
 .lk-note.bad{color:var(--bad)}
 .lk-note.cap{color:var(--warn)}
@@ -149,7 +145,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
       <path d="M16.4 31h7.2L27 44H13z"/>
       <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
     </g></svg>
-    <span>loli</span> finder <i>v3.2</i>
+    <span>loli</span> finder <i>v3.3</i>
   </h1>
 
   <div>
@@ -228,7 +224,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
       <div class="check">
         <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
       </div>
-      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt.</p>
+      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape.</p>
       <div class="row">
         <button id="diagCopy">Copy bundle</button>
         <button id="diagDl">.json</button>
@@ -294,9 +290,9 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 
 <script>
 "use strict";
-/* loli-finder-v3.2 */
-const VERSION = "3.2";
-const BUILD = "v3.2-likers";
+/* loli-finder-v3.3   capability: LIKER_HOSTS */
+const VERSION = "3.3";
+const BUILD = "v3.3-likers2";
 const LIKER_CAP = 10;
 
 /* ---------- transports ---------- */
@@ -413,6 +409,7 @@ function buildBundle(){
   for(const r of diag.liker){
     L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") +
       " status=" + (r.status || "-") + " bytes=" + (r.bytes || 0) +
+      " shape=" + (r.shape || "-") +
       " anchors=" + (r.anchors || 0) + " matched=" + (r.matched || 0) +
       " tid=" + (r.tid || "-") + (r.err ? " err=" + r.err : ""));
     if(r.samples && r.samples.length) L.push("   hrefs: " + r.samples.join("  "));
@@ -555,57 +552,84 @@ async function grab(p, url, extra){
 }
 
 /* ---------- likers ----------
-   the mobile post page renders likers inline, capped at 10 by mail.ru.
-   likers live under the same path as the post, on m.my.mail.ru.
-   a profile path is /<prefix>/<nick>/ where prefix is not a section.
-   the post author's own avatar also matches that shape, so it is dropped by path. */
-const PROFILE_HREF = /^https?:\/\/(?:[a-z0-9-]+\.)*mail\.ru\/([^\/?#]+)\/([^\/?#]+)\/?$/i;
+   the mobile post page renders the liker block inline under .likesList__people, capped at 10
+   by mail.ru. likers live under the same path as the post, on m.my.mail.ru.
+
+   v3.2 got this wrong twice: it demanded an absolute href (mail.ru emits them relative) and it
+   accepted any *.mail.ru host, so nav chrome like help.mail.ru and r.mail.ru/clr7935/… came back
+   as a liker. now every href is resolved against the page first, then checked against a short
+   host allowlist, and r.mail.ru redirect wrappers are unwrapped to the host they point at.
+   the author is NOT excluded: on a video the author is genuinely one of the likers. */
+
+const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
   "search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video","v",
-  "topclips","grstat","img","login","registration","stay_here","signup","redir","n154506914"]);
+  "topclips","grstat","img","login","registration","stay_here","signup","redir","multipost",
+  "micropost","bk","inbox","list","mailru","cgi"]);
 
-function authorPathOf(postUrl){
-  try{
-    const seg = new URL(postUrl).pathname.split("/").filter(Boolean);
-    if(seg.length < 2) return null;
-    if(NOT_PROFILE.has(seg[0].toLowerCase())) return null;
-    return "/" + seg[0].toLowerCase() + "/" + decodeURIComponent(seg[1]).toLowerCase() + "/";
-  }catch{ return null; }
-}
-function mobileUrl(postUrl, keepQuery){
-  const u = new URL(postUrl);
-  const path = u.pathname;
+function mobileUrl(postUrl){
+  let u; try{ u = new URL(postUrl); }catch{ return null; }
   if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
-  return "https://m.my.mail.ru" + path + (keepQuery && u.search ? u.search : "");
+  return "https://m.my.mail.ru" + u.pathname + u.search;
 }
-function parseLikers(html, base, authorPath){
+/* r.mail.ru/clr7935/my.mail.ru/mail/leohaer0/ → https://my.mail.ru/mail/leohaer0/ */
+function unwrapRedirect(u){
+  if(!/^r\.mail\.ru$/i.test(u.hostname)) return u;
+  const seg = u.pathname.split("/").filter(Boolean);
+  if(seg.length < 3 || !/^clr\d+$/i.test(seg[0])) return null;
+  try{ return new URL("https://" + seg[1] + "/" + seg.slice(2).join("/") + u.search); }catch{ return null; }
+}
+function resolveLikerHref(raw, base){
+  if(!raw) return null;
+  let u; try{ u = new URL(raw, base); }catch{ return null; }
+  if(u.protocol !== "http:" && u.protocol !== "https:") return null;
+  u = unwrapRedirect(u);
+  if(!u) return null;
+  if(!LIKER_HOSTS.has(u.hostname.toLowerCase())) return null;
+  const seg = u.pathname.split("/").filter(Boolean);
+  if(seg.length !== 2) return null;
+  const prefix = decodeURIComponent(seg[0]).toLowerCase();
+  const nick = decodeURIComponent(seg[1]);
+  if(NOT_PROFILE.has(prefix)) return null;
+  if(/^\d+$/.test(prefix)) return null;
+  if(!/^[\w.@\-]+$/.test(nick) || nick.length < 2) return null;
+  return { prefix, nick,
+    path: "/" + prefix + "/" + nick.toLowerCase() + "/",
+    url: "https://my.mail.ru/" + prefix + "/" + encodeURIComponent(nick) + "/" };
+}
+function parseLikers(html, base){
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const anchors = [...doc.querySelectorAll("a[href]")];
+  const block = doc.querySelector(".likesList__people, [class*='likesList__people']");
+  const scoped = block ? [...block.querySelectorAll("a[href]")] : [];
+  const all = [...doc.querySelectorAll("a[href]")];
   const out = [], seen = new Set(), samples = [];
-  const consider = (a, strict) => {
+
+  const take = a => {
     const raw = a.getAttribute("href") || "";
-    const m = PROFILE_HREF.exec(raw);
-    if(!m) return;
-    const prefix = m[1].toLowerCase();
-    if(NOT_PROFILE.has(prefix)) return;
-    const nick = decodeURIComponent(m[2]);
-    const path = "/" + prefix + "/" + nick.toLowerCase() + "/";
-    if(authorPath && path === authorPath) return;
-    const img = a.querySelector("img[src]");
-    if(strict && !img) return;
-    if(seen.has(path)) return;
-    seen.add(path);
-    out.push({ prefix, nick,
-      url: "https://my.mail.ru/" + prefix + "/" + encodeURIComponent(nick) + "/",
-      avatar: img ? absolutize(img.getAttribute("src"), base) : null });
+    const l = resolveLikerHref(raw, base);
+    if(!l) return;
+    if(seen.has(l.path)) return;
+    seen.add(l.path);
+    out.push(l);
   };
-  for(const a of anchors) consider(a, true);
-  if(!out.length) for(const a of anchors) consider(a, false);
-  for(const a of anchors){
+  for(const a of scoped) take(a);
+  if(out.length < LIKER_CAP) for(const a of all) take(a);
+
+  for(const a of (scoped.length ? scoped : all)){
+    if(samples.length >= 8) break;
     const raw = a.getAttribute("href") || "";
-    if(samples.length < 8 && /\/[^\/?#]+\/[^\/?#]+\/?$/.test(raw)) samples.push(raw);
+    if(!raw) continue;
+    samples.push((raw.length > 80 ? raw.slice(0, 80) + "…" : raw) + (resolveLikerHref(raw, base) ? " ✓" : " ✗"));
   }
-  return { list: out.slice(0, LIKER_CAP), samples, anchors: anchors.length };
+  return { list: out.slice(0, LIKER_CAP), samples, anchors: all.length, hasBlock: !!block };
+}
+function likerShape(parsed, text, tid){
+  const shape = pageShape(text);
+  if(shape === "login-wall" || shape === "404") return shape;
+  if(parsed.hasBlock) return parsed.list.length ? "likers-block" : "likers-empty";
+  if(parsed.list.length) return "page-wide";
+  if(tid) return "no-block-with-thread";
+  return "no-likers-block";
 }
 function paintLikers(panel, list){
   panel.hidden = false;
@@ -618,18 +642,7 @@ function paintLikers(panel, list){
     const a = document.createElement("a");
     a.className = "lk";
     a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.title = p.prefix + "/" + p.nick;
-    if(p.avatar){
-      const img = document.createElement("img");
-      img.src = p.avatar; img.alt = ""; img.loading = "lazy";
-      a.appendChild(img);
-    } else {
-      const d = document.createElement("span");
-      d.className = "noav"; d.textContent = (p.nick[0] || "?").toUpperCase();
-      a.appendChild(d);
-    }
-    const n = document.createElement("span");
-    n.className = "n"; n.textContent = "@" + p.nick;
-    a.appendChild(n);
+    a.textContent = "@" + p.nick;
     panel.appendChild(a);
   }
   const cap = document.createElement("span");
@@ -644,78 +657,81 @@ async function toggleLikers(it, panel, btn){
   const transport = buildChain()[0];
   if(!transport){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no transport configured</span>'; return; }
 
-  const author = authorPathOf(it.url);
-  const urls = [mobileUrl(it.url, true), mobileUrl(it.url, false)].filter(Boolean);
-  if(!urls.length){
-    panel.hidden = false;
-    panel.innerHTML = '<span class="lk-note bad">no mobile form for this host</span>';
-    return;
-  }
+  const mUrl = mobileUrl(it.url);
+  if(!mUrl){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no mobile form for this host</span>'; return; }
 
   panel.hidden = false;
   panel.innerHTML = '<span class="lk-note">loading likers…</span>';
   btn.disabled = true;
-  diagEvent("likers-start", { url: it.url, author, via: transport.id });
-  let lastNote = "0 likers returned";
+  diagEvent("likers-start", { url: it.url, via: transport.id, m: mUrl });
+
   const collected = [];
-
-  for(const target of urls){
-    if(state.abort) break;
-    let text;
-    try{
-      text = await grab(transport, target);
-    }catch(err){
-      diagLiker({ kind:"page-fail", url: target, status: err.status || null, bytes: (err.body||"").length, err: err.message.slice(0,120) });
-      lastNote = "page " + (err.status ? "HTTP " + err.status : "failed");
-      continue;
-    }
-    const parsed = parseLikers(text, target, author);
-    diagLiker({ kind:"page", url: target, status: 200, bytes: text.length, anchors: parsed.anchors, matched: parsed.list.length, samples: parsed.samples });
-
-    if(parsed.list.length){ collected.push(...parsed.list); break; }
-
-    const tid = (/[?&]thread_id=([0-9a-f]{16,})/i.exec(text) || [])[1];
-    if(tid){
-      const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
-      try{
-        const frag = await grab(transport, wapi);
-        const p2 = parseLikers(frag, wapi, author);
-        diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
-        if(p2.list.length){ collected.push(...p2.list); break; }
-        lastNote = "like thread returned 0";
-      }catch(err){
-        diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, bytes: (err.body||"").length, tid, err: err.message.slice(0,120) });
-        lastNote = "like thread " + (err.status ? "HTTP " + err.status : "failed");
-      }
-    } else {
-      diagLiker({ kind:"no-thread", url: target, status: 200, bytes: text.length, anchors: parsed.anchors, matched: 0, samples: parsed.samples });
-      lastNote = "no like thread on page";
-    }
-  }
-
-  const dedup = [];
   const seen = new Set();
-  for(const p of collected){
-    const k = p.prefix + "/" + p.nick.toLowerCase();
-    if(seen.has(k)) continue;
-    seen.add(k); dedup.push(p);
-    if(dedup.length >= LIKER_CAP) break;
-  }
+  let note = "no likers returned";
+  let lastShape = "-";
+  let text = "";
 
-  btn.disabled = false;
-  if(dedup.length){
-    likersCache.set(it.url, dedup);
-    it.likers = dedup;
-    paintLikers(panel, dedup);
-    btn.classList.add("has");
-    btn.textContent = "♥ " + dedup.length + " likers";
-    diagEvent("likers-ok", { url: it.url, n: dedup.length });
+  try{
+    text = await grab(transport, mUrl);
+  }catch(err){
+    lastShape = "page-fail";
+    diagLiker({ kind:"page-fail", url: mUrl, status: err.status || null, bytes: (err.body||"").length, shape: lastShape, err: err.message.slice(0,120) });
+    panel.innerHTML = '<span class="lk-note bad">page ' + (err.status ? "HTTP " + err.status : "failed") + '</span>';
+    btn.disabled = false;
     return;
   }
 
-  panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(lastNote) + '</span>';
-  diagNote("0 likers " + it.url + " (" + lastNote + ")");
-  log("likers ← " + lastNote, "w");
+  const parsed = parseLikers(text, mUrl);
+  const tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || [])[1] || null;
+  lastShape = likerShape(parsed, text, tid);
+  diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape,
+    anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
+
+  for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+  note = lastShape === "likers-block" ? collected.length + " on the page"
+       : lastShape === "login-wall" ? "page hit a login wall"
+       : lastShape === "404" ? "post page is a 404"
+       : lastShape === "likers-empty" ? "liker block is present but empty"
+       : "no liker block on the page";
+
+  /* the page often carries only the first few; the like thread holds the rest. run it whenever we
+     are short of the cap, not only when the page returned nothing. */
+  if(collected.length < LIKER_CAP && tid){
+    const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid +
+      "&limit=" + LIKER_CAP + "&offset=" + collected.length;
+    try{
+      const frag = await grab(transport, wapi);
+      const p2 = parseLikers(frag, wapi);
+      diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, shape:"thread",
+        anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
+      for(const p of p2.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+      if(!p2.list.length && !collected.length) note = "like thread returned 0";
+    }catch(err){
+      diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, bytes: (err.body||"").length,
+        shape:"thread-fail", tid, err: err.message.slice(0,120) });
+      if(!collected.length) note = "like thread " + (err.status ? "HTTP " + err.status : "failed");
+    }
+  } else if(!tid && !collected.length){
+    diagLiker({ kind:"no-thread", url: mUrl, status: 200, bytes: text.length, shape: lastShape,
+      anchors: parsed.anchors, matched: 0 });
+    if(/^\/(photo|_myphoto)/.test(new URL(it.url).pathname)) note = "photo page — no like thread when anonymous";
+  }
+
+  btn.disabled = false;
+  const list = collected.slice(0, LIKER_CAP);
+  if(list.length){
+    likersCache.set(it.url, list);
+    it.likers = list;
+    paintLikers(panel, list);
+    btn.classList.add("has");
+    btn.textContent = "♥ " + list.length + " likers";
+    diagEvent("likers-ok", { url: it.url, n: list.length, shape: lastShape });
+    return;
+  }
+
+  panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(note) + '</span>';
+  diagNote("0 likers " + it.url + " (" + lastShape + ": " + note + ")");
+  log("likers ← " + it.url + " " + lastShape, "w");
 }
 
 /* ---------- page shape ---------- */
@@ -1339,7 +1355,7 @@ async function diagnose(){
 
 /* ---------- collect ---------- */
 async function collectAll(acc, source, transport){
-  let total = 0, page = 1;
+  let total = 0, page = 1, prev = null;
   while(page <= MAX_PAGES){
     if(state.abort) break;
     let r;
@@ -1356,6 +1372,14 @@ async function collectAll(acc, source, transport){
     render();
     if(!r.items.length) break;
     if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
+    /* the profile root ignores ?page=N — identical card count and byte length means page 2+ is the
+       same document, so stop instead of burning the remaining requests */
+    if(prev && r.cands === prev.cands && r.text.length === prev.bytes){
+      log(labelOf(acc) + ": page " + page + " identical to page " + (page-1) + " — ?page ignored here, stopping","w");
+      diagNote(labelOf(acc) + " paging ignored on " + source.id + " at page " + page);
+      break;
+    }
+    prev = { cands: r.cands, bytes: r.text.length };
     page++;
     await sleep(700 + Math.random()*500);
   }

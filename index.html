@@ -122,7 +122,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 </head>
 <body>
 <aside>
-  <h1>mail.ru <span>liked feed</span> <i>v2.7</i></h1>
+  <h1>mail.ru <span>liked feed</span> <i>v2.8</i></h1>
 
   <div>
     <label for="accounts">Accounts (one per line)</label>
@@ -150,7 +150,7 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
   <details id="cookiePanel">
     <summary>Session cookie</summary>
     <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <p class="hint">Not required for the like list — the likes come through anonymously. Useful if a source hits a login wall.</p>
+      <p class="hint">Not required for the like list — likes come through anonymously. Useful if a source hits a login wall.</p>
       <textarea id="cookie" rows="2" placeholder="mra=…; Mpopup=…"></textarea>
       <button id="cookieSave">Store cookie</button>
     </div>
@@ -264,8 +264,8 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 
 <script>
 "use strict";
-const VERSION = "2.7";
-const BUILD = "v2.7-ownsplit";
+const VERSION = "2.8";
+const BUILD = "v2.8-astat";
 
 /* ---------- transports ---------- */
 const PROXIES = [
@@ -296,12 +296,14 @@ const REC_BLOCK = '[class*="recommend"],[class*="similar"],[class*="related"],[c
 const CHROME_BLOCK = "aside,nav,footer,header";
 const HEAD_BLOCK = '[class*="b-history-event_head"],[class*="_time"],[class*="ownername"]';
 const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
-const OWN_ASTAT = /:-?\d+-\d+-Like:/i;
+
+/* an own like carries "...-Like:" in data-astat; recommendations do not */
+const OWN_ASTAT = /-\d+-\d+-Like:/i;
 
 const $ = s => document.querySelector(s);
 const state = {
   items:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false,
-  best:new Map(), probeLog:[], lastFailures:[]
+  best: new Map(), probeLog:[], lastFailures:[]
 };
 const store = {
   get(k, d){ try{ const v = localStorage.getItem("mlk."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
@@ -623,8 +625,8 @@ function canonicalPostUrl(href, base){
 }
 
 /* ---------- own vs recommended ----------
-   your own like cards carry data-astat "...-Like:" and your ownername.
-   the mir/vkplay block carries data-view-id and ownername "Мир".        */
+   own like cards carry data-astat "...-Like:" and your ownername.
+   the mir/vkplay block carries data-view-id and ownername "Мир".      */
 function isOwnCard(card, acc){
   const astat = (card.getAttribute && card.getAttribute("data-astat")) || "";
   if(OWN_ASTAT.test(astat)) return true;
@@ -636,7 +638,7 @@ function isOwnCard(card, acc){
   return false;
 }
 
-/* own post link: prefer the innermost anchor that is not the community badge */
+/* the card's own post: innermost post anchor, skipping the community badge */
 function ownPostLink(card){
   const posts = [...card.querySelectorAll("a[href]")]
     .filter(a => POST_LINK.test(a.getAttribute("href") || ""))
@@ -646,27 +648,33 @@ function ownPostLink(card){
   return notOwner[0] || posts[0];
 }
 
+/* ---------- card discovery ----------
+   data-astat / data-view-type sit on the card ROOT and nowhere else, so
+   selection never depends on class-name nesting. Every sub-element that
+   used to shatter into its own card is now simply a child.            */
 function findCards(doc){
-  const broad = [...doc.querySelectorAll('[class*="b-history-event"]')];
-  const roots = broad.filter(el => {
-    const par = el.parentElement;
-    return !par || !par.closest('[class*="b-history-event"]');
-  });
   const out = [], seen = new Set();
-  for(const el of roots){
-    if(el.closest(CHROME_BLOCK)) continue;
-    const href = ownPostLink(el)?.getAttribute("href") || null;
-    if(href){ if(seen.has(href)) continue; seen.add(href); }
-    out.push({ el, href, fallback:false });
+  const push = (el, href, fallback) => {
+    if(!el || el.closest(CHROME_BLOCK)) return;
+    const key = href || (el.getAttribute("data-id") || "") + "|" + (el.getAttribute("data-astat") || "");
+    if(seen.has(key)) return;
+    seen.add(key);
+    out.push({ el, href, fallback });
+  };
+
+  for(const el of doc.querySelectorAll('[data-astat], [data-view-type="groupmultipost"]')){
+    push(el, null, false);
   }
-  for(const a of doc.querySelectorAll('a[href*="/multipost/"], a[href*="/micropost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]')){
-    const href = a.getAttribute("href") || "";
-    if(!href || seen.has(href)) continue;
-    if(a.closest(CHROME_BLOCK) || a.closest('[class*="b-history-event"]')) continue;
-    let node = a.parentElement;
-    if(!node) continue;
-    seen.add(href);
-    out.push({ el: node, href, fallback:true });
+
+  /* anchor-only fallback for pages without the semantic markers */
+  if(!out.length){
+    for(const a of doc.querySelectorAll('a[href*="/multipost/"], a[href*="/micropost/"], a[href*="/_groupvideo/"], a[href*="/_myvideo/"], a[href*="/_videonow/"]')){
+      const href = a.getAttribute("href") || "";
+      if(!href) continue;
+      let node = a.parentElement;
+      if(!node) continue;
+      push(node, href, true);
+    }
   }
   return out;
 }
@@ -714,6 +722,16 @@ function pickThumb(card){
   return t;
 }
 
+/* like/comment counters: read the counter node, reject long ids */
+function countIn(card, sel){
+  const root = card.querySelector('[class*="' + sel + '"]');
+  if(!root) return null;
+  const n = root.querySelector(".b-like__ico-counter__number") || root.querySelector('[data-type="counter"]');
+  const txt = (n?.textContent || "").trim();
+  const m = /^\D*(\d{1,6})(?!\d)/.exec(txt);
+  return m ? +m[1] : null;
+}
+
 function parseHtml(html, acc, base, silent, via){
   const doc = new DOMParser().parseFromString(unescapeHtml(html), "text/html");
   const cards = findCards(doc);
@@ -737,15 +755,9 @@ function parseHtml(html, acc, base, silent, via){
     const thumb = pickThumb(card);
     const avatar = bgUrl(card.querySelector(".avatar"));
 
-    if(!url && !title && !thumb && !src) continue;
+    if(!own && !url && !title && !thumb && !src) continue;
 
     const isVideo = VIDEO_LINK.test(rawHref || "") || VIDEO_LINK.test(src);
-
-    const countIn = sel => {
-      const e = card.querySelector('[class*="' + sel + '"]');
-      const n = e ? (/(\d+)/.exec(e.textContent || "") || [])[1] : null;
-      return n ? +n : null;
-    };
 
     diagSample({ via: via || "?", own, fallback: !!fallback, href: rawHref || "",
       title: title.slice(0,120), comm, html: (card.outerHTML || "").slice(0,900) });
@@ -756,7 +768,8 @@ function parseHtml(html, acc, base, silent, via){
       thumb: thumb ? absolutize(thumb, base) : null, avatar: avatar ? absolutize(avatar, base) : null,
       video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null,
       playerPath: src || null,
-      likes: countIn("like"), comments: countIn("comment"), ts: parseDate(card), isVideo
+      likes: countIn(card, "like"), comments: countIn(card, "comment"),
+      ts: parseDate(card), isVideo
     });
   }
 
@@ -839,7 +852,7 @@ async function fetchSource(acc, source, transport, pageNum){
   for(const it of kept) it.generic = generic;
 
   const linked = kept.filter(i => i.url).length;
-  const linkRatio = linked / kept.length;
+  const linkRatio = kept.length ? linked / kept.length : 0;
   diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page,
     bytes:text.length, status:200, anchors:parsed.anchors, kept:kept.length, own:ownItems.length,
     rec:recCount, linked, quality: Math.round(linkRatio*100), err: null });

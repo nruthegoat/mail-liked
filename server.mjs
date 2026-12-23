@@ -1,78 +1,78 @@
+"use strict";
 import http from "node:http";
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import https from "node:https";
+import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const PORT = Number(process.env.PORT || 8787);
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const TTL = 5 * 60 * 1000;
-const cache = new Map();
-const here = path.dirname(fileURLToPath(import.meta.url));
+const PORT = process.env.PORT || 8787;
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
+const ALLOW = /(^|\.)(mail\.ru|my\.mail\.ru|foto\.mail\.ru|cdn-vk\.net)$/i;
 
-async function upstream(url){
-  const hit = cache.get(url);
-  if(hit && Date.now() - hit.t < TTL) return hit.body;
-
-  let lastErr;
-  for(let i = 0; i < 3; i++){
-    try{
-      const r = await fetch(url, {
-        headers: {
-          "user-agent": UA,
-          "accept": "text/html,application/xhtml+xml,*/*;q=0.8",
-          "accept-language": "ru,en;q=0.8"
-        },
-        redirect: "follow"
-      });
-      const body = await r.text();
-      if(!r.ok) throw new Error("upstream " + r.status);
-      cache.set(url, { t: Date.now(), body });
-      if(cache.size > 200) cache.delete(cache.keys().next().value);
-      return body;
-    }catch(e){
-      lastErr = e;
-      await new Promise(r => setTimeout(r, 1200 * (i + 1)));
-    }
-  }
-  throw lastErr;
+function send(res, status, type, body){
+  res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
+  res.end(body);
 }
 
-http.createServer(async (req, res) => {
-  const u = new URL(req.url, "http://x");
-  res.setHeader("access-control-allow-origin", "*");
+function proxy(target, cookie, res, depth = 0){
+  let u;
+  try { u = new URL(target); } catch { return send(res, 400, "text/plain", "bad url"); }
+  if (!ALLOW.test(u.hostname)) return send(res, 400, "text/plain", "host not allowed: " + u.hostname);
 
-  if(u.pathname === "/" || u.pathname === "/index.html"){
-    try{
-      const html = await readFile(path.join(here, "index.html"));
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      return res.end(html);
-    }catch{
-      res.writeHead(404);
-      return res.end("index.html not found — upload it next to server.mjs");
+  const headers = {
+    "user-agent": UA,
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "accept-language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
+    "referer": "https://my.mail.ru/",
+    "upgrade-insecure-requests": "1"
+  };
+  if (cookie) headers["cookie"] = cookie;
+
+  const req = https.request({
+    hostname: u.hostname, path: u.pathname + u.search, method: "GET",
+    headers, timeout: 30000
+  }, r => {
+    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && depth < 4){
+      return proxy(new URL(r.headers.location, u).href, cookie, res, depth + 1);
     }
+    const chunks = [];
+    r.on("data", c => chunks.push(c));
+    r.on("end", () => {
+      // true upstream status passes through untouched — a 404 stays a 404
+      res.writeHead(r.statusCode, {
+        "content-type": r.headers["content-type"] || "text/html; charset=utf-8",
+        "cache-control": "no-store",
+        "access-control-allow-origin": "*"
+      });
+      res.end(Buffer.concat(chunks));
+    });
+  });
+
+  req.on("timeout", () => { req.destroy(); send(res, 504, "text/plain", "upstream timeout"); });
+  req.on("error", e => { if (!res.headersSent) send(res, 502, "text/plain", "upstream error: " + e.message); });
+  req.end();
+}
+
+http.createServer((req, res) => {
+  const here = new URL(req.url, "http://x");
+
+  if (here.pathname === "/fetch" || (here.pathname === "/" && here.searchParams.has("url"))){
+    const target = here.searchParams.get("url");
+    if (!target) return send(res, 400, "text/plain", "missing url");
+    return proxy(target, req.headers["x-mr-cookie"] || "", res);
   }
 
-  if(u.pathname === "/fetch"){
-    const target = u.searchParams.get("url");
-    if(!target){ res.writeHead(400); return res.end("missing ?url="); }
-
-    let host;
-    try{ host = new URL(target).hostname; }catch{ res.writeHead(400); return res.end("bad url"); }
-    if(!/(^|\.)mail\.ru$/.test(host)){ res.writeHead(403); return res.end("only mail.ru"); }
-
-    try{
-      const body = await upstream(target);
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      res.end(body);
-      console.log("200", body.length, target);
-    }catch(e){
-      res.writeHead(502, { "content-type": "text/plain" });
-      res.end("upstream: " + e.message);
-      console.log("ERR", e.message, target);
-    }
-    return;
-  }
-
-  res.writeHead(404);
-  res.end("not found");
-}).listen(PORT, () => console.log("listening on :" + PORT));
+  const rel = here.pathname === "/" ? "index.html" : here.pathname.replace(/^\/+/, "");
+  const file = path.join(ROOT, rel);
+  if (!file.startsWith(ROOT)) return send(res, 403, "text/plain", "forbidden");
+  fs.readFile(file, (err, data) => {
+    if (err) return send(res, 404, "text/plain", "not found");
+    const ext = path.extname(file).toLowerCase();
+    const type = ext === ".html" ? "text/html; charset=utf-8"
+      : ext === ".js" ? "text/javascript; charset=utf-8"
+      : ext === ".css" ? "text/css; charset=utf-8"
+      : "application/octet-stream";
+    send(res, 200, type, data);
+  });
+}).listen(PORT, () => console.log("on " + PORT));

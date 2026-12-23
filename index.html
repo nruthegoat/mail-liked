@@ -149,7 +149,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
       <path d="M16.4 31h7.2L27 44H13z"/>
       <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
     </g></svg>
-    <span>loli</span> finder <i>v3.1</i>
+    <span>loli</span> finder <i>v3.2</i>
   </h1>
 
   <div>
@@ -228,7 +228,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
       <div class="check">
         <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
       </div>
-      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, liker fetches.</p>
+      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt.</p>
       <div class="row">
         <button id="diagCopy">Copy bundle</button>
         <button id="diagDl">.json</button>
@@ -294,9 +294,9 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 
 <script>
 "use strict";
-/* loli-finder-v3.1 */
-const VERSION = "3.1";
-const BUILD = "v3.1-lolifinder";
+/* loli-finder-v3.2 */
+const VERSION = "3.2";
+const BUILD = "v3.2-likers";
 const LIKER_CAP = 10;
 
 /* ---------- transports ---------- */
@@ -361,13 +361,14 @@ function fnv(str){
 const SELF_HASH = fnv(document.querySelector("script").textContent);
 
 /* ---------- diagnostics ---------- */
-const diag = { on:true, t0:Date.now(), env:null, events:[], verdicts:[], probe:[], funnel:[], notes:[] };
-const MAX_EVENTS = 1200, MAX_VERDICTS = 260, MAX_FUNNEL = 240;
+const diag = { on:true, t0:Date.now(), env:null, events:[], verdicts:[], probe:[], funnel:[], notes:[], liker:[] };
+const MAX_EVENTS = 1200, MAX_VERDICTS = 260, MAX_FUNNEL = 240, MAX_LIKER = 200;
 function diagEvent(kind, data){ if(!diag.on || diag.events.length >= MAX_EVENTS) return; diag.events.push({ t: Date.now()-diag.t0, kind, ...data }); bumpDiagCount(); }
 function diagVerdict(rec){ if(!diag.on || diag.verdicts.length >= MAX_VERDICTS) return; diag.verdicts.push(rec); bumpDiagCount(); }
 function diagFunnel(rec){ if(diag.funnel.length >= MAX_FUNNEL) return; diag.funnel.push(rec); bumpDiagCount(); }
 function diagNote(msg){ diag.notes.push({ t: Date.now()-diag.t0, msg }); bumpDiagCount(); }
-function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.verdicts.length + diag.probe.length + diag.funnel.length; }
+function diagLiker(rec){ if(diag.liker.length >= MAX_LIKER) return; diag.liker.push({ t: Date.now()-diag.t0, ...rec }); bumpDiagCount(); }
+function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.verdicts.length + diag.probe.length + diag.funnel.length + diag.liker.length; }
 function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent,
   lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone,
   screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
@@ -407,10 +408,19 @@ function buildBundle(){
       " href=" + (v.href || "-") + " title=" + (v.title || "").slice(0, 60));
     if(!v.kept && v.html) L.push("   " + v.html.replace(/\s+/g, " ").slice(0, 420));
   }
+  L.push(""); L.push("-- liker attempts --");
+  if(!diag.liker.length) L.push("(none)");
+  for(const r of diag.liker){
+    L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") +
+      " status=" + (r.status || "-") + " bytes=" + (r.bytes || 0) +
+      " anchors=" + (r.anchors || 0) + " matched=" + (r.matched || 0) +
+      " tid=" + (r.tid || "-") + (r.err ? " err=" + r.err : ""));
+    if(r.samples && r.samples.length) L.push("   hrefs: " + r.samples.join("  "));
+  }
   L.push(""); L.push("-- likers cache --");
   if(!likersCache.size) L.push("(none)");
   for(const [url, list] of likersCache){
-    L.push(list.length + " liker(s) " + url + " → " + list.map(x => x.nick).join(", ").slice(0, 200));
+    L.push(list.length + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220));
   }
   L.push(""); L.push("-- newest 30 kept --");
   const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
@@ -532,6 +542,7 @@ async function grab(p, url, extra){
       if(!res.ok){
         const err = new Error("HTTP " + res.status + (body ? " — " + body.slice(0,240).replace(/\s+/g," ").trim() : ""));
         err.status = res.status;
+        err.body = body;
         throw err;
       }
       let text = body;
@@ -544,56 +555,76 @@ async function grab(p, url, extra){
 }
 
 /* ---------- likers ----------
-   the mobile post page renders the liker avatars inline, capped at 10 by mail.ru itself.
-   we read that block and never chase the wapi pager. */
-const LIKER_HREF = /^https?:\/\/(?:m\.)?(?:my|www)\.mail\.ru\/(mail|list|bk|vk|inbox)\/([^/?#]+)\/?$/i;
+   the mobile post page renders likers inline, capped at 10 by mail.ru.
+   likers live under the same path as the post, on m.my.mail.ru.
+   a profile path is /<prefix>/<nick>/ where prefix is not a section.
+   the post author's own avatar also matches that shape, so it is dropped by path. */
+const PROFILE_HREF = /^https?:\/\/(?:[a-z0-9-]+\.)*mail\.ru\/([^\/?#]+)\/([^\/?#]+)\/?$/i;
+const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
+  "search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video","v",
+  "topclips","grstat","img","login","registration","stay_here","signup","redir","n154506914"]);
 
-function mobileUrl(postUrl){
-  const u = new URL(postUrl);
-  if(/^(www\.)?my\.mail\.ru$/i.test(u.hostname)) return "https://m.my.mail.ru" + u.pathname;
-  if(/^foto\.mail\.ru$/i.test(u.hostname)) return "https://m.foto.mail.ru" + u.pathname;
-  return null;
+function authorPathOf(postUrl){
+  try{
+    const seg = new URL(postUrl).pathname.split("/").filter(Boolean);
+    if(seg.length < 2) return null;
+    if(NOT_PROFILE.has(seg[0].toLowerCase())) return null;
+    return "/" + seg[0].toLowerCase() + "/" + decodeURIComponent(seg[1]).toLowerCase() + "/";
+  }catch{ return null; }
 }
-function parseLikers(html, base){
+function mobileUrl(postUrl, keepQuery){
+  const u = new URL(postUrl);
+  const path = u.pathname;
+  if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
+  return "https://m.my.mail.ru" + path + (keepQuery && u.search ? u.search : "");
+}
+function parseLikers(html, base, authorPath){
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const out = [], seen = new Set();
-  const take = (a, strict) => {
-    const m = LIKER_HREF.exec(a.getAttribute("href") || "");
+  const anchors = [...doc.querySelectorAll("a[href]")];
+  const out = [], seen = new Set(), samples = [];
+  const consider = (a, strict) => {
+    const raw = a.getAttribute("href") || "";
+    const m = PROFILE_HREF.exec(raw);
     if(!m) return;
+    const prefix = m[1].toLowerCase();
+    if(NOT_PROFILE.has(prefix)) return;
+    const nick = decodeURIComponent(m[2]);
+    const path = "/" + prefix + "/" + nick.toLowerCase() + "/";
+    if(authorPath && path === authorPath) return;
     const img = a.querySelector("img[src]");
     if(strict && !img) return;
-    const type = m[1].toLowerCase(), nick = decodeURIComponent(m[2]);
-    if(seen.has(type + "/" + nick.toLowerCase())) return;
-    seen.add(type + "/" + nick.toLowerCase());
-    out.push({
-      type, nick,
-      url: "https://my.mail.ru/" + type + "/" + encodeURIComponent(nick) + "/",
-      avatar: img ? absolutize(img.getAttribute("src"), base) : null
-    });
+    if(seen.has(path)) return;
+    seen.add(path);
+    out.push({ prefix, nick,
+      url: "https://my.mail.ru/" + prefix + "/" + encodeURIComponent(nick) + "/",
+      avatar: img ? absolutize(img.getAttribute("src"), base) : null });
   };
-  const anchors = [...doc.querySelectorAll("a[href]")];
-  for(const a of anchors) take(a, true);
-  if(!out.length) for(const a of anchors) take(a, false);
-  return out.slice(0, LIKER_CAP);
+  for(const a of anchors) consider(a, true);
+  if(!out.length) for(const a of anchors) consider(a, false);
+  for(const a of anchors){
+    const raw = a.getAttribute("href") || "";
+    if(samples.length < 8 && /\/[^\/?#]+\/[^\/?#]+\/?$/.test(raw)) samples.push(raw);
+  }
+  return { list: out.slice(0, LIKER_CAP), samples, anchors: anchors.length };
 }
 function paintLikers(panel, list){
   panel.hidden = false;
   panel.innerHTML = "";
   if(!list.length){
-    panel.innerHTML = '<span class="lk-note">no public likers on this post</span>';
+    panel.innerHTML = '<span class="lk-note">no likers returned</span>';
     return;
   }
   for(const p of list){
     const a = document.createElement("a");
     a.className = "lk";
-    a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.title = p.type + "/" + p.nick;
+    a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.title = p.prefix + "/" + p.nick;
     if(p.avatar){
       const img = document.createElement("img");
       img.src = p.avatar; img.alt = ""; img.loading = "lazy";
       a.appendChild(img);
     } else {
       const d = document.createElement("span");
-      d.className = "noav"; d.textContent = p.nick.slice(0,1).toUpperCase();
+      d.className = "noav"; d.textContent = (p.nick[0] || "?").toUpperCase();
       a.appendChild(d);
     }
     const n = document.createElement("span");
@@ -609,30 +640,82 @@ function paintLikers(panel, list){
 async function toggleLikers(it, panel, btn){
   if(!panel.hidden){ panel.hidden = true; return; }
   if(likersCache.has(it.url)){ paintLikers(panel, likersCache.get(it.url)); return; }
-  const mUrl = mobileUrl(it.url);
-  if(!mUrl){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no mobile form for this host</span>'; return; }
+
   const transport = buildChain()[0];
   if(!transport){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no transport configured</span>'; return; }
+
+  const author = authorPathOf(it.url);
+  const urls = [mobileUrl(it.url, true), mobileUrl(it.url, false)].filter(Boolean);
+  if(!urls.length){
+    panel.hidden = false;
+    panel.innerHTML = '<span class="lk-note bad">no mobile form for this host</span>';
+    return;
+  }
 
   panel.hidden = false;
   panel.innerHTML = '<span class="lk-note">loading likers…</span>';
   btn.disabled = true;
-  diagEvent("likers-start", { url: it.url, via: transport.id, m: mUrl });
-  try{
-    const text = await grab(transport, mUrl);
-    const list = parseLikers(text, mUrl);
-    likersCache.set(it.url, list);
-    it.likers = list;
-    paintLikers(panel, list);
-    btn.classList.toggle("has", list.length > 0);
-    btn.textContent = list.length ? "♥ " + list.length + " likers" : "likers";
-    diagEvent("likers-ok", { url: it.url, n: list.length, bytes: text.length });
-    if(!list.length) diagNote("0 likers " + it.url + " (bytes " + text.length + ")");
-  }catch(err){
-    panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(err.message.slice(0,140)) + '</span>';
-    diagEvent("likers-fail", { url: it.url, err: err.message.slice(0,160) });
-    log("likers ← " + err.message, "w");
-  }finally{ btn.disabled = false; }
+  diagEvent("likers-start", { url: it.url, author, via: transport.id });
+  let lastNote = "0 likers returned";
+  const collected = [];
+
+  for(const target of urls){
+    if(state.abort) break;
+    let text;
+    try{
+      text = await grab(transport, target);
+    }catch(err){
+      diagLiker({ kind:"page-fail", url: target, status: err.status || null, bytes: (err.body||"").length, err: err.message.slice(0,120) });
+      lastNote = "page " + (err.status ? "HTTP " + err.status : "failed");
+      continue;
+    }
+    const parsed = parseLikers(text, target, author);
+    diagLiker({ kind:"page", url: target, status: 200, bytes: text.length, anchors: parsed.anchors, matched: parsed.list.length, samples: parsed.samples });
+
+    if(parsed.list.length){ collected.push(...parsed.list); break; }
+
+    const tid = (/[?&]thread_id=([0-9a-f]{16,})/i.exec(text) || [])[1];
+    if(tid){
+      const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
+      try{
+        const frag = await grab(transport, wapi);
+        const p2 = parseLikers(frag, wapi, author);
+        diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
+        if(p2.list.length){ collected.push(...p2.list); break; }
+        lastNote = "like thread returned 0";
+      }catch(err){
+        diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, bytes: (err.body||"").length, tid, err: err.message.slice(0,120) });
+        lastNote = "like thread " + (err.status ? "HTTP " + err.status : "failed");
+      }
+    } else {
+      diagLiker({ kind:"no-thread", url: target, status: 200, bytes: text.length, anchors: parsed.anchors, matched: 0, samples: parsed.samples });
+      lastNote = "no like thread on page";
+    }
+  }
+
+  const dedup = [];
+  const seen = new Set();
+  for(const p of collected){
+    const k = p.prefix + "/" + p.nick.toLowerCase();
+    if(seen.has(k)) continue;
+    seen.add(k); dedup.push(p);
+    if(dedup.length >= LIKER_CAP) break;
+  }
+
+  btn.disabled = false;
+  if(dedup.length){
+    likersCache.set(it.url, dedup);
+    it.likers = dedup;
+    paintLikers(panel, dedup);
+    btn.classList.add("has");
+    btn.textContent = "♥ " + dedup.length + " likers";
+    diagEvent("likers-ok", { url: it.url, n: dedup.length });
+    return;
+  }
+
+  panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(lastNote) + '</span>';
+  diagNote("0 likers " + it.url + " (" + lastNote + ")");
+  log("likers ← " + lastNote, "w");
 }
 
 /* ---------- page shape ---------- */
@@ -1384,14 +1467,14 @@ $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
 $("#diagDl").onclick = () => {
   const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts,
-    probe: diag.probe, funnel: diag.funnel, notes: diag.notes, likers: [...likersCache],
-    feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+    probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker,
+    likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = "mailru-diag-" + Date.now() + ".json";
   a.click();
 };
-$("#diagClear").onclick = () => { diag.events = []; diag.verdicts = []; diag.probe = []; diag.funnel = []; diag.notes = []; bumpDiagCount(); log("diagnostics buffer reset","s"); };
+$("#diagClear").onclick = () => { diag.events = []; diag.verdicts = []; diag.probe = []; diag.funnel = []; diag.notes = []; diag.liker = []; bumpDiagCount(); log("diagnostics buffer reset","s"); };
 
 /* ---------- identity ---------- */
 async function identify(){

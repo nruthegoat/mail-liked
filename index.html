@@ -244,7 +244,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v3.9</i>
+<span>loli</span> finder <i>v4.0</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -315,7 +315,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="check">
 <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
 </div>
-<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split and the funnel carries a split= count.</p>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split, and the funnel carries split= and skip= counts.</p>
 <div class="row">
 <button id="diagCopy">Copy bundle</button>
 <button id="diagDl">.json</button>
@@ -404,9 +404,9 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v3.9 capability: LIKER_HOSTS */
-const VERSION = "3.9";
-const BUILD = "v3.9-collage-split";
+/* loli-finder-v4.0 capability: LIKER_HOSTS */
+const VERSION = "4.0";
+const BUILD = "v4.0-album";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -430,9 +430,14 @@ const DAY = 86400000;
 const HOUR = 3600000;
 const MAX_PAGES = 4;
 
-/* ---------- post-ish shapes ---------- */
-const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\//i;
-const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\.(mp4|webm)(\?|$)/i;
+/* ---------- post-ish shapes ----------
+album video pages look like /<project>/<nick>/video/<album>/<item>.html. they are real posts and
+were the one shape the gate rejected outright, because the older _myvideo/_groupvideo forms never
+covered them. the album branch is anchored on /video/ plus a digit run so a bare section link
+(/video/) still does not match. */
+const ALBUM_VIDEO = /\/video\/[^/]+\/\d+/i;
+const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\/|\/video\/[^/]+\/\d+/i;
+const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/video\/[^/]+\/\d+|\.(mp4|webm)(\?|$)/i;
 const PHOTO_LINK = /\/photo\/|\/_myphoto\//i;
 const COMM_IN_URL = /\/community\/([^/?#]+)\//i;
 
@@ -486,7 +491,7 @@ L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#
 L.push("");
 L.push("-- funnel per fetch --");
 if(!diag.funnel.length) L.push("(none)");
-for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
+for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"skip="+(f.splitSkip||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
 L.push("");
 L.push("-- probe matrix --");
 if(!diag.probe.length) L.push("(none)");
@@ -1061,7 +1066,7 @@ const parent = u.searchParams.get("parent");
 let p = u.pathname.replace(/\.html?$/i, "");
 if(/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
 p = p.replace(/\/(_myvideo|_videonow|_groupvideo)\//, "/video/$1/") + ".html";
-} else if(POST_LINK.test(p)){
+} else if(ALBUM_VIDEO.test(p) || POST_LINK.test(p)){
 p = p + ".html";
 } else return null;
 u.pathname = p;
@@ -1083,6 +1088,7 @@ let u;
 try{ u = new URL(abs); }catch{ return null; }
 if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname)) return null;
 let p = u.pathname.replace(/\.html?$/i, "");
+if(ALBUM_VIDEO.test(p)) return null;
 if(!/\/video\//.test(p)){
 const m = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(\d+)$/.exec(p);
 if(!m) return null;
@@ -1099,23 +1105,32 @@ return u.href;
 a collage card holds several .videoevent-item children and only the first anchor used to survive.
 each child carries its own name anchor and object span, so take them all. every url still goes
 through canonicalPostUrl, which is what keeps photos and videos apart and drops junk.
-the fourth child of a four-item collage lives in a nested sub-collage and is picked up here too. */
+children whose anchor is missing fall back to data-video-external-id, then data-videoplayer-moviesrc.
+a child that still resolves to nothing is counted as a skip so the shortfall is visible. */
 function collageKids(card, base){
-const out = [];
+const kids = [], seen = new Set();
+let found = 0, skipped = 0;
 for(const item of card.querySelectorAll('[class*="videoevent-item"]')){
+found++;
 const nameA = item.querySelector('[class*="videoevent-name__text"][href]');
 const obj = item.querySelector('[class*="videoevent-object"]');
-const raw = (nameA && nameA.getAttribute("href")) || (obj && obj.getAttribute("href")) || "";
-const url = raw ? canonicalPostUrl(raw, base) : null;
-if(!url) continue;
+const href = (nameA && nameA.getAttribute("href")) || (obj && obj.getAttribute("href")) || "";
+let url = href ? canonicalPostUrl(href, base) : null;
+if(!url){
+const ext = (obj && obj.getAttribute("data-video-external-id")) || "";
+const mSrc = (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "";
+url = (ext && videoUrlFromSrc(ext, base)) || (mSrc && videoUrlFromSrc(mSrc, base)) || null;
+}
+if(!url || seen.has(url)){ skipped++; continue; }
+seen.add(url);
 let title = cleanTitle((nameA && (nameA.getAttribute("title") || nameA.textContent)) || "");
 if(!title){
 const tail = decodeURIComponent((url.split("/").pop() || "").replace(/\.html?$/i, ""));
 title = tail.slice(0, 120);
 }
-out.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
+kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
 }
-return out;
+return { kids, found, skipped };
 }
 
 /* ---------- like-event detection ---------- */
@@ -1216,7 +1231,7 @@ const cands = findCandidates(doc);
 if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
 const items = [], rejected = [];
 const seenUrls = new Set();
-let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0;
+let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0;
 for(const card of cands){
 const why0 = rejectReason(card, acc);
 const sig = likeSignal(card, acc);
@@ -1225,7 +1240,7 @@ const sig = likeSignal(card, acc);
 if(sig && !why0){
 const collage = card.querySelector('[class*="videoevent-collage"]');
 if(collage){
-const kids = collageKids(card, base);
+const { kids, found, skipped } = collageKids(card, base);
 let emitted = 0;
 if(kids.length){
 const likeTs = eventTimeOf(card);
@@ -1242,8 +1257,11 @@ playerPath: kid.src || null, derived:false, likes:null, comments:null,
 ts:null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url),
 isPhoto: PHOTO_LINK.test(kid.url) });
 }
+splitSkip += skipped;
 const total = Number((card.querySelector("[data-event-total]") || {}).getAttribute?.("data-event-total") || 0);
-if(total && kids.length < total) diagNote("collage " + (card.getAttribute("data-id") || "?") + " split " + kids.length + " of " + total);
+if(skipped || (total && kids.length < total)){
+diagNote("collage " + (card.getAttribute("data-id") || "?") + " found " + found + " emitted " + kids.length + " skipped " + skipped + (total ? " total " + total : ""));
+}
 }
 if(emitted) continue;
 }
@@ -1281,7 +1299,7 @@ const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
 diagVerdict({ ...base_rec, kept:true, why: derived ? "kept-derived" : "kept", sig });
 items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
 }
-return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, via: via || "?" };
+return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, via: via || "?" };
 }
 
 /* ---------- one source, one transport, one page ---------- */
@@ -1295,13 +1313,13 @@ try{ text = await grab(transport, url, source.headers); }
 catch(err){
 if(classify(err) === "dead-origin") noteOriginDown();
 diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
 throw err;
 }
 if(!text || text.length < 500){
 const msg = "only " + (text||"").length + " bytes";
 diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, recCont:0, adCont:0, err: msg });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: msg });
 throw new Error(msg);
 }
 const shape = pageShape(text);
@@ -1311,7 +1329,7 @@ $("#shapeStamp").className = "shape " + (shapeIsGood(shape) ? "ok" : "bad");
 diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
 const meta = scorePage(text, acc);
 const parsed = parseHtml(text, acc, url, true, transport.id);
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, splitSkip: parsed.splitSkip, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
 diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, shape, bytes: text.length, err: null });
 if(!parsed.items.length){
 const msg = "0 like-events (shape " + shape + ", " + parsed.cands + " card(s), " + parsed.rejected.length + " rejected)";
@@ -1626,7 +1644,7 @@ const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
 log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
 for(const p of PROXIES){
 if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
-try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
+try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · " + r.splitSkip + " skipped · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
 catch(err){ log(p.id + ": " + err.message, "e"); }
 await sleep(350);
 }
@@ -1644,7 +1662,7 @@ catch(err){ if(page === 1) throw err; log(labelOf(acc) + ": page " + page + " fa
 const fresh = r.items.filter(i => i.url && !state.seen.has(i.url)).length;
 const n = addItems(r.items, r.rejected);
 total += n;
-log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
+log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
 render();
 if(!r.items.length) break;
 if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
@@ -2058,7 +2076,7 @@ $("#showRejected").checked = true;
 render();
 return;
 }
-log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split)","s");
+log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped)","s");
 render();
 };
 $("#diagOn").checked = true;
@@ -2107,7 +2125,7 @@ try{ await navigator.clipboard.writeText(t); log("identity copied","s"); }
 catch{ log("copy blocked","e"); }
 };
 $("#identPurge").onclick = async () => {
-try{ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }catch{}
+try{ for(const r of await serviceWorker.getRegistrations()) await r.unregister(); }catch{}
 try{ for(const k of await caches.keys()) await caches.delete(k); }catch{}
 log("caches cleared — reloading","w");
 location.replace(location.pathname + "?fresh=" + Date.now());

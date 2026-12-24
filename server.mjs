@@ -3,7 +3,6 @@ import http from "node:http";
 import https from "node:https";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const PORT = process.env.PORT || 8787;
@@ -131,10 +130,17 @@ const VDIAG_MAX = 80;
 const vdiag = [];
 const provisionLog = [];
 const SOLVER_KEY_PRESENT = () => !!process.env.CAPSOLVER_KEY;
+let provisioning = 0;
+
 function vd(kind, data){
   vdiag.push({ t: Date.now(), kind, ...data });
   if (vdiag.length > VDIAG_MAX) vdiag.shift();
 }
+function plog(text, stream){
+  provisionLog.push({ t: Date.now(), stream: stream || "out", text: String(text).slice(0, 400) });
+  if (provisionLog.length > 200) provisionLog.shift();
+}
+
 const vconfig = () => ({
   base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
   solver: SOLVER_KEY_PRESENT(), vaultSize: vault.length,
@@ -262,33 +268,129 @@ async function veniceChat(req, res){
 }
 
 /* ---------- provisioning ---------- */
-let provisioning = 0;
+const PROVISION_MAX = 2;
+const PROVISION_TIMEOUT = 180000;
+
+async function solveTurnstile(sitekey, url){
+  const key = process.env.CAPSOLVER_KEY;
+  if (!key) return null;
+  try{
+    const create = await fetch("https://api.capsolver.com/createTask", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        clientKey: key,
+        task: { type: "AntiTurnstileTaskProxyLess", websiteURL: url, websiteKey: sitekey }
+      })
+    }).then(r => r.json());
+    if (!create.taskId){ vd("solver-error", { why: "no taskId", res: create }); return null; }
+    for (let i = 0; i < 40; i++){
+      await new Promise(r => setTimeout(r, 1500));
+      const r = await fetch("https://api.capsolver.com/getTaskResult", {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ clientKey: key, taskId: create.taskId })
+      }).then(x => x.json());
+      if (r.status === "ready") return r.solution?.token || null;
+      if (r.status === "failed"){ vd("solver-error", { why: "task failed", res: r }); return null; }
+    }
+    vd("solver-error", { why: "timeout" });
+  }catch(e){ vd("solver-error", { err: e.message }); }
+  return null;
+}
+
+async function provisionOne(){
+  const { chromium } = await import("playwright");
+  const { Wallet } = await import("ethers");
+  const wallet = Wallet.createRandom();
+
+  const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
+  const kill = setTimeout(() => { try{ browser.close(); }catch{} }, PROVISION_TIMEOUT);
+
+  try{
+    const ctx = await browser.newContext({
+      userAgent: VENICE_UA,
+      viewport: { width: 1280, height: 900 },
+      locale: "en-US"
+    });
+
+    await ctx.addInitScript(`
+      window.__vnAddr = "${wallet.address}";
+      window.ethereum = {
+        isMetaMask: true, _handlers: {},
+        async request({ method, params }){
+          if (method === "eth_requestAccounts" || method === "eth_accounts") return [window.__vnAddr];
+          if (method === "eth_chainId") return "0x1";
+          if (method === "personal_sign" || method === "eth_sign") return await window.__vnSign(params[0]);
+          if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
+          return null;
+        },
+        on(e, f){ (this._handlers[e] = this._handlers[e] || []).push(f); },
+        removeListener(){}, isConnected(){ return true; }
+      };
+    `);
+    await ctx.exposeFunction("__vnSign", m => wallet.signMessage(m));
+
+    const page = await ctx.newPage();
+    page.on("console", m => { if (m.type() === "error") vd("provision-console", { text: m.text().slice(0, 200) }); });
+
+    await page.goto(VENICE_BASE + "/sign-in", { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForTimeout(2500);
+
+    const walletBtn = page.getByRole("button", { name: /wallet|web3|crypto/i }).first();
+    if (await walletBtn.count()) await walletBtn.click();
+    else vd("provision-warn", { why: "no wallet button" });
+    await page.waitForTimeout(1500);
+
+    const injected = page.getByRole("button", { name: /browser|injected|metamask/i }).first();
+    if (await injected.count()) await injected.click();
+    else vd("provision-warn", { why: "no injected-wallet button" });
+    await page.waitForTimeout(3000);
+
+    const sitekey = await page.evaluate(() => {
+      const el = document.querySelector("[data-sitekey], .cf-turnstile");
+      return el && el.getAttribute("data-sitekey");
+    });
+    if (sitekey){
+      vd("provision-turnstile", { sitekey });
+      const token = await solveTurnstile(sitekey, VENICE_BASE + "/sign-in");
+      if (token){
+        await page.evaluate(t => {
+          const input = document.querySelector('[name="cf-turnstile-response"]');
+          if (input){ input.value = t; input.dispatchEvent(new Event("change", { bubbles: true })); }
+        }, token);
+        vd("provision-token", { ok: true });
+      } else vd("provision-token", { ok: false });
+    }
+
+    for (let i = 0; i < 40; i++){
+      await new Promise(r => setTimeout(r, 1500));
+      const cookies = await ctx.cookies(VENICE_BASE);
+      if (cookies.length >= 2 && !/sign-in/.test(page.url())){
+        return cookies.map(c => `${c.name}=${c.value}`).join("; ");
+      }
+    }
+
+    try{ await page.screenshot({ path: path.join(ROOT, "provision-fail.png"), fullPage: true }); }catch{}
+    vd("provision-screenshot", { path: "provision-fail.png" });
+    plog("no session — see provision-fail.png", "err");
+    return null;
+  } finally {
+    clearTimeout(kill);
+    try{ await browser.close(); }catch{}
+  }
+}
+
 function provision(want){
-  const need = Math.max(0, Math.min(want || 1, 6 - provisioning));
-  if (!need) return 0;
+  const need = Math.max(0, Math.min(want || 1, PROVISION_MAX - provisioning));
   for (let i = 0; i < need; i++){
     provisioning++;
-    const child = spawn(process.execPath, [path.join(ROOT, "provision.mjs")], {
-      cwd: ROOT, stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env }
-    });
-    let out = "";
-    child.stdout.on("data", d => {
-      out += d;
-      provisionLog.push({ t: Date.now(), stream: "out", text: String(d).slice(0, 400) });
-      if (provisionLog.length > 200) provisionLog.shift();
-      process.stdout.write("[provision] " + d);
-    });
-    child.stderr.on("data", d => {
-      provisionLog.push({ t: Date.now(), stream: "err", text: String(d).slice(0, 400) });
-      if (provisionLog.length > 200) provisionLog.shift();
-      process.stdout.write("[provision!] " + d);
-    });
-    child.on("close", code => {
-      provisioning--;
-      const m = /COOKIE::(.*)/.exec(out);
-      if (code === 0 && m){
-        const cookie = m[1].trim();
+    plog("job start (" + provisioning + " in flight)");
+    provisionOne()
+      .then(cookie => {
+        if (!cookie){
+          vd("provision-fail", { why: "no session established" });
+          plog("no session established", "err");
+          return;
+        }
         const acct = {
           id: nid(), label: "wallet-" + nid(), kind: "wallet", cookie,
           created: Date.now(), lastUsed: 0, sentToday: 0, dayStart: Date.now(),
@@ -297,12 +399,15 @@ function provision(want){
         vault.push(acct);
         saveVault();
         vd("provision-ok", { id: acct.id, total: vault.length });
+        plog("ok — " + acct.id + " (" + vault.length + " total)");
         log("provision ok", vault.length, "total");
-      } else {
-        vd("provision-fail", { code });
-        log("provision failed, code", code);
-      }
-    });
+      })
+      .catch(e => {
+        vd("provision-fail", { err: e.message });
+        plog("failed: " + e.message, "err");
+        log("provision failed", e.message);
+      })
+      .finally(() => { provisioning--; });
   }
   return need;
 }

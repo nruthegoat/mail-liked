@@ -225,11 +225,100 @@ letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6)
 #viewCollage .tile:fullscreen .tl,#viewCollage .tile:-webkit-full-screen .tl{height:26px}
 #viewCollage .tile:fullscreen .tl-track,#viewCollage .tile:-webkit-full-screen .tl-track{height:8px}
 
+/* ================= venice ================= */
+#viewVenice{
+--vc:#ff77b9; --vline:#2c2229; --vpanel:#1a1419; --vwell:#0c090d;
+flex:1;display:flex;min-height:0;overflow:hidden;background:var(--vwell)}
+#viewVenice[hidden]{display:none}
+#viewVenice .vrail{width:262px;min-width:262px;background:var(--vpanel);border-right:1px solid var(--vline);
+display:flex;flex-direction:column;gap:9px;padding:10px;overflow-y:auto}
+#viewVenice .vhead{display:flex;align-items:center;gap:8px}
+#viewVenice .vtitle{font-size:11px;letter-spacing:.7px;text-transform:uppercase;color:var(--dim)}
+#viewVenice .vcount{margin-left:auto;font-size:10.5px;color:var(--vc);border:1px solid var(--vline);
+border-radius:10px;padding:1px 6px;font-variant-numeric:tabular-nums}
+#viewVenice .vlab{font-size:10.5px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);display:flex;justify-content:space-between}
+#viewVenice .vlab b{color:var(--vc)}
+#viewVenice input[type=range]{width:100%;accent-color:var(--vc);padding:0;background:none;border:0}
+#viewVenice .vctl{display:flex;flex-direction:column;gap:6px}
+#viewVenice .vctl button{font-size:12px;padding:6px 8px;border-radius:6px}
+#viewVenice .vpool{display:flex;flex-direction:column;gap:5px}
+#viewVenice .va{background:var(--vwell);border:1px solid var(--vline);border-radius:6px;padding:5px 7px;
+display:flex;flex-direction:column;gap:4px;font-size:11px}
+#viewVenice .va.on{border-color:var(--vc);box-shadow:0 0 0 1px #ff77b955}
+#viewVenice .va.dead{opacity:.45;border-style:dashed}
+#viewVenice .va .top{display:flex;align-items:center;gap:6px}
+#viewVenice .va .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--fg)}
+#viewVenice .va .kd{font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);
+border:1px solid var(--vline);border-radius:8px;padding:0 4px}
+#viewVenice .va .kd.wallet{color:#9f8cff;border-color:#3a2f5c}
+#viewVenice .va .bar{height:3px;border-radius:2px;background:#241b21;overflow:hidden}
+#viewVenice .va .bar i{display:block;height:100%;background:var(--ok)}
+#viewVenice .va .bar i.low{background:var(--warn)}
+#viewVenice .va .bar i.out{background:var(--bad)}
+#viewVenice .va .met{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+#viewVenice .va .met button{font-size:9.5px;padding:1px 5px;border-radius:4px;margin-left:auto}
+#viewVenice .vlog{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--dim);
+background:var(--vwell);border:1px solid var(--vline);border-radius:6px;padding:6px;
+height:118px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;flex:0 0 auto}
+#viewVenice .vlog .e{color:var(--bad)} #viewVenice .vlog .s{color:var(--ok)} #viewVenice .vlog .w{color:var(--warn)}
+#viewVenice .vmain{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
+#viewVenice .vbar{display:flex;align-items:center;gap:8px;padding:7px 12px;
+border-bottom:1px solid var(--vline);background:var(--vpanel);flex-wrap:wrap}
+#viewVenice .vbar select{width:auto;font-size:12px;padding:4px 6px}
+#viewVenice .vbar button{font-size:11.5px;padding:4px 9px;border-radius:6px}
+#viewVenice .vbadge{font-size:10.5px;color:var(--dim);border:1px solid var(--vline);
+border-radius:10px;padding:1px 7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#viewVenice .vbadge.hot{color:var(--vc);border-color:#5a2f45}
+#viewVenice #vConvo{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+#viewVenice .vempty{margin:auto;text-align:center;color:var(--dim);font-size:12.5px;line-height:1.7;max-width:420px}
+#viewVenice .vempty b{color:var(--fg)}
+#viewVenice .msg{display:flex;flex-direction:column;gap:4px;max-width:min(760px,88%)}
+#viewVenice .msg.u{align-self:flex-end;align-items:flex-end}
+#viewVenice .msg.a{align-self:flex-start}
+#viewVenice .who2{font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#6d5f68}
+#viewVenice .bub{padding:9px 12px;border-radius:10px;font-size:13.5px;line-height:1.55;
+white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere}
+#viewVenice .msg.u .bub{background:#3a1628;border:1px solid #5a2f45;color:#ffd9ea;border-bottom-right-radius:3px}
+#viewVenice .msg.a .bub{background:var(--vpanel);border:1px solid var(--vline);border-bottom-left-radius:3px}
+#viewVenice .msg.err .bub{border-color:#4a2020;color:#ffb3b3;background:#1c1113}
+#viewVenice .msg .meta{font-size:9.5px;color:#5f525a;font-variant-numeric:tabular-nums;display:flex;gap:7px}
+#viewVenice .msg .meta button{font-size:9.5px;padding:0 5px;border-radius:4px}
+#viewVenice .bub img{max-width:230px;max-height:200px;border-radius:6px;display:block;margin:4px 0;border:1px solid var(--vline)}
+#viewVenice .bub code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0006;padding:1px 4px;border-radius:3px}
+#viewVenice .caret{display:inline-block;width:7px;height:14px;background:var(--vc);
+vertical-align:-2px;margin-left:2px;animation:blink .9s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#viewVenice .dots{display:inline-flex;gap:3px;padding:2px 0}
+#viewVenice .dots i{width:5px;height:5px;border-radius:50%;background:var(--dim);animation:bounce 1.1s infinite}
+#viewVenice .dots i:nth-child(2){animation-delay:.15s}
+#viewVenice .dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+#viewVenice .vcomposer{border-top:1px solid var(--vline);background:var(--vpanel);padding:8px 12px 10px;
+display:flex;flex-direction:column;gap:6px}
+#viewVenice .vatt{display:flex;flex-wrap:wrap;gap:6px}
+#viewVenice .vatt[hidden]{display:none}
+#viewVenice .att{position:relative;width:56px;height:56px;border-radius:6px;overflow:hidden;border:1px solid var(--vline)}
+#viewVenice .att img{width:100%;height:100%;object-fit:cover;display:block}
+#viewVenice .att button{position:absolute;top:1px;right:1px;width:16px;height:16px;padding:0;
+font-size:9px;line-height:1;border-radius:50%;display:grid;place-items:center;
+background:#000b;border-color:#0006}
+#viewVenice .vinrow{display:flex;gap:8px;align-items:flex-end}
+#viewVenice .vinrow textarea{flex:1;resize:none;max-height:180px;font-family:inherit;font-size:13.5px;
+background:var(--vwell);border-radius:8px;padding:9px 10px;line-height:1.5}
+#viewVenice .vinrow button{flex:0 0 auto;padding:9px 16px;border-radius:8px}
+#viewVenice .vfoot{display:flex;align-items:center;gap:8px;font-size:10px;color:#5f525a}
+#viewVenice .vfoot button{font-size:10px;padding:1px 6px;border-radius:4px}
+
 @media(max-width:820px){
 body{flex-direction:column;height:auto;overflow:auto}
 aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
 main{overflow:visible} #feed{overflow:visible}
 #viewCollage{min-height:70vh}
+#viewVenice{flex-direction:column;min-height:78vh}
+#viewVenice .vrail{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--vline);
+max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
+#viewVenice .vlog{width:100%;height:70px}
 .item .t{width:96px;height:64px}
 }
 </style>
@@ -244,7 +333,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v4.0</i>
+<span>loli</span> finder <i>v5.1</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -323,6 +412,17 @@ main{overflow:visible} #feed{overflow:visible}
 <button id="diagClear">Reset buffer</button>
 </div>
 </details>
+<details id="vDiagPanel">
+<summary>Venice diagnostics <b id="vDiagCount">0</b></summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<p class="hint">Upstream path, status, content-type, rotation chain, first bytes of every reply, and provision stderr. A 200 <code>text/html</code> on a send means the chat path is wrong — paste the real one into VENICE_CHAT_PATH.</p>
+<div class="row">
+<button id="vDiagCopy">Copy venice bundle</button>
+<button id="vDiagDl">.json</button>
+</div>
+<button id="vDiagClear">Reset venice buffer</button>
+</div>
+</details>
 <details id="identPanel">
 <summary>Which build am I actually running?</summary>
 <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
@@ -352,6 +452,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="tabs">
 <button class="tab on" id="tabFeed">feed</button>
 <button class="tab" id="tabCollage">collage</button>
+<button class="tab" id="tabVenice">venice</button>
 <span style="flex:1"></span>
 <span class="build" id="buildStamp">build</span>
 </div>
@@ -373,6 +474,7 @@ main{overflow:visible} #feed{overflow:visible}
 </select>
 </header>
 <div id="feed"></div>
+
 <div id="viewCollage" hidden>
 <div class="bar">
 <button class="primary" id="addBtn">+ Add videos</button>
@@ -396,6 +498,49 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="grid" id="grid"></div>
 </div>
 </div>
+
+<div id="viewVenice" hidden>
+<div class="vrail">
+<div class="vhead"><span class="vtitle">account pool</span><span class="vcount" id="vReady">—</span></div>
+<div class="vctl">
+<label class="vlab">keep ready <b id="vTargetVal">3</b></label>
+<input type="range" id="vTarget" min="1" max="10" value="3">
+<button class="primary" id="vProvision">Provision now</button>
+<button id="vAddManual">Paste cookie…</button>
+</div>
+<div id="vPool" class="vpool"></div>
+<div id="vProvLog" class="vlog"></div>
+</div>
+<div class="vmain">
+<div class="vbar">
+<select id="vModel">
+<option value="venice-uncensored-1-2">venice uncensored 1.2</option>
+<option value="deepseek-v4-1-flash-uncensored">deepseek v4.1 flash uncensored</option>
+<option value="llama-3-3-70b">llama 3.3 70b</option>
+<option value="qwen-3-6-plus-uncensored">qwen 3.6 plus uncensored</option>
+</select>
+<span class="vbadge" id="vAcct">no account</span>
+<span class="vbadge" id="vQuota">—</span>
+<span style="flex:1"></span>
+<button id="vNew">new chat</button>
+<button id="vExport">export</button>
+</div>
+<div id="vConvo"></div>
+<div class="vcomposer">
+<div id="vAtt" class="vatt" hidden></div>
+<div class="vinrow">
+<textarea id="vInput" rows="1" placeholder="Message… (paste or drop images)"></textarea>
+<button class="primary" id="vSend">send</button>
+</div>
+<div class="vfoot">
+<span id="vStat">context carries across rotations</span>
+<span style="flex:1"></span>
+<button id="vStop" disabled>stop</button>
+<button id="vClear">clear</button>
+</div>
+</div>
+</div>
+</div>
 </main>
 <div id="overlay">
 <button class="copybtn">copy</button>
@@ -404,9 +549,9 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v4.0 capability: LIKER_HOSTS */
-const VERSION = "4.0";
-const BUILD = "v4.0-album";
+/* loli-finder-v5.1 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG */
+const VERSION = "5.1";
+const BUILD = "v5.1-venice-diag";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -430,25 +575,18 @@ const DAY = 86400000;
 const HOUR = 3600000;
 const MAX_PAGES = 4;
 
-/* ---------- post-ish shapes ----------
-album video pages look like /<project>/<nick>/video/<album>/<item>.html. they are real posts and
-were the one shape the gate rejected outright, because the older _myvideo/_groupvideo forms never
-covered them. the album branch is anchored on /video/ plus a digit run so a bare section link
-(/video/) still does not match. */
 const ALBUM_VIDEO = /\/video\/[^/]+\/\d+/i;
 const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\/|\/video\/[^/]+\/\d+/i;
 const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/video\/[^/]+\/\d+|\.(mp4|webm)(\?|$)/i;
 const PHOTO_LINK = /\/photo\/|\/_myphoto\//i;
 const COMM_IN_URL = /\/community\/([^/?#]+)\//i;
 
-/* ---------- containers ---------- */
 const REC_SEL = '[class*="recommend"],[class*="similar"],[class*="related"],[class*="load-more"],[class*="more-link"],[class*="b-recommend"],[class*="rec-block"]';
 const AD_SEL = '[class*="advert"],[class*="banner"],[class*="b-adv"],[class*="promo"],[class*="partner"]';
 const CHROME_SEL = "aside,nav,footer,header";
 const LEGAL_TEXT = /Применяются рекомендательные технологии|Информация о контенте|Возможны упоминания/i;
 const AD_TEXT = /Скопировать ERID|О рекламодателе|Реклама\s*·|Юр\. информация/i;
 
-/* ---------- like-event verb ---------- */
 const LIKE_VERB = /понравил(?:ось|ась|ся)|(?:^|\W)liked(?:\W|$)/i;
 const LIKE_ASTAT = /-Like:/i;
 const HEAD_SEL = '[class*="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"],[class*="ownername"],[class*="_time"]';
@@ -475,9 +613,14 @@ function diagVerdict(rec){ if(!diag.on || diag.verdicts.length >= MAX_VERDICTS) 
 function diagFunnel(rec){ if(diag.funnel.length >= MAX_FUNNEL) return; diag.funnel.push(rec); bumpDiagCount(); }
 function diagNote(msg){ diag.notes.push({ t: Date.now()-diag.t0, msg }); bumpDiagCount(); }
 function diagLiker(rec){ if(diag.liker.length >= MAX_LIKER) return; diag.liker.push({ t: Date.now()-diag.t0, ...rec }); bumpDiagCount(); }
-function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.verdicts.length + diag.probe.length + diag.funnel.length + diag.liker.length; }
+function bumpDiagCount(){
+const el = $("#diagCount");
+if(el) el.textContent = diag.events.length + diag.verdicts.length + diag.probe.length + diag.funnel.length + diag.liker.length + vd.events.length + vd.notes.length;
+const vc = $("#vDiagCount");
+if(vc) vc.textContent = vd.events.length + vd.notes.length;
+}
 function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent, lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone, screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
-function buildBundle(){
+function buildBundle(serverDiag){
 const L = [];
 L.push("=== loli finder diagnostics ===");
 L.push("generated: " + new Date().toISOString() + " version: " + VERSION + " build: " + BUILD);
@@ -488,6 +631,31 @@ L.push(JSON.stringify(diag.env, null, 2));
 L.push("");
 L.push("-- settings --");
 L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
+L.push("");
+L.push("-- venice config --");
+L.push(JSON.stringify({ target: V.target, model: V.model, pinned: V.pinned, streaming: V.streaming,
+ready: V.accounts.filter(a => !a.dead && !a.exhausted).length, total: V.accounts.length }, null, 2));
+L.push("");
+L.push("-- venice accounts --");
+if(!V.accounts.length) L.push("(none)");
+for(const a of V.accounts) L.push([a.id, a.kind, a.label, a.dead ? "dead" : a.exhausted ? "out" : "ok",
+(a.sentToday || 0) + "/" + (a.limit || 10), "used=" + (a.lastUsed ? new Date(a.lastUsed).toISOString() : "-")].join(" "));
+L.push("");
+L.push("-- venice convo shape (roles only, no text) --");
+if(!V.convo.length) L.push("(none)");
+for(const m of V.convo) L.push([m.role, (m.content || "").length + "ch", (m.images || []).length + "img",
+m.error ? "ERR" : "", m.streaming ? "streaming" : "", m.acct || "-", m.ms ? m.ms + "ms" : ""].join(" "));
+L.push("");
+L.push("-- venice client events --");
+if(!vd.events.length) L.push("(none)");
+for(const e of vd.events){ const { t, kind, ...rest } = e; L.push("+" + t + "ms [" + kind + "] " + JSON.stringify(rest)); }
+L.push("");
+L.push("-- venice client notes --");
+if(!vd.notes.length) L.push("(none)");
+for(const n of vd.notes) L.push("+" + n.t + "ms " + n.msg);
+L.push("");
+L.push("-- venice SERVER --");
+L.push(JSON.stringify(serverDiag || { note: "not fetched" }, null, 2).slice(0, 60000));
 L.push("");
 L.push("-- funnel per fetch --");
 if(!diag.funnel.length) L.push("(none)");
@@ -530,7 +698,18 @@ L.push("");
 L.push("=== end ===");
 return L.join("\n").slice(0, 300000);
 }
-async function copyBundle(){ const text = buildBundle(); try{ await navigator.clipboard.writeText(text); log("diagnostics copied ("+text.length+" bytes)","s"); diagNote("bundle copied"); } catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); } }
+async function vServerDiag(){
+try{
+const r = await fetch("./api/venice/diag", { cache:"no-store" });
+return r.ok ? await r.json() : { error: "HTTP " + r.status };
+}catch(e){ return { error: e.message }; }
+}
+async function copyBundle(){
+const server = await vServerDiag();
+const text = buildBundle(server);
+try{ await navigator.clipboard.writeText(text); log("diagnostics copied ("+text.length+" bytes)","s"); diagNote("bundle copied"); }
+catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
+}
 function showBundle(text, selectAll){ $("#overlay pre").textContent = text; $("#overlay").classList.add("on"); if(selectAll){ const r = document.createRange(); r.selectNodeContents($("#overlay pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
 
 /* ---------- logging ---------- */
@@ -541,8 +720,6 @@ $("#overlay .copybtn").onclick = copyBundle;
 $("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
 
 /* ---------- error classification ---------- */
-/* a 401 or 404 WITH a body is mail.ru talking (login wall / real 404). With zero bytes
-the body never arrived, which is the dev origin dying — that is what the banner is for. */
 function classify(err){
 if(!err) return "unknown";
 if(err.name === "AbortError") return "timeout";
@@ -687,7 +864,6 @@ if(i < tries-1) await sleep(900);
 }
 throw lastErr;
 }
-/* one retry, on the next transport, when the origin itself looks dead */
 async function grabResilient(url, timeout){
 const chain = buildChain();
 if(!chain.length) throw new Error("no transport configured");
@@ -705,14 +881,7 @@ if(i < attempts.length-1) await sleep(1500);
 throw lastErr;
 }
 
-/* ---------- likers ----------
-the mobile post page renders the liker block inline under .likesList__people, capped at 10 by mail.ru.
-likers live under the same path as the post, on m.my.mail.ru.
-v3.3 resolves relative hrefs against the page and checks a short host allowlist. v3.4 isolates every
-request behind a slot, a controller and a timeout. v3.5 stops the wapi call unless the page matched
-nothing, retries once when the origin looks dead, and adds a copy-all button on the panel.
-photos have no anonymous liker route, and a post with 0 likes has nothing to fetch, so neither gets a button.
-bk / list / inbox / vk are project prefixes, not sections, so they are allowed liker hrefs. */
+/* ---------- likers ---------- */
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
 "search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video",
@@ -725,7 +894,6 @@ try{ u = new URL(postUrl); }catch{ return null; }
 if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
 return "https://m.my.mail.ru" + u.pathname + u.search;
 }
-/* r.mail.ru/clr7935/my.mail.ru/mail/leohaer0/ → https://my.mail.ru/mail/leohaer0/ */
 function unwrapRedirect(u){
 if(!/^r\.mail\.ru$/i.test(u.hostname)) return u;
 const seg = u.pathname.split("/").filter(Boolean);
@@ -770,7 +938,6 @@ if(tid) return "no-block-with-thread";
 return "no-likers-block";
 }
 
-/* ---------- liker slots ---------- */
 let likerInflight = 0;
 const likerQueue = [];
 function acquireSlot(){ if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); } return new Promise(res => likerQueue.push(res)); }
@@ -863,7 +1030,6 @@ tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || 
 lastShape = likerShape(parsed, text, tid);
 diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape, anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
 for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-/* the like thread only earns its request when the page matched nothing — it returns 0 matched otherwise */
 if(!collected.length && tid){
 const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
 try{
@@ -935,8 +1101,6 @@ if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
 return false;
 }
 
-/* the event div's own time attr is WHEN IT WAS LIKED, not when the post was made.
-they are different values and the feed is recent, so the event time makes every card look fresh. */
 function eventTimeOf(card){
 const attrTs = card.getAttribute && card.getAttribute("time");
 if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
@@ -945,7 +1109,6 @@ if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 
 return null;
 }
 
-/* absolute (2026-12-24, 24.12.2026, 24 декабря 2026) or relative (3 дня назад) — local time */
 function parseDateText(txt){
 const now = Date.now();
 const s = String(txt || "");
@@ -973,7 +1136,6 @@ if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
 return null;
 }
 
-/* the post date lives inside the liked-object block, never in the event head */
 function postDateOf(card){
 const objectSel = '[class*="history-event__object"], [class*="history-event_object"], [class*="history_event__object"], [class*="event__object"]';
 const scope = card.querySelector(objectSel) || card;
@@ -1013,7 +1175,6 @@ const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
 return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + h12(d, false);
 }
-/* local first, then UTC and ISO so the exact instant is never ambiguous */
 function stampTitle(ts){
 if(!ts) return "no post date on this card";
 const d = new Date(ts);
@@ -1075,12 +1236,6 @@ u.hash = "";
 return u.href;
 }
 
-/* ---------- anchorless video cards ----------
-some liked videos ship no anchor at all: the object is a span with data-history-action="playVideo"
-and the only location is data-videoplayer-moviesrc (e.g. /mail/ury9/191/20859), i.e.
-/<project>/<nick>/<album>/<item>. the real page is /<project>/<nick>/video/<album>/<item>.html.
-refuse anything that does not reduce to a /video/<album>/<digits> path so a stray moviesrc
-cannot inject a bogus url. */
 function videoUrlFromSrc(src, base){
 const abs = absolutize(src, base);
 if(!abs) return null;
@@ -1101,12 +1256,6 @@ u.hash = "";
 return u.href;
 }
 
-/* ---------- collage cards ----------
-a collage card holds several .videoevent-item children and only the first anchor used to survive.
-each child carries its own name anchor and object span, so take them all. every url still goes
-through canonicalPostUrl, which is what keeps photos and videos apart and drops junk.
-children whose anchor is missing fall back to data-video-external-id, then data-videoplayer-moviesrc.
-a child that still resolves to nothing is counted as a skip so the shortfall is visible. */
 function collageKids(card, base){
 const kids = [], seen = new Set();
 let found = 0, skipped = 0;
@@ -1236,7 +1385,6 @@ for(const card of cands){
 const why0 = rejectReason(card, acc);
 const sig = likeSignal(card, acc);
 
-/* a collage fans out into one item per child instead of collapsing to the first anchor */
 if(sig && !why0){
 const collage = card.querySelector('[class*="videoevent-collage"]');
 if(collage){
@@ -1666,8 +1814,6 @@ log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " li
 render();
 if(!r.items.length) break;
 if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
-/* the root ignores ?page=N and re-serves the same 20 cards. one page of grace absorbs a live feed shift,
-the second consecutive page with nothing new means paging is dead here. */
 if(!fresh){
 if(stall === 0){ stall = 1; log(labelOf(acc) + ": page " + page + " had nothing new — one more page to absorb a shift","w"); }
 else { log(labelOf(acc) + ": page " + page + " still nothing new — stopping","w"); diagNote(labelOf(acc) + " paging dead on " + source.id + " at page " + page); break; }
@@ -1731,20 +1877,22 @@ diagNote("error: " + (e.message || "?"));
 
 /* ---------- views ---------- */
 function showView(which){
-const collage = which === "collage";
+const collage = which === "collage", ven = which === "venice";
 $("#viewCollage").hidden = !collage;
-$("#feedBar").hidden = collage;
-$("#feed").hidden = collage;
-$("#tabFeed").classList.toggle("on", !collage);
+$("#viewVenice").hidden = !ven;
+$("#feedBar").hidden = collage || ven;
+$("#feed").hidden = collage || ven;
+$("#tabFeed").classList.toggle("on", which === "feed");
 $("#tabCollage").classList.toggle("on", collage);
+$("#tabVenice").classList.toggle("on", ven);
 store.set("view", which);
+if(ven) vOnShow();
 }
 $("#tabFeed").onclick = () => showView("feed");
 $("#tabCollage").onclick = () => showView("collage");
+$("#tabVenice").onclick = () => showView("venice");
 
-/* ---------- collage ----------
-entirely local: object URLs only, nothing uploaded. styles are namespaced under #viewCollage
-so the feed's .empty and .badge rules cannot bleed in. */
+/* ---------- collage ---------- */
 const stageEl = $("#stage");
 const gridEl = $("#grid");
 const collageEmpty = $("#collageEmpty");
@@ -2000,6 +2148,10 @@ window.addEventListener("dragover", e => e.preventDefault());
 window.addEventListener("drop", e => {
 e.preventDefault();
 if(e.dataTransfer && e.dataTransfer.files.length){
+if(!$("#viewVenice").hidden){
+const imgs = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/"));
+if(imgs.length){ vAttach(imgs); return; }
+}
 showView("collage");
 addFiles(e.dataTransfer.files);
 }
@@ -2027,6 +2179,438 @@ rateInput.value = rate;
 rateVal.textContent = rate + "×";
 applyFit();
 refreshClCount();
+
+/* ================= venice ================= */
+const V = {
+accounts: [], convo: [], attachments: [], streaming: false, target: 3,
+model: store.get("v.model", "venice-uncensored-1-2"),
+pinned: null, abort: null, lastAcct: null, poll: null, limit: 10
+};
+const MAX_CTX_MSGS = 24;
+const MAX_CTX_CHARS = 14000;
+
+/* venice diagnostics */
+const vd = { t0: Date.now(), events: [], notes: [] };
+const VD_MAX = 400;
+function vEvent(kind, data){
+if(vd.events.length >= VD_MAX) vd.events.shift();
+vd.events.push({ t: Date.now() - vd.t0, kind, ...(data || {}) });
+bumpDiagCount();
+}
+function vNote(msg){ vd.notes.push({ t: Date.now() - vd.t0, msg }); bumpDiagCount(); }
+
+function vLog(msg, cls=""){
+const el = document.createElement("div");
+if(cls) el.className = cls;
+el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
+const box = $("#vProvLog");
+box.appendChild(el);
+box.scrollTop = 1e9;
+while(box.children.length > 120) box.removeChild(box.firstChild);
+}
+
+function vSaveConvo(){
+try{ localStorage.setItem("lf.venice.convo", JSON.stringify(V.convo.slice(-60))); }catch{}
+}
+function vLoadConvo(){
+try{
+const raw = JSON.parse(localStorage.getItem("lf.venice.convo") || "[]");
+if(Array.isArray(raw)) V.convo = raw.filter(m => m && typeof m.content === "string");
+}catch{ V.convo = []; }
+}
+
+function vRenderConvo(){
+const box = $("#vConvo");
+box.innerHTML = "";
+if(!V.convo.length){
+const e = document.createElement("div");
+e.className = "vempty";
+e.innerHTML = "Nothing here yet. The transcript below is the context — whichever account answers, it sees all of it.<br><br>Provision a pool on the left and it will rotate under you before the current one runs dry.";
+box.appendChild(e);
+return;
+}
+for(let i = 0; i < V.convo.length; i++) box.appendChild(vMsgEl(V.convo[i], i));
+box.scrollTop = 1e9;
+}
+
+function vMsgEl(m, idx){
+const wrap = document.createElement("div");
+wrap.className = "msg " + (m.role === "user" ? "u" : "a") + (m.error ? " err" : "");
+const who = document.createElement("div");
+who.className = "who2";
+who.textContent = m.role === "user" ? "you" : "venice";
+wrap.appendChild(who);
+const bub = document.createElement("div");
+bub.className = "bub";
+if(m.images && m.images.length) for(const src of m.images){
+const im = document.createElement("img");
+im.src = src;
+im.loading = "lazy";
+bub.appendChild(im);
+}
+const txt = document.createElement("span");
+txt.className = "txt";
+txt.textContent = m.content || "";
+bub.appendChild(txt);
+wrap.appendChild(bub);
+const meta = document.createElement("div");
+meta.className = "meta";
+if(m.acct) meta.appendChild(Object.assign(document.createElement("span"), { textContent: m.acct }));
+if(m.ms) meta.appendChild(Object.assign(document.createElement("span"), { textContent: (m.ms/1000).toFixed(1) + "s" }));
+if(m.role === "assistant" && !m.streaming && m.content){
+const cp = document.createElement("button");
+cp.textContent = "copy";
+cp.onclick = async () => { try{ await navigator.clipboard.writeText(m.content); cp.textContent = "✓"; setTimeout(() => cp.textContent = "copy", 1200); }catch{} };
+meta.appendChild(cp);
+}
+wrap.appendChild(meta);
+if(m.streaming) txt.appendChild(Object.assign(document.createElement("span"), { className: "caret" }));
+wrap.dataset.idx = idx;
+return wrap;
+}
+
+function vPaintPool(){
+const box = $("#vPool");
+box.innerHTML = "";
+const ready = V.accounts.filter(a => !a.dead && !a.exhausted).length;
+$("#vReady").textContent = ready + " ready";
+for(const a of V.accounts){
+const row = document.createElement("div");
+row.className = "va" + (V.pinned === a.id ? " on" : "") + (a.dead || a.exhausted ? " dead" : "");
+const top = document.createElement("div");
+top.className = "top";
+const kd = document.createElement("span");
+kd.className = "kd " + (a.kind || "");
+kd.textContent = a.kind || "acct";
+const nm = document.createElement("span");
+nm.className = "nm";
+nm.textContent = a.label || a.id;
+nm.title = a.label || a.id;
+top.append(kd, nm);
+row.appendChild(top);
+const bar = document.createElement("div");
+bar.className = "bar";
+const i = document.createElement("i");
+const used = a.sentToday || 0;
+const pct = Math.min(100, used / (a.limit || V.limit) * 100);
+i.style.width = pct + "%";
+i.className = pct >= 100 ? "out" : pct > 60 ? "low" : "";
+bar.appendChild(i);
+row.appendChild(bar);
+const met = document.createElement("div");
+met.className = "met";
+met.textContent = a.dead ? "dead" : a.exhausted ? "spent" : used + "/" + (a.limit || V.limit);
+const pin = document.createElement("button");
+pin.textContent = V.pinned === a.id ? "unpin" : "pin";
+pin.onclick = () => { V.pinned = V.pinned === a.id ? null : a.id; vEvent("pin", { id: a.id, on: !!V.pinned }); vPaintPool(); };
+met.appendChild(pin);
+const del = document.createElement("button");
+del.textContent = "✕";
+del.onclick = () => vDelete(a.id);
+met.appendChild(del);
+row.appendChild(met);
+box.appendChild(row);
+}
+if(!V.accounts.length){
+const e = document.createElement("div");
+e.className = "hint";
+e.textContent = "No accounts. Provision, or paste a cookie from your browser.";
+box.appendChild(e);
+}
+}
+
+async function vRefreshPool(){
+try{
+const r = await fetch("./api/venice/accounts", { cache:"no-store" });
+if(!r.ok) throw new Error("HTTP " + r.status);
+const j = await r.json();
+V.accounts = j.accounts || [];
+V.limit = j.limit || 10;
+vPaintPool();
+const active = V.pinned ? V.accounts.find(a => a.id === V.pinned) : V.accounts.find(a => !a.dead && !a.exhausted);
+$("#vAcct").textContent = active ? (active.label || active.id) : "no account";
+$("#vAcct").className = "vbadge" + (active ? " hot" : "");
+$("#vQuota").textContent = active ? (active.limit - (active.sentToday||0)) + " left" : "—";
+if(!V.streaming) vAutoTopUp();
+}catch(err){
+$("#vReady").textContent = "offline";
+$("#vAcct").textContent = "server unreachable";
+$("#vAcct").className = "vbadge";
+vEvent("pool-fail", { err: err.message });
+}
+}
+
+async function vAutoTopUp(){
+const ready = V.accounts.filter(a => !a.dead && !a.exhausted).length;
+if(ready >= V.target) return;
+try{
+const r = await fetch("./api/venice/provision", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ want: V.target - ready }) });
+const j = await r.json().catch(() => ({}));
+if(j.started){
+vLog("topping up — " + j.started + " queued", "w");
+vEvent("provision", { want: V.target - ready, started: j.started });
+}
+}catch(err){ vEvent("provision-fail", { err: err.message }); }
+}
+
+async function vDelete(id){
+try{ await fetch("./api/venice/accounts/" + encodeURIComponent(id), { method:"DELETE" }); }catch{}
+vEvent("delete", { id });
+if(V.pinned === id) V.pinned = null;
+vLog("removed " + id);
+vRefreshPool();
+}
+
+function vAttach(files){
+for(const f of files){
+if(!f.type.startsWith("image/")) continue;
+if(V.attachments.length >= 6) break;
+const fr = new FileReader();
+fr.onload = () => {
+V.attachments.push({ dataUrl: fr.result, name: f.name });
+vEvent("attach", { name: f.name, bytes: f.size });
+vPaintAtt();
+};
+fr.readAsDataURL(f);
+}
+}
+
+function vPaintAtt(){
+const box = $("#vAtt");
+box.innerHTML = "";
+box.hidden = !V.attachments.length;
+V.attachments.forEach((a, i) => {
+const d = document.createElement("div");
+d.className = "att";
+const im = document.createElement("img");
+im.src = a.dataUrl;
+im.alt = a.name;
+const x = document.createElement("button");
+x.textContent = "✕";
+x.onclick = () => { V.attachments.splice(i, 1); vPaintAtt(); };
+d.append(im, x);
+box.appendChild(d);
+});
+}
+
+function vTrim(){
+let msgs = V.convo.filter(m => !m.error && !m.streaming && m.content);
+if(msgs.length > MAX_CTX_MSGS) msgs = msgs.slice(-MAX_CTX_MSGS);
+let chars = 0;
+const out = [];
+for(let i = msgs.length - 1; i >= 0; i--){
+chars += msgs[i].content.length;
+if(chars > MAX_CTX_CHARS && out.length >= 2) break;
+out.unshift(msgs[i]);
+}
+return out.map(m => ({ role: m.role, content: m.content, images: m.images || undefined }));
+}
+
+async function vSend(){
+if(V.streaming) return;
+const input = $("#vInput");
+const text = input.value.trim();
+if(!text && !V.attachments.length) return;
+const images = V.attachments.map(a => a.dataUrl);
+V.attachments = [];
+vPaintAtt();
+input.value = "";
+input.style.height = "auto";
+
+V.convo.push({ role:"user", content: text, images });
+vRenderConvo();
+vSaveConvo();
+
+const reply = { role:"assistant", content:"", streaming:true, acct:null };
+V.convo.push(reply);
+vRenderConvo();
+
+V.streaming = true;
+$("#vSend").disabled = true;
+$("#vStop").disabled = false;
+$("#vStat").textContent = "waiting for an account…";
+const t0 = Date.now();
+V.abort = new AbortController();
+
+const ctx = vTrim();
+vEvent("send", {
+model: V.model, msgs: ctx.length, chars: text.length, imgs: images.length,
+pinned: V.pinned, target: V.target,
+ready: V.accounts.filter(a => !a.dead && !a.exhausted).length
+});
+
+try{
+const payload = { model: V.model, messages: ctx, accountId: V.pinned || undefined };
+const res = await fetch("./api/venice/chat", {
+method:"POST",
+headers:{ "content-type":"application/json" },
+body: JSON.stringify(payload),
+signal: V.abort.signal
+});
+if(!res.ok){
+const j = await res.json().catch(() => ({}));
+vEvent("http-error", { status: res.status, err: j.error || "" });
+throw new Error(j.error || ("HTTP " + res.status));
+}
+const ctype = res.headers.get("content-type") || "";
+reply.acct = res.headers.get("x-venice-account") || "acct";
+const rotated = res.headers.get("x-venice-rotated");
+vEvent("response", { status: res.status, ctype, acct: reply.acct, rotated: rotated === "1" });
+if(/text\/html/.test(ctype)){
+vEvent("contract-mismatch", { why: "client got html", status: res.status });
+vNote("response was HTML — check VENICE_CHAT_PATH");
+}
+if(rotated === "1"){
+vLog("rotated to " + reply.acct + " — context carried", "w");
+vEvent("rotated", { to: reply.acct });
+}
+$("#vStat").textContent = "streaming via " + reply.acct;
+vRefreshPool();
+
+const reader = res.body.getReader();
+const dec = new TextDecoder();
+let buf = "";
+let bytes = 0, firstChunk = true;
+const paint = () => {
+const el = document.querySelector('.msg[data-idx="' + (V.convo.length - 1) + '"] .txt');
+if(el){
+el.textContent = reply.content;
+el.appendChild(Object.assign(document.createElement("span"), { className: "caret" }));
+}
+const box = $("#vConvo");
+box.scrollTop = 1e9;
+};
+while(true){
+const { done, value } = await reader.read();
+if(done) break;
+if(firstChunk){ vEvent("first-chunk", { ms: Date.now() - t0 }); firstChunk = false; }
+bytes += value.length;
+buf += dec.decode(value, { stream: true });
+const lines = buf.split("\n");
+buf = lines.pop();
+for(const line of lines){
+const s = line.trim();
+if(!s) continue;
+if(s === "data: [DONE]" || s === "[DONE]") continue;
+let chunk = s.startsWith("data:") ? s.slice(5).trim() : s;
+if(!chunk) continue;
+try{
+const j = JSON.parse(chunk);
+const d = j.choices?.[0]?.delta?.content ?? j.choices?.[0]?.text ?? j.delta ?? j.text ?? j.content;
+if(typeof d === "string") reply.content += d;
+else if(d && typeof d === "object" && typeof d.text === "string") reply.content += d.text;
+}catch{
+reply.content += chunk;
+}
+paint();
+}
+}
+reply.streaming = false;
+reply.ms = Date.now() - t0;
+if(!reply.content.trim()) reply.content = "(empty response)";
+vRenderConvo();
+vSaveConvo();
+vEvent("stream-end", { bytes, ms: reply.ms, chars: reply.content.length });
+$("#vStat").textContent = "context carries across rotations";
+vRefreshPool();
+}catch(err){
+reply.streaming = false;
+if(err.name === "AbortError"){
+reply.content = reply.content || "(stopped)";
+vEvent("abort", { ms: Date.now() - t0 });
+} else {
+reply.error = true;
+reply.content = "⚠ " + err.message;
+vEvent("error", { err: err.message });
+vNote("send failed: " + err.message);
+}
+vRenderConvo();
+vSaveConvo();
+$("#vStat").textContent = "failed";
+vLog(err.message, "e");
+} finally {
+V.streaming = false;
+V.abort = null;
+$("#vSend").disabled = false;
+$("#vStop").disabled = true;
+}
+}
+
+$("#vSend").onclick = vSend;
+$("#vStop").onclick = () => { if(V.abort) V.abort.abort(); };
+$("#vInput").addEventListener("keydown", e => {
+if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); vSend(); }
+});
+$("#vInput").addEventListener("input", e => {
+e.target.style.height = "auto";
+e.target.style.height = Math.min(180, e.target.scrollHeight) + "px";
+});
+$("#vInput").addEventListener("paste", e => {
+const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+if(files.length){ e.preventDefault(); vAttach(files); }
+});
+$("#vNew").onclick = () => { V.convo = []; V.attachments = []; vPaintAtt(); vRenderConvo(); vSaveConvo(); vLog("new chat"); vEvent("new-chat"); };
+$("#vClear").onclick = () => { V.convo = []; vPaintAtt(); vRenderConvo(); vSaveConvo(); };
+$("#vExport").onclick = () => {
+const blob = new Blob([JSON.stringify(V.convo, null, 2)], { type:"application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "venice-chat-" + Date.now() + ".json";
+a.click();
+};
+$("#vModel").value = V.model;
+$("#vModel").onchange = e => { V.model = e.target.value; store.set("v.model", V.model); vEvent("model", { model: V.model }); };
+$("#vTarget").value = store.get("v.target", 3);
+V.target = +$("#vTarget").value;
+$("#vTargetVal").textContent = V.target;
+$("#vTarget").oninput = e => { V.target = +e.target.value; $("#vTargetVal").textContent = V.target; store.set("v.target", V.target); vAutoTopUp(); };
+$("#vProvision").onclick = async () => {
+$("#vProvision").disabled = true;
+vLog("provision requested", "w");
+vEvent("provision-click", {});
+try{ await vAutoTopUp(); } finally { setTimeout(() => $("#vProvision").disabled = false, 4000); }
+};
+$("#vAddManual").onclick = async () => {
+const cookie = prompt("Paste the venice.ai Cookie header (from devtools → Network → any request → Cookie):");
+if(!cookie || !cookie.trim()) return;
+const label = prompt("Label for this account (optional):") || "";
+try{
+const r = await fetch("./api/venice/accounts", {
+method:"POST", headers:{ "content-type":"application/json" },
+body: JSON.stringify({ cookie: cookie.trim(), label })
+});
+const j = await r.json();
+if(!r.ok) throw new Error(j.error || "HTTP " + r.status);
+vLog("added " + (j.account?.label || j.account?.id), "s");
+vEvent("add-manual", { id: j.account?.id, len: cookie.length });
+vRefreshPool();
+}catch(err){
+vLog("add failed: " + err.message, "e");
+vEvent("add-fail", { err: err.message });
+}
+};
+$("#vDiagCopy").onclick = copyBundle;
+$("#vDiagDl").onclick = async () => {
+const server = await vServerDiag();
+const blob = new Blob([JSON.stringify({ env: diag.env, events: vd.events, notes: vd.notes, convo: V.convo, server }, null, 2)], { type:"application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "venice-diag-" + Date.now() + ".json";
+a.click();
+};
+$("#vDiagClear").onclick = () => { vd.events = []; vd.notes = []; vLog("venice diagnostics reset", "s"); bumpDiagCount(); };
+
+function vOnShow(){
+vRenderConvo();
+vRefreshPool();
+if(V.poll) clearInterval(V.poll);
+V.poll = setInterval(() => { if(!$("#viewVenice").hidden) vRefreshPool(); }, 12000);
+}
+
+vLoadConvo();
+vRenderConvo();
+vPaintAtt();
+vPaintPool();
 
 /* ---------- wiring ---------- */
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
@@ -2058,7 +2642,7 @@ $("#maxAgeH").value = b.dataset.max;
 render();
 };
 $("#logCopy").onclick = async () => {
-const text = [...$("#log").children].map(d => d.textContent).join("\n") + "\n\n" + buildBundle();
+const text = [...$("#log").children].map(d => d.textContent).join("\n") + "\n\n" + buildBundle(await vServerDiag());
 try{ await navigator.clipboard.writeText(text); log("log + diagnostics copied (" + text.length + " bytes)","s"); }
 catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
 };
@@ -2082,8 +2666,9 @@ render();
 $("#diagOn").checked = true;
 $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
-$("#diagDl").onclick = () => {
-const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+$("#diagDl").onclick = async () => {
+const server = await vServerDiag();
+const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], feed: state.items.slice(0,60), venice: { events: vd.events, notes: vd.notes, server } }, null, 2)], { type:"application/json" });
 const a = document.createElement("a");
 a.href = URL.createObjectURL(blob);
 a.download = "mailru-diag-" + Date.now() + ".json";
@@ -2133,6 +2718,7 @@ location.replace(location.pathname + "?fresh=" + Date.now());
 
 captureEnv();
 diagEvent("boot", { version: VERSION, build: BUILD });
+vEvent("boot", { version: VERSION, build: BUILD });
 $("#buildStamp").textContent = BUILD;
 showView(store.get("view", "feed"));
 identify().catch(() => {});

@@ -242,7 +242,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v4.2</i>
+<span>loli</span> finder <i>v4.3</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -286,7 +286,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Dates are read from the per-video metadata endpoint, then the desktop page, then the xhr fragment, then mobile — a shell or login page is rejected and the next route is tried. Day-precision dates do not glow. Collage posts are split into their individual videos and short collages are filled from the album listing.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Dates come from the album listing first, then the per-video metadata endpoint, then the desktop page, then the xhr fragment, then mobile — a shell or login page is rejected and the next route is tried. Day-precision dates do not glow. Collage posts are split into their individual videos and short collages are filled from the album listing.</p>
 <div class="check" style="margin-top:7px">
 <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
 </div>
@@ -372,7 +372,7 @@ main{overflow:visible} #feed{overflow:visible}
 <select id="typeFilter" style="width:auto">
 <option value="all">all types</option>
 <option value="video">video only</option>
-<option value="photo">photos only</option>
+<option value="photos">photos only</option>
 </select>
 </header>
 <div id="feed"></div>
@@ -407,9 +407,9 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v4.2 capability: LIKER_HOSTS DATE_ROUTES COLLAGE_ALBUM */
-const VERSION = "4.2";
-const BUILD = "v4.2-routes";
+/* loli-finder-v4.3 capability: LIKER_HOSTS DATE_ROUTES COLLAGE_ALBUM */
+const VERSION = "4.3";
+const BUILD = "v4.3-albumdates";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -420,6 +420,7 @@ const DATE_SLACK = 6 * 3600000;
 const DATE_FAIL_TTL = 10 * 60000;
 const EARLIEST_TS = Date.UTC(2004, 0, 1);
 const DURATION_RE = /^\d{1,2}:\d{2}(?::\d{2})?$/;
+const DATE_TEXT_RE = /(\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+\d{4}(?:\s+\d{1,2}:\d{2})?)|(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/i;
 const DATE_KEYS = /"?(?:createDate|created|uploadDate|addedDate|publishedDate|pubDate|dateCreate|createTime|date)"?\s*:\s*"?(\d{10,13})/i;
 const EXPAND_TIMEOUT = 20000;
 const SHELL_MAX_BYTES = 60000;
@@ -567,7 +568,7 @@ return "other";
 }
 function classifyRoute(err){
 if(!err) return "unknown";
-if(err.status === 404) return "route";
+if(err.status === 403 || err.status === 404) return "route";
 if(err.status === 405 || err.status === 400) return "route";
 return classify(err);
 }
@@ -1082,6 +1083,15 @@ if(!t || t.length > 60 || DURATION_RE.test(t)) continue;
 const v = parseDateText(t);
 if(v) return { ts: v, precise: false };
 }
+let node = doc.querySelector('[data-videoplayer-moviesrc], [class*="b-video-html5"], [id*="videoPlayer"], [class*="photolayer"], [class*="b-photo"]');
+for(let i = 0; node && i < 6; i++, node = node.parentElement){
+const t = (node.textContent || "").trim();
+if(!t || t.length > 6000) continue;
+const m = DATE_TEXT_RE.exec(t);
+if(m){ const v = parseDateText(m[0]); if(v) return { ts: v, precise: false }; }
+}
+const gm = DATE_TEXT_RE.exec((doc.body && doc.body.textContent) || "");
+if(gm){ const v = parseDateText(gm[0]); if(v) return { ts: v, precise: false }; }
 return { ts: null, precise: false };
 }
 function parseMetaDate(text){
@@ -1101,11 +1111,14 @@ return { ts, precise: !!ts };
 function dateRoutes(it){
 const out = [];
 if(it.metaUrl) out.push({ kind: "meta", url: it.metaUrl });
+const alb = it.url ? albumPathOf(it.url) : null;
+if(alb) out.push({ kind: "album", url: "https://my.mail.ru" + alb, path: alb, id: it.url ? videoIdOf(it.url) : null });
 if(it.url) out.push({ kind: "desktop", url: it.url });
 const xhr = it.url ? xhrFragmentUrl(it.url) : null;
 if(xhr) out.push({ kind: "xhr", url: xhr });
 const mob = it.url ? mobileUrl(it.url) : null;
 if(mob) out.push({ kind: "mobile", url: mob });
+if(it.url && it.isPhoto) out.push({ kind: "foto", url: it.url.replace("https://my.mail.ru/", "https://m.foto.mail.ru/") });
 return out;
 }
 async function resolveDateFor(it){
@@ -1137,7 +1150,14 @@ last = { route: route.kind, cls: classify(err), shape: "-", bytes: (err.body || 
 continue;
 }
 const shape = pageShape(text);
-const res = route.kind === "meta" ? parseMetaDate(text) : resolveDateFromPage(text);
+let res;
+if(route.kind === "meta") res = parseMetaDate(text);
+else if(route.kind === "album"){
+res = { ts: null, precise: true };
+const map = albumItems(text, route.path, route.url);
+const row = route.id != null ? map.get(String(route.id)) : null;
+if(row && row.ts) res = { ts: row.ts, precise: true };
+} else res = resolveDateFromPage(text);
 const ts = sanitizeTs(res.ts, it.likeTs);
 diagEvent("date-route", { url: it.url, route: route.kind, via, bytes: text.length, shape, ts: ts ? new Date(ts).toISOString() : null, precise: res.precise });
 if(ts){
@@ -1148,7 +1168,7 @@ dateCache.set(it.url, { ts, precise: res.precise, kind: route.kind, via, at: Dat
 dateFails.delete(it.url);
 return;
 }
-const shell = route.kind !== "meta" && isShell(text);
+const shell = route.kind !== "meta" && route.kind !== "album" && isShell(text);
 last = { route: route.kind, cls: "no-date", shape, bytes: text.length, body: text.slice(0, 4000) };
 if(shell) diagNote("shell on " + route.kind + " for " + it.url);
 }
@@ -1247,7 +1267,7 @@ const m = /"metaUrl"\s*:\s*"([^"]+)"/.exec(el.innerHTML || "");
 return m ? m[1].replace(/\\\//g, "/") : null;
 }
 function albumPathOf(url){
-const m = /^https?:\/\/my\.mail\.ru(\/[^\/]+\/[^\/]+\/video\/[^\/]+)\/\d+\.html?/i.exec(url || "");
+const m = /^https?:\/\/my\.mail\.ru(\/[^\/]+\/[^\/]+\/(?:video|photo)\/[^\/]+)\/\d+\.html?/i.exec(url || "");
 return m ? m[1] + "/" : null;
 }
 function videoIdOf(url){
@@ -1258,7 +1278,7 @@ return m ? Number(m[1]) : null;
 function collageKidsFrom(root, base){
 const kids = [], seen = new Set();
 let found = 0, skipped = 0;
-for(const item of root.querySelectorAll('[class="videoevent-item"]')){
+for(const item of root.querySelectorAll('[class*="videoevent-item"]')){
 found++;
 const nameA = item.querySelector('[class*="videoevent-name__text"][href]');
 const obj = item.querySelector('[class*="videoevent-object"]');
@@ -1342,8 +1362,9 @@ return out;
 async function albumFill(job, acc){
 let albumPath = null;
 for(const u of job.have){ albumPath = albumPathOf(u); if(albumPath) break; }
+if(!albumPath && job.seed) albumPath = albumPathOf(job.seed);
 if(!albumPath) return { items: [], via: null };
-const known = [...job.have].map(videoIdOf).filter(v => v != null);
+const known = [...job.have, job.seed].filter(Boolean).map(videoIdOf).filter(v => v != null);
 if(!known.length) return { items: [], via: null };
 const albumUrl = "https://my.mail.ru" + albumPath;
 let r;
@@ -1530,11 +1551,12 @@ splitSkip += skipped;
 if(total > found){
 const missing = total - found;
 splitShort += missing;
-const anyUrl = [...cardUrls][0] || "";
+const seedA = [...card.querySelectorAll("a[href]")].find(x => POST_LINK.test(x.getAttribute("href") || ""));
+const anyUrl = [...cardUrls][0] || (seedA ? canonicalPostUrl(seedA.getAttribute("href"), base) : "") || "";
 expands.push({ id: card.getAttribute("data-id") || "", userid: card.getAttribute("data-event-userid") || "",
 juser: card.getAttribute("data-event-juser") || "", offset: found, limit: Math.min(Math.max(total, 5), 20),
 total, page: card.getAttribute("data-event-page") || "main", base, path: anyUrl ? new URL(anyUrl).pathname : "",
-sig, likeTs, have: cardUrls });
+sig, likeTs, have: cardUrls, seed: anyUrl });
 diagNote("collage " + (card.getAttribute("data-id") || "?") + " short: " + found + " of " + total + " rendered, " + missing + " to fill");
 } else if(skipped){
 diagNote("collage " + (card.getAttribute("data-id") || "?") + " skipped " + skipped + " child(ren)");

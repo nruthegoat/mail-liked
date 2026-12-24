@@ -3,6 +3,7 @@ import http from "node:http";
 import https from "node:https";
 import fs from "node:fs";
 import path from "node:path";
+import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const PORT = process.env.PORT || 8787;
@@ -11,9 +12,15 @@ const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 const UA_MOBILE = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36";
 const ALLOW = /(^|\.)(mail\.ru|my\.mail\.ru|foto\.mail\.ru|cdn-vk\.net)$/i;
 
+/* venice */
+const VENICE_BASE = process.env.VENICE_BASE || "https://venice.ai";
+const VENICE_CHAT = process.env.VENICE_CHAT_PATH || "/api/chat";
+const VENICE_UA = process.env.VENICE_UA || UA;
+const VENICE_DAILY = Number(process.env.VENICE_DAILY || 10);
+const STORE_FILE = path.join(ROOT, "venice-accounts.json");
+
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
-/* the process survives its own mistakes */
 process.on("uncaughtException", e => log("uncaughtException", (e && e.stack) || e));
 process.on("unhandledRejection", e => log("unhandledRejection", (e && e.stack) || e));
 
@@ -24,7 +31,9 @@ function send(res, status, type, body){
     res.end(body);
   }catch(e){ log("send failed", e.message); }
 }
+const json = (res, status, obj) => send(res, status, "application/json; charset=utf-8", JSON.stringify(obj));
 
+/* ---------- mail.ru proxy ---------- */
 function proxy(target, cookie, res, depth = 0){
   let u;
   try { u = new URL(target); } catch { return send(res, 400, "text/plain", "bad url"); }
@@ -45,7 +54,6 @@ function proxy(target, cookie, res, depth = 0){
     headers, timeout: 30000
   });
 
-  /* the app aborts on 20s/30s — stop downloading the moment the client walks away */
   res.on("close", () => {
     if (!res.writableEnded){ try { req.destroy(); } catch {} }
   });
@@ -55,13 +63,11 @@ function proxy(target, cookie, res, depth = 0){
       r.resume();
       return proxy(new URL(r.headers.location, u).href, cookie, res, depth + 1);
     }
-
     const chunks = [];
     r.on("data", c => chunks.push(c));
     r.on("error", e => log("upstream body error", u.hostname, e.message));
     r.on("end", () => {
       if (res.writableEnded || res.destroyed) return;
-      // true upstream status passes through untouched — a 404 stays a 404
       try{
         res.writeHead(r.statusCode, {
           "content-type": r.headers["content-type"] || "text/html; charset=utf-8",
@@ -79,19 +85,282 @@ function proxy(target, cookie, res, depth = 0){
   req.end();
 }
 
-const server = http.createServer((req, res) => {
+/* ---------- venice account vault ---------- */
+let vault = [];
+try{ vault = JSON.parse(fs.readFileSync(STORE_FILE, "utf8")); }catch{}
+if(!Array.isArray(vault)) vault = [];
+
+const saveVault = () => {
+  try{ fs.writeFileSync(STORE_FILE, JSON.stringify(vault, null, 2)); }
+  catch(e){ log("vault save failed", e.message); }
+};
+
+const nid = () => Math.random().toString(36).slice(2, 10);
+const publicView = a => ({
+  id: a.id, label: a.label, kind: a.kind, dead: !!a.dead, exhausted: !!a.exhausted,
+  sentToday: a.dayStart && Date.now() - a.dayStart < 86400000 ? a.sentToday : 0,
+  limit: VENICE_DAILY, created: a.created, lastUsed: a.lastUsed
+});
+
+function rollDay(a){
+  if (!a.dayStart || Date.now() - a.dayStart >= 86400000){
+    a.dayStart = Date.now();
+    a.sentToday = 0;
+    a.exhausted = false;
+  }
+}
+function usable(a){ rollDay(a); return !a.dead && !a.exhausted && a.sentToday < VENICE_DAILY; }
+function pick(accountId){
+  if (accountId){
+    const pinned = vault.find(a => a.id === accountId);
+    if (pinned && usable(pinned)) return pinned;
+  }
+  const pool = vault.filter(usable).sort((x, y) => (x.lastUsed || 0) - (y.lastUsed || 0));
+  return pool[0] || null;
+}
+
+const readJson = req => new Promise((resolve, reject) => {
+  let b = "";
+  req.on("data", c => { b += c; if (b.length > 40e6) reject(new Error("body too large")); });
+  req.on("end", () => { try{ resolve(b ? JSON.parse(b) : {}); }catch(e){ reject(new Error("bad json")); } });
+  req.on("error", reject);
+});
+
+/* ---------- venice diagnostics ---------- */
+const VDIAG_MAX = 80;
+const vdiag = [];
+const provisionLog = [];
+const SOLVER_KEY_PRESENT = () => !!process.env.CAPSOLVER_KEY;
+function vd(kind, data){
+  vdiag.push({ t: Date.now(), kind, ...data });
+  if (vdiag.length > VDIAG_MAX) vdiag.shift();
+}
+const vconfig = () => ({
+  base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
+  solver: SOLVER_KEY_PRESENT(), vaultSize: vault.length,
+  ready: vault.filter(usable).length, provisioning
+});
+
+/* upstream call, transparent rotation */
+async function veniceChat(req, res){
+  let body;
+  try{ body = await readJson(req); }catch(e){ return json(res, 400, { error: e.message }); }
+  const messages = Array.isArray(body.messages) ? body.messages : [];
+  if (!messages.length) return json(res, 400, { error: "no messages" });
+  const model = body.model || "venice-uncensored-1-2";
+
+  vd("request", {
+    model, msgs: messages.length,
+    chars: messages.reduce((n, m) => n + (m.content || "").length, 0),
+    imgs: messages.reduce((n, m) => n + (m.images ? m.images.length : 0), 0),
+    pinned: body.accountId || null
+  });
+
+  let rotated = false;
+  let lastError = "no accounts with quota";
+  for (let attempt = 0; attempt < 4; attempt++){
+    const acct = pick(body.accountId);
+    if (!acct) break;
+    rollDay(acct);
+    const t0 = Date.now();
+    let up;
+    try{
+      up = await fetch(VENICE_BASE + VENICE_CHAT, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "accept": "text/event-stream, application/json",
+          "cookie": acct.cookie,
+          "user-agent": VENICE_UA,
+          "origin": VENICE_BASE,
+          "referer": VENICE_BASE + "/chat"
+        },
+        body: JSON.stringify({
+          requestId: nid(),
+          model,
+          messages: messages.map(m => ({
+            role: m.role,
+            content: m.images && m.images.length
+              ? [{ type: "text", text: m.content || "" },
+                 ...m.images.map(u => ({ type: "image_url", image_url: { url: u } }))]
+              : (m.content || "")
+          })),
+          stream: true,
+          temperature: 0.7,
+          topP: 0.9,
+          maxTokens: 4096,
+          stripThinkingResponse: false
+        })
+      });
+    }catch(e){
+      lastError = "upstream: " + e.message;
+      vd("fetch-error", { acct: acct.id, err: e.message });
+      await new Promise(r => setTimeout(r, 600));
+      continue;
+    }
+
+    const ctype = up.headers.get("content-type") || "";
+    if (up.status === 401 || up.status === 403){
+      acct.dead = true; saveVault();
+      lastError = "account dead (" + up.status + ")";
+      vd("dead", { acct: acct.id, status: up.status });
+      log("venice", acct.id, "dead", up.status);
+      continue;
+    }
+    if (up.status === 429 || up.status === 402){
+      acct.exhausted = true; acct.sentToday = VENICE_DAILY; saveVault();
+      lastError = "account spent (" + up.status + ")";
+      vd("spent", { acct: acct.id, status: up.status });
+      log("venice", acct.id, "spent", up.status);
+      continue;
+    }
+    if (!up.ok){
+      const errText = await up.text().catch(() => "");
+      lastError = "HTTP " + up.status + " " + errText.slice(0, 160);
+      vd("upstream-error", { acct: acct.id, status: up.status, ctype, body: errText.slice(0, 600) });
+      if (/text\/html/.test(ctype)) vd("contract-mismatch", { why: "html body on error", status: up.status });
+      continue;
+    }
+    if (/text\/html/.test(ctype)){
+      vd("contract-mismatch", { why: "200 text/html — likely a page, not the API", path: VENICE_CHAT });
+    }
+
+    res.writeHead(200, {
+      "content-type": ctype || "text/event-stream; charset=utf-8",
+      "cache-control": "no-store",
+      "x-venice-account": acct.label || acct.id,
+      "x-venice-rotated": rotated ? "1" : "0"
+    });
+
+    acct.sentToday += 1;
+    acct.lastUsed = Date.now();
+    if (acct.sentToday >= VENICE_DAILY) acct.exhausted = true;
+    saveVault();
+    vd("served", { acct: acct.id, status: 200, ctype, rotated });
+
+    let bytes = 0, first = true;
+    try{
+      for await (const chunk of up.body){
+        if (first){
+          vd("first-bytes", { head: Buffer.from(chunk).toString("utf8").slice(0, 240) });
+          first = false;
+        }
+        bytes += chunk.length;
+        res.write(chunk);
+      }
+    }catch(e){
+      vd("stream-broke", { err: e.message, bytes });
+      log("stream broke", e.message);
+    }
+    vd("stream-end", { bytes, acct: acct.id, ms: Date.now() - t0 });
+    res.end();
+    log("venice", acct.id, "served", messages.length, "msgs in", Date.now() - t0, "ms");
+    return;
+  }
+  vd("gave-up", { err: lastError });
+  json(res, 429, { error: lastError });
+}
+
+/* ---------- provisioning ---------- */
+let provisioning = 0;
+function provision(want){
+  const need = Math.max(0, Math.min(want || 1, 6 - provisioning));
+  if (!need) return 0;
+  for (let i = 0; i < need; i++){
+    provisioning++;
+    const child = spawn(process.execPath, [path.join(ROOT, "provision.mjs")], {
+      cwd: ROOT, stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env }
+    });
+    let out = "";
+    child.stdout.on("data", d => {
+      out += d;
+      provisionLog.push({ t: Date.now(), stream: "out", text: String(d).slice(0, 400) });
+      if (provisionLog.length > 200) provisionLog.shift();
+      process.stdout.write("[provision] " + d);
+    });
+    child.stderr.on("data", d => {
+      provisionLog.push({ t: Date.now(), stream: "err", text: String(d).slice(0, 400) });
+      if (provisionLog.length > 200) provisionLog.shift();
+      process.stdout.write("[provision!] " + d);
+    });
+    child.on("close", code => {
+      provisioning--;
+      const m = /COOKIE::(.*)/.exec(out);
+      if (code === 0 && m){
+        const cookie = m[1].trim();
+        const acct = {
+          id: nid(), label: "wallet-" + nid(), kind: "wallet", cookie,
+          created: Date.now(), lastUsed: 0, sentToday: 0, dayStart: Date.now(),
+          dead: false, exhausted: false
+        };
+        vault.push(acct);
+        saveVault();
+        vd("provision-ok", { id: acct.id, total: vault.length });
+        log("provision ok", vault.length, "total");
+      } else {
+        vd("provision-fail", { code });
+        log("provision failed, code", code);
+      }
+    });
+  }
+  return need;
+}
+
+/* ---------- router ---------- */
+const server = http.createServer(async (req, res) => {
   try{
     const here = new URL(req.url, "http://x");
+    const p = here.pathname;
 
-    if (here.pathname === "/health") return send(res, 200, "text/plain", "ok");
+    if (p === "/health") return send(res, 200, "text/plain", "ok");
 
-    if (here.pathname === "/fetch" || (here.pathname === "/" && here.searchParams.has("url"))){
+    if (p.startsWith("/api/venice/")){
+      if (p === "/api/venice/diag" && req.method === "GET"){
+        return json(res, 200, { config: vconfig(), events: vdiag, provision: provisionLog });
+      }
+      if (p === "/api/venice/accounts" && req.method === "GET"){
+        return json(res, 200, { accounts: vault.map(publicView), limit: VENICE_DAILY });
+      }
+      if (p === "/api/venice/accounts" && req.method === "POST"){
+        const b = await readJson(req).catch(() => ({}));
+        if (!b.cookie || b.cookie.length < 20) return json(res, 400, { error: "cookie required" });
+        const a = {
+          id: nid(), label: b.label || ("manual-" + nid()), kind: b.kind || "manual",
+          cookie: b.cookie.trim(), created: Date.now(), lastUsed: 0,
+          sentToday: 0, dayStart: Date.now(), dead: false, exhausted: false
+        };
+        vault.push(a); saveVault();
+        vd("account-added", { id: a.id, len: a.cookie.length });
+        return json(res, 200, { account: publicView(a) });
+      }
+      if (p.startsWith("/api/venice/accounts/") && req.method === "DELETE"){
+        const id = decodeURIComponent(p.slice("/api/venice/accounts/".length));
+        const before = vault.length;
+        vault = vault.filter(a => a.id !== id);
+        saveVault();
+        vd("account-deleted", { id, ok: before !== vault.length });
+        return json(res, before === vault.length ? 404 : 200, { ok: before !== vault.length });
+      }
+      if (p === "/api/venice/provision" && req.method === "POST"){
+        const b = await readJson(req).catch(() => ({}));
+        const started = provision(b.want || 1);
+        vd("provision-request", { want: b.want || 1, started, provisioning });
+        return json(res, 200, { started });
+      }
+      if (p === "/api/venice/chat" && req.method === "POST"){
+        return await veniceChat(req, res);
+      }
+      return json(res, 404, { error: "no such venice route" });
+    }
+
+    if (p === "/fetch" || (p === "/" && here.searchParams.has("url"))){
       const target = here.searchParams.get("url");
       if (!target) return send(res, 400, "text/plain", "missing url");
       return proxy(target, req.headers["x-mr-cookie"] || "", res);
     }
 
-    const rel = here.pathname === "/" ? "index.html" : here.pathname.replace(/^\/+/, "");
+    const rel = p === "/" ? "index.html" : p.replace(/^\/+/, "");
     const file = path.join(ROOT, rel);
     if (!file.startsWith(ROOT)) return send(res, 403, "text/plain", "forbidden");
     fs.readFile(file, (err, data) => {
@@ -112,7 +381,5 @@ const server = http.createServer((req, res) => {
 server.on("clientError", (err, socket) => {
   if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
 });
-
 server.on("error", e => log("server error", e.message));
-
 server.listen(PORT, () => console.log("on " + PORT));

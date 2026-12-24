@@ -243,7 +243,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v3.7</i>
+<span>loli</span> finder <i>v3.8</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -314,7 +314,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="check">
 <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
 </div>
-<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class.</p>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source rather than an anchor read kept-derived.</p>
 <div class="row">
 <button id="diagCopy">Copy bundle</button>
 <button id="diagDl">.json</button>
@@ -403,9 +403,9 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v3.7 capability: LIKER_HOSTS */
-const VERSION = "3.7";
-const BUILD = "v3.7-collage";
+/* loli-finder-v3.8 capability: LIKER_HOSTS */
+const VERSION = "3.8";
+const BUILD = "v3.8-anchorless";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -511,7 +511,7 @@ L.push("");
 L.push("-- undated kept --");
 const undated = state.items.filter(i => !i.ts).slice(0, 30);
 if(!undated.length) L.push("(none)");
-for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- events --");
 if(!diag.events.length) L.push("(none)");
@@ -1069,6 +1069,31 @@ u.hash = "";
 return u.href;
 }
 
+/* ---------- anchorless video cards ----------
+some liked videos ship no anchor at all: the object is a span with data-history-action="playVideo"
+and the only location is data-videoplayer-moviesrc (e.g. /mail/ury9/191/20859), i.e.
+/<project>/<nick>/<album>/<item>. the real page is /<project>/<nick>/video/<album>/<item>.html.
+refuse anything that does not reduce to a /video/<album>/<digits> path so a stray moviesrc
+cannot inject a bogus url. */
+function videoUrlFromSrc(src, base){
+const abs = absolutize(src, base);
+if(!abs) return null;
+let u;
+try{ u = new URL(abs); }catch{ return null; }
+if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname)) return null;
+let p = u.pathname.replace(/\.html?$/i, "");
+if(!/\/video\//.test(p)){
+const m = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(\d+)$/.exec(p);
+if(!m) return null;
+p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4];
+}
+if(!/\/video\/[^/]+\/\d+$/.test(p)) return null;
+u.pathname = p + ".html";
+u.search = "";
+u.hash = "";
+return u.href;
+}
+
 /* ---------- like-event detection ---------- */
 function headOf(card){
 const h = card.querySelector(HEAD_SEL);
@@ -1171,18 +1196,22 @@ let likeEvents = 0, recCont = 0, adCont = 0, urls = 0;
 for(const card of cands){
 const why0 = rejectReason(card, acc);
 const sig = likeSignal(card, acc);
+const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
+const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
 const rawHref = (() => {
 const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
 const notOwner = posts.filter(a => !/\/community\/[^/]+\/?(\?|$)/.test(a.getAttribute("href") || ""));
 return (notOwner[0] || posts[0])?.getAttribute("href") || null;
 })();
-const url = rawHref ? canonicalPostUrl(rawHref, base) : null;
+let url = rawHref ? canonicalPostUrl(rawHref, base) : null;
+let derived = false;
+if(!url && src){ url = videoUrlFromSrc(src, base); derived = !!url; }
 if(why0 === "rec-container") recCont++;
 if(why0 === "ad-container") adCont++;
 if(url) urls++;
 const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
 const { text: title, slug } = pickTitle(card, rawHref, comm);
-const base_rec = { href: rawHref || "", title: title.slice(0,90) };
+const base_rec = { href: rawHref || url || "", title: title.slice(0,90) };
 const snippet = (card.outerHTML || "").slice(0, 700);
 let why = why0;
 if(!why && !sig) why = "no-like-event";
@@ -1194,12 +1223,10 @@ continue;
 }
 likeEvents++;
 if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
-const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
-const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
 const thumb = pickThumb(card);
-const isVideo = VIDEO_LINK.test(rawHref || "") || VIDEO_LINK.test(src);
-diagVerdict({ ...base_rec, kept:true, why:"kept", sig });
-items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null, playerPath: src || null, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
+diagVerdict({ ...base_rec, kept:true, why: derived ? "kept-derived" : "kept", sig });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
 }
 return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, via: via || "?" };
 }

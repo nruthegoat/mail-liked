@@ -241,6 +241,9 @@ border-radius:10px;padding:1px 6px;font-variant-numeric:tabular-nums}
 #viewVenice input[type=range]{width:100%;accent-color:var(--vc);padding:0;background:none;border:0}
 #viewVenice .vctl{display:flex;flex-direction:column;gap:6px}
 #viewVenice .vctl button{font-size:12px;padding:6px 8px;border-radius:6px}
+#viewVenice .verr{font-size:10.5px;color:var(--bad);line-height:1.4;word-break:break-word;
+border:1px solid #4a2020;background:#1c1113;border-radius:5px;padding:4px 6px}
+#viewVenice .verr[hidden]{display:none}
 #viewVenice .vpool{display:flex;flex-direction:column;gap:5px}
 #viewVenice .va{background:var(--vwell);border:1px solid var(--vline);border-radius:6px;padding:5px 7px;
 display:flex;flex-direction:column;gap:4px;font-size:11px}
@@ -333,7 +336,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v5.1</i>
+<span>loli</span> finder <i>v5.2</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -508,6 +511,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <button class="primary" id="vProvision">Provision now</button>
 <button id="vAddManual">Paste cookie…</button>
 </div>
+<div class="verr" id="vErr" hidden></div>
 <div id="vPool" class="vpool"></div>
 <div id="vProvLog" class="vlog"></div>
 </div>
@@ -549,9 +553,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v5.1 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG */
-const VERSION = "5.1";
-const BUILD = "v5.1-venice-diag";
+/* loli-finder-v5.2 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG */
+const VERSION = "5.2";
+const BUILD = "v5.2-venice-cooloff";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -634,7 +638,8 @@ L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#
 L.push("");
 L.push("-- venice config --");
 L.push(JSON.stringify({ target: V.target, model: V.model, pinned: V.pinned, streaming: V.streaming,
-ready: V.accounts.filter(a => !a.dead && !a.exhausted).length, total: V.accounts.length }, null, 2));
+ready: V.accounts.filter(a => !a.dead && !a.exhausted).length, total: V.accounts.length,
+railError: $("#vErr").hidden ? null : $("#vErr").textContent }, null, 2));
 L.push("");
 L.push("-- venice accounts --");
 if(!V.accounts.length) L.push("(none)");
@@ -2326,6 +2331,9 @@ if(!r.ok) throw new Error("HTTP " + r.status);
 const j = await r.json();
 V.accounts = j.accounts || [];
 V.limit = j.limit || 10;
+const err = $("#vErr");
+if(j.lastError){ err.hidden = false; err.textContent = j.lastError; }
+else err.hidden = true;
 vPaintPool();
 const active = V.pinned ? V.accounts.find(a => a.id === V.pinned) : V.accounts.find(a => !a.dead && !a.exhausted);
 $("#vAcct").textContent = active ? (active.label || active.id) : "no account";
@@ -2346,9 +2354,16 @@ if(ready >= V.target) return;
 try{
 const r = await fetch("./api/venice/provision", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify({ want: V.target - ready }) });
 const j = await r.json().catch(() => ({}));
+if(j.lastError){
+const err = $("#vErr");
+err.hidden = false;
+err.textContent = j.lastError;
+}
 if(j.started){
 vLog("topping up — " + j.started + " queued", "w");
 vEvent("provision", { want: V.target - ready, started: j.started });
+} else if(j.cooled){
+vEvent("provision-cooled", {});
 }
 }catch(err){ vEvent("provision-fail", { err: err.message }); }
 }

@@ -7,28 +7,27 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 62'><g fill='%23ff77b9'><circle cx='20' cy='9.2' r='6.1'/><path d='M12.9 9.4c-1.3 6 .8 10.6 3.1 12.4l1-3.2h6l1 3.2c2.3-1.8 4.4-6.4 3.1-12.4C25.9 4.9 22.7 3.7 20 3.7s-5.9 1.2-7.1 5.7z'/><path d='M16 18.6h8l3.6 12.2-5 1.4-2.6-8.4-2.6 8.4-5-1.4z'/><path d='M16.4 31h7.2L27 44H13z'/><path d='M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z'/></g></svg>">
 <style>
 :root{
-  --bg:#120e12; --panel:#1a1419; --line:#2c2229; --fg:#f3e9ef; --dim:#a08d99;
-  --acc:#ff77b9; --acc2:#ff9ccd; --ok:#2ea043; --warn:#d29922; --bad:#f85149;
+--bg:#120e12; --panel:#1a1419; --line:#2c2229; --fg:#f3e9ef; --dim:#a08d99;
+--acc:#ff77b9; --acc2:#ff9ccd; --ok:#2ea043; --warn:#d29922; --bad:#f85149;
+--gold:#ffd76a; --silver:#e3e9f0;
 }
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
+background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
 aside{width:392px;min-width:392px;background:var(--panel);border-right:1px solid var(--line);
-  padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 h1{font-size:15px;margin:0;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
-h1 span{color:var(--acc)}
-h1 .girl{width:19px;height:29px;flex:0 0 auto;display:block}
+h1 span{color:var(--acc)} h1 .girl{width:19px;height:29px;flex:0 0 auto;display:block}
 h1 i{font-style:normal;font-size:10.5px;color:var(--dim);border:1px solid var(--line);
-  border-radius:10px;padding:1px 6px;margin-left:auto;align-self:flex-start}
+border-radius:10px;padding:1px 6px;margin-left:auto;align-self:flex-start}
 label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);display:block;margin-bottom:4px}
 textarea,select,input[type=number],input[type=text]{
-  width:100%;background:#0c090d;border:1px solid var(--line);color:var(--fg);
-  border-radius:6px;padding:7px 8px;font:inherit;font-size:13px}
+width:100%;background:#0c090d;border:1px solid var(--line);color:var(--fg);
+border-radius:6px;padding:7px 8px;font:inherit;font-size:13px}
 textarea{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-.row{display:flex;gap:8px}
-.row>*{flex:1;min-width:0}
+.row{display:flex;gap:8px} .row>*{flex:1;min-width:0}
 button{background:#241b21;border:1px solid var(--line);color:var(--fg);border-radius:6px;
-  padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
+padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
 button:hover{background:#31252c}
 button.primary{background:var(--acc);border-color:var(--acc);color:#2a0a1a;font-weight:700}
 button.primary:hover{background:var(--acc2)}
@@ -39,41 +38,39 @@ button:disabled{opacity:.45;cursor:default}
 .check{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--dim)}
 .check input{width:auto}
 #log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim);
-  background:#0c090d;border:1px solid var(--line);border-radius:6px;padding:8px;
-  height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+background:#0c090d;border:1px solid var(--line);border-radius:6px;padding:8px;
+height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
 #log .e{color:var(--bad)} #log .w{color:var(--warn)} #log .s{color:var(--ok)}
-#log div[data-raw]{cursor:pointer}
-#log div[data-raw]:hover{color:var(--fg)}
+#log div[data-raw]{cursor:pointer} #log div[data-raw]:hover{color:var(--fg)}
 details{border:1px solid var(--line);border-radius:6px;padding:8px;background:#0c090d}
 summary{cursor:pointer;font-size:12.5px;color:var(--dim);outline:none}
 summary b{color:var(--fg)}
 main{flex:1;display:flex;flex-direction:column;overflow:hidden}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);
-  background:var(--panel);flex-wrap:wrap}
-header .stat{font-size:12.5px;color:var(--dim)}
-header .stat b{color:var(--fg)}
+background:var(--panel);flex-wrap:wrap}
+header .stat{font-size:12.5px;color:var(--dim)} header .stat b{color:var(--fg)}
 header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
 header .shape{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--dim)}
 header .shape.ok{color:var(--ok);border-color:#1c3a26}
 header .shape.bad{color:var(--bad);border-color:#4a2020}
-#banner{display:none;padding:8px 16px;font-size:12.5px;background:#3a1628;border-bottom:1px solid var(--acc);color:#ffc9e4}
+#banner{display:none;padding:8px 16px;font-size:12.5px;background:#3a1628;
+border-bottom:1px solid var(--acc);color:#ffc9e4}
 #banner.on{display:block}
 #banner button{font-size:11px;padding:2px 8px;margin-left:10px;border-radius:4px}
-
 #feed{flex:1;overflow-y:auto;padding:14px 16px}
 .list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
 
 .item{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);
-  border-radius:8px;padding:8px;align-items:flex-start}
+border-radius:8px;padding:8px;align-items:flex-start}
 .item:hover{border-color:#463440}
 .item.rej{opacity:.62;border-style:dashed;border-color:#3a2222}
 .item .t{width:134px;height:84px;flex:0 0 auto;border-radius:6px;overflow:hidden;
-  background:#0c090d center/cover no-repeat;position:relative;display:block}
+background:#0c090d center/cover no-repeat;position:relative;display:block}
 .item .t video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
 .item .playmark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:22px;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none}
+font-size:22px;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none}
 .item .badge{position:absolute;top:5px;left:5px;background:#000b;font-size:10.5px;
-  padding:1px 6px;border-radius:20px;color:#fff}
+padding:1px 6px;border-radius:20px;color:#fff}
 .item .badge.fresh{background:#2ea043dd}
 .item .badge.mid{background:#d29922dd}
 .item .badge.old{background:#000b}
@@ -82,7 +79,7 @@ header .shape.bad{color:var(--bad);border-color:#4a2020}
 
 .item .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .item .h{font-size:13.5px;line-height:1.35;overflow:hidden;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
 .item .h.slug{color:var(--dim);font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .item .m{display:flex;gap:10px;font-size:11.5px;color:var(--dim);flex-wrap:wrap;align-items:center}
 .item .m a{color:var(--acc);text-decoration:none}
@@ -90,16 +87,27 @@ header .shape.bad{color:var(--bad);border-color:#4a2020}
 .item .m button.mini{font-size:10.5px;padding:1px 6px;border-radius:4px;flex:0 0 auto}
 .item .who{color:#c4b0bc}
 .item .u{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#6d5f68;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* post date — gold under 8h, silver under 24h, pink under 48h */
+.item .when{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dim);white-space:nowrap}
+.item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
+.item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
+.item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
+@keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
+@keyframes glowPink{0%,100%{opacity:.95}50%{opacity:.6}}
 
 button.mini.lkbtn{background:#241a21;border-color:#3a2a34}
 button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 button.mini.lkbtn.busy{opacity:.6}
+button.mini.lk-copy{background:#241a21;border-color:#3a2a34;color:var(--dim)}
+button.mini.lk-copy:hover{color:#ffc9e4;border-color:var(--acc)}
 .likers{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .likers[hidden]{display:none}
 .lk{display:inline-block;background:#0c090d;border:1px solid var(--line);
-  border-radius:20px;padding:2px 10px;font-size:11.5px;color:var(--fg);
-  text-decoration:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+border-radius:20px;padding:2px 10px;font-size:11.5px;color:var(--fg);
+text-decoration:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lk:hover{border-color:var(--acc);background:#1e1219;color:#ffc9e4}
 .lk-note{font-size:11px;color:var(--dim)}
 .lk-note.bad{color:var(--bad)}
@@ -110,13 +118,13 @@ button.mini.lkbtn.busy{opacity:.6}
 .empty h2{color:var(--fg);font-size:14px;margin:0 0 8px}
 .empty b{color:var(--fg)}
 .empty code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--warn);
-  background:#0c090d;border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
+background:#0c090d;border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
 .empty ul{margin:8px 0;padding-left:18px}
 .empty .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 
 #diag{display:flex;flex-direction:column;gap:5px;font-size:11px;max-height:230px;overflow-y:auto}
 #diag .d{display:flex;gap:6px;align-items:center;background:#0c090d;border:1px solid var(--line);
-  border-radius:5px;padding:5px 7px}
+border-radius:5px;padding:5px 7px}
 #diag .d.ok{border-color:#1c3a26}
 #diag .d.maybe{border-color:#4a3c1c}
 #diag .d.bad{border-color:#4a2020}
@@ -128,199 +136,185 @@ button.mini.lkbtn.busy{opacity:.6}
 #overlay{position:fixed;inset:0;background:#000d;display:none;padding:40px;z-index:50}
 #overlay.on{display:block}
 #overlay pre{background:#0c090d;border:1px solid var(--line);border-radius:8px;padding:14px;
-  height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0}
+height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0}
 #overlay .close{position:absolute;top:14px;right:20px}
 #overlay .copybtn{position:absolute;top:14px;right:100px;background:var(--acc);border-color:var(--acc);color:#2a0a1a}
 .hint{font-size:11px;color:var(--dim);line-height:1.5;margin:0}
 @media(max-width:820px){
-  body{flex-direction:column;height:auto;overflow:auto}
-  aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
-  main{overflow:visible} #feed{overflow:visible}
-  .item .t{width:96px;height:64px}
+body{flex-direction:column;height:auto;overflow:auto}
+aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
+main{overflow:visible} #feed{overflow:visible}
+.item .t{width:96px;height:64px}
 }
 </style>
 </head>
 <body>
 <aside>
-  <h1>
-    <svg class="girl" viewBox="0 0 40 62" aria-hidden="true"><g fill="#ff77b9">
-      <circle cx="20" cy="9.2" r="6.1"/>
-      <path d="M12.9 9.4c-1.3 6 .8 10.6 3.1 12.4l1-3.2h6l1 3.2c2.3-1.8 4.4-6.4 3.1-12.4C25.9 4.9 22.7 3.7 20 3.7s-5.9 1.2-7.1 5.7z"/>
-      <path d="M16 18.6h8l3.6 12.2-5 1.4-2.6-8.4-2.6 8.4-5-1.4z"/>
-      <path d="M16.4 31h7.2L27 44H13z"/>
-      <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
-    </g></svg>
-    <span>loli</span> finder <i>v3.4</i>
-  </h1>
-
-  <div>
-    <label for="accounts">Accounts (one per line)</label>
-    <textarea id="accounts" rows="4" placeholder="https://my.mail.ru/mail/loli71/&#10;natali258"></textarea>
-  </div>
-
-  <div>
-    <label for="source">Source endpoint</label>
-    <select id="source"></select>
-    <div class="row" style="margin-top:7px">
-      <button id="probe">Probe sources</button>
-      <button id="stopProbe" disabled>Stop</button>
-    </div>
-    <p class="hint" style="margin-top:6px">Likes live on the profile root as history events. Every other endpoint is a shell or a 404.</p>
-  </div>
-
-  <div>
-    <label for="proxy">Transport</label>
-    <select id="proxy"></select>
-    <input id="customProxy" type="text" placeholder="http://localhost:8787/?url={url}" style="margin-top:6px;display:none">
-    <div class="check" style="margin-top:7px">
-      <input id="autoAll" type="checkbox"><label for="autoAll" style="margin:0">try every transport on collect</label>
-    </div>
-  </div>
-
-  <details id="cookiePanel">
-    <summary>Session cookie</summary>
-    <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <p class="hint">Likes are public. A cookie only helps if you hit a login wall or a throttled response.</p>
-      <textarea id="cookie" rows="2" placeholder="mra=…; Mpopup=…"></textarea>
-      <button id="cookieSave">Store cookie</button>
-    </div>
-  </details>
-
-  <div>
-    <label>Post age</label>
-    <div class="chips" id="presets">
-      <button data-min="0" data-max="1">24h</button>
-      <button data-min="0" data-max="3">3d</button>
-      <button data-min="0" data-max="7">1w</button>
-      <button data-min="0" data-max="30">1mo</button>
-      <button data-min="0" data-max="365">1y</button>
-      <button data-min="0" data-max="0">all</button>
-    </div>
-    <div class="row" style="margin-top:7px">
-      <div><label for="minAge">min (days)</label><input id="minAge" type="number" min="0" step="0.5" value="0"></div>
-      <div><label for="maxAge">max (days)</label><input id="maxAge" type="number" min="0" step="0.5" value="0"></div>
-    </div>
-    <div class="check" style="margin-top:7px">
-      <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
-    </div>
-    <div class="check" style="margin-top:7px">
-      <input id="showRejected" type="checkbox"><label for="showRejected" style="margin:0">show rejected cards</label>
-    </div>
-  </div>
-
-  <div class="row">
-    <button class="primary" id="run">Collect</button>
-    <button id="stop" disabled>Stop</button>
-  </div>
-  <div class="row">
-    <button id="diagnose">Diagnose</button>
-    <button id="clear">Clear feed</button>
-    <button id="export">JSON</button>
-  </div>
-
-  <div>
-    <label>Accounts status <span id="probeFor" style="text-transform:none;letter-spacing:0"></span></label>
-    <div id="diag"></div>
-  </div>
-
-  <details id="diagPanel">
-    <summary>Diagnostics bundle <b id="diagCount">0</b></summary>
-    <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <div class="check">
-        <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
-      </div>
-      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class.</p>
-      <div class="row">
-        <button id="diagCopy">Copy bundle</button>
-        <button id="diagDl">.json</button>
-      </div>
-      <button id="diagClear">Reset buffer</button>
-    </div>
-  </details>
-
-  <details id="identPanel">
-    <summary>Which build am I actually running?</summary>
-    <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <div id="ident">measuring…</div>
-      <div class="row">
-        <button id="identCopy">Copy</button>
-        <button id="identPurge">Purge &amp; reload</button>
-      </div>
-    </div>
-  </details>
-
-  <details>
-    <summary>Paste HTML manually (bypasses the proxy)</summary>
-    <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-      <input id="pasteName" type="text" placeholder="account name or URL">
-      <textarea id="pasteHtml" rows="5" placeholder="Ctrl+U on the profile → copy the source → paste here"></textarea>
-      <button id="pasteGo">Parse pasted HTML</button>
-    </div>
-  </details>
-
-  <div class="row">
-    <button id="logCopy">Copy all log + diagnostics</button>
-    <button id="logClear">Clear log</button>
-  </div>
-  <div id="log"></div>
-</aside>
-
-<main>
-  <div id="banner"></div>
-  <header>
-    <span class="stat">in feed: <b id="count">0</b></span>
-    <span class="stat">like-events: <b id="likeCount">0</b></span>
-    <span class="stat">rejected: <b id="rejCount">0</b></span>
-    <span class="build" id="buildStamp">build</span>
-    <span class="shape" id="shapeStamp">no page yet</span>
-    <span style="flex:1"></span>
-    <select id="sort" style="width:auto">
-      <option value="new">newest first</option>
-      <option value="old">oldest first</option>
-      <option value="rand">shuffled</option>
-    </select>
-    <select id="typeFilter" style="width:auto">
-      <option value="all">all types</option>
-      <option value="video">video only</option>
-      <option value="photo">photos only</option>
-    </select>
-  </header>
-  <div id="feed"></div>
-</main>
-
-<div id="overlay">
-  <button class="copybtn">copy</button>
-  <button class="close">close</button>
-  <pre></pre>
+<h1>
+<svg class="girl" viewBox="0 0 40 62" aria-hidden="true"><g fill="#ff77b9">
+<circle cx="20" cy="9.2" r="6.1"/>
+<path d="M12.9 9.4c-1.3 6 .8 10.6 3.1 12.4l1-3.2h6l1 3.2c2.3-1.8 4.4-6.4 3.1-12.4C25.9 4.9 22.7 3.7 20 3.7s-5.9 1.2-7.1 5.7z"/>
+<path d="M16 18.6h8l3.6 12.2-5 1.4-2.6-8.4-2.6 8.4-5-1.4z"/>
+<path d="M16.4 31h7.2L27 44H13z"/>
+<path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
+</g></svg>
+<span>loli</span> finder <i>v3.5</i>
+</h1>
+<div>
+<label for="accounts">Accounts (one per line)</label>
+<textarea id="accounts" rows="4" placeholder="https://my.mail.ru/mail/loli71/&#10;natali258"></textarea>
 </div>
-
+<div>
+<label for="source">Source endpoint</label>
+<select id="source"></select>
+<div class="row" style="margin-top:7px">
+<button id="probe">Probe sources</button>
+<button id="stopProbe" disabled>Stop</button>
+</div>
+<p class="hint" style="margin-top:6px">Likes live on the profile root as history events. Every other endpoint is a shell or a 404.</p>
+</div>
+<div>
+<label for="proxy">Transport</label>
+<select id="proxy"></select>
+<input id="customProxy" type="text" placeholder="http://localhost:8787/?url={url}" style="margin-top:6px;display:none">
+<div class="check" style="margin-top:7px">
+<input id="autoAll" type="checkbox"><label for="autoAll" style="margin:0">try every transport on collect</label>
+</div>
+</div>
+<details id="cookiePanel">
+<summary>Session cookie</summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<p class="hint">Likes are public. A cookie only helps if you hit a login wall or a throttled response.</p>
+<textarea id="cookie" rows="2" placeholder="mra=…; Mpopup=…"></textarea>
+<button id="cookieSave">Store cookie</button>
+</div>
+</details>
+<div>
+<label>Post age</label>
+<div class="chips" id="presets">
+<button data-max="8">8h</button>
+<button data-max="24">24h</button>
+<button data-max="48">48h</button>
+<button data-max="168">7d</button>
+<button data-max="0">all</button>
+</div>
+<div class="row" style="margin-top:7px">
+<div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
+<div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
+</div>
+<p class="hint" style="margin-top:6px">max 0 = no limit. The post date is printed on every card — gold under 8h, silver under 24h, pink under 48h.</p>
+<div class="check" style="margin-top:7px">
+<input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
+</div>
+<div class="check" style="margin-top:7px">
+<input id="showRejected" type="checkbox"><label for="showRejected" style="margin:0">show rejected cards</label>
+</div>
+</div>
+<div class="row">
+<button class="primary" id="run">Collect</button>
+<button id="stop" disabled>Stop</button>
+</div>
+<div class="row">
+<button id="diagnose">Diagnose</button>
+<button id="clear">Clear feed</button>
+<button id="export">JSON</button>
+</div>
+<div>
+<label>Accounts status <span id="probeFor" style="text-transform:none;letter-spacing:0"></span></label>
+<div id="diag"></div>
+</div>
+<details id="diagPanel">
+<summary>Diagnostics bundle <b id="diagCount">0</b></summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<div class="check">
+<input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
+</div>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class.</p>
+<div class="row">
+<button id="diagCopy">Copy bundle</button>
+<button id="diagDl">.json</button>
+</div>
+<button id="diagClear">Reset buffer</button>
+</div>
+</details>
+<details id="identPanel">
+<summary>Which build am I actually running?</summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<div id="ident">measuring…</div>
+<div class="row">
+<button id="identCopy">Copy</button>
+<button id="identPurge">Purge &amp; reload</button>
+</div>
+</div>
+</details>
+<details>
+<summary>Paste HTML manually (bypasses the proxy)</summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<input id="pasteName" type="text" placeholder="account name or URL">
+<textarea id="pasteHtml" rows="5" placeholder="Ctrl+U on the profile → copy the source → paste here"></textarea>
+<button id="pasteGo">Parse pasted HTML</button>
+</div>
+</details>
+<div class="row">
+<button id="logCopy">Copy all log + diagnostics</button>
+<button id="logClear">Clear log</button>
+</div>
+<div id="log"></div>
+</aside>
+<main>
+<div id="banner"></div>
+<header>
+<span class="stat">in feed: <b id="count">0</b></span>
+<span class="stat">like-events: <b id="likeCount">0</b></span>
+<span class="stat">rejected: <b id="rejCount">0</b></span>
+<span class="build" id="buildStamp">build</span>
+<span class="shape" id="shapeStamp">no page yet</span>
+<span style="flex:1"></span>
+<select id="sort" style="width:auto">
+<option value="new">newest first</option>
+<option value="old">oldest first</option>
+<option value="rand">shuffled</option>
+</select>
+<select id="typeFilter" style="width:auto">
+<option value="all">all types</option>
+<option value="video">video only</option>
+<option value="photo">photos only</option>
+</select>
+</header>
+<div id="feed"></div>
+</main>
+<div id="overlay">
+<button class="copybtn">copy</button>
+<button class="close">close</button>
+<pre></pre>
+</div>
 <script>
 "use strict";
-/* loli-finder-v3.4   capability: LIKER_HOSTS */
-const VERSION = "3.4";
-const BUILD = "v3.4-isolate";
+/* loli-finder-v3.5 capability: LIKER_HOSTS */
+const VERSION = "3.5";
+const BUILD = "v3.5-dates";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
 
 /* ---------- transports ---------- */
 const PROXIES = [
-  { id:"same", label:"same-origin /fetch", tpl:"./fetch?url={url}" },
-  { id:"local", label:"local proxy (localhost:8787)", tpl:"http://localhost:8787/?url={url}" },
-  { id:"jinaHtml", label:"r.jina.ai (html mode)", tpl:"https://r.jina.ai/{url}", raw:true, headers:{ "X-Return-Format":"html" } },
-  { id:"allorigins",label:"allorigins.win (raw)", tpl:"https://api.allorigins.win/raw?url={url}", retry:2 },
-  { id:"codetabs", label:"codetabs.com proxy", tpl:"https://api.codetabs.com/v1/proxy?quest={url}" },
-  { id:"whatever", label:"whateverorigin.org", tpl:"https://whateverorigin.org/get?url={url}", json:true },
-  { id:"custom", label:"custom template…", tpl:"" },
-  { id:"direct", label:"direct (CORS-blocked)", tpl:"{url}", raw:true }
+{ id:"same", label:"same-origin /fetch", tpl:"./fetch?url={url}" },
+{ id:"local", label:"local proxy (localhost:8787)", tpl:"http://localhost:8787/?url={url}" },
+{ id:"jinaHtml", label:"r.jina.ai (html mode)", tpl:"https://r.jina.ai/{url}", raw:true, headers:{ "X-Return-Format":"html" } },
+{ id:"allorigins",label:"allorigins.win (raw)", tpl:"https://api.allorigins.win/raw?url={url}", retry:2 },
+{ id:"codetabs", label:"codetabs.com proxy", tpl:"https://api.codetabs.com/v1/proxy?quest={url}" },
+{ id:"whatever", label:"whateverorigin.org", tpl:"https://whateverorigin.org/get?url={url}", json:true },
+{ id:"custom", label:"custom template…", tpl:"" },
+{ id:"direct", label:"direct (CORS-blocked)", tpl:"{url}", raw:true }
 ];
-
 const SHORT_PREFIXES = ["mail","list","bk","vk","inbox"];
 const SECTIONS = ["video","old-video","community","photo","music","audio","games","search",
-  "help","api","cgi-bin","my","blog","stream","news","horo","afisha"];
+"help","api","cgi-bin","my","blog","stream","news","horo","afisha"];
 const MONTHS = { январ:0, феврал:1, марта:2, апреля:3, мая:4, июн:5, июл:6, августа:7, сентября:8, октября:9, ноября:10, декабря:11 };
 const DAY = 86400000;
-const MAX_PAGES = 15;
+const HOUR = 3600000;
+const MAX_PAGES = 4;
 
 /* ---------- post-ish shapes ---------- */
 const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\//i;
@@ -338,30 +332,20 @@ const AD_TEXT = /Скопировать ERID|О рекламодателе|Ре�
 /* ---------- like-event verb ---------- */
 const LIKE_VERB = /понравил(?:ось|ась|ся)|(?:^|\W)liked(?:\W|$)/i;
 const LIKE_ASTAT = /-Like:/i;
-
 const HEAD_SEL = '[class*="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"],[class*="ownername"],[class*="_time"]';
 const HEAD_BLOCK = '[class*="history-event_head"],[class*="event_head"],[class*="_time"],[class*="ownername"]';
 const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
-
 const $ = s => document.querySelector(s);
-const state = {
-  items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false,
-  best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false
-};
+const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
 const likersCache = new Map();
 const store = {
-  get(k, d){ try{ const v = localStorage.getItem("lf."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
-  set(k, v){ try{ localStorage.setItem("lf."+k, JSON.stringify(v)); }catch{} }
+get(k, d){ try{ const v = localStorage.getItem("lf."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
+set(k, v){ try{ localStorage.setItem("lf."+k, JSON.stringify(v)); }catch{} }
 };
-
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
 /* ---------- identity ---------- */
-function fnv(str){
-  let h = 0x811c9dc5;
-  for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, "0");
-}
+function fnv(str){ let h = 0x811c9dc5; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); }
 const SELF_HASH = fnv(document.querySelector("script").textContent);
 
 /* ---------- diagnostics ---------- */
@@ -373,158 +357,142 @@ function diagFunnel(rec){ if(diag.funnel.length >= MAX_FUNNEL) return; diag.funn
 function diagNote(msg){ diag.notes.push({ t: Date.now()-diag.t0, msg }); bumpDiagCount(); }
 function diagLiker(rec){ if(diag.liker.length >= MAX_LIKER) return; diag.liker.push({ t: Date.now()-diag.t0, ...rec }); bumpDiagCount(); }
 function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.verdicts.length + diag.probe.length + diag.funnel.length + diag.liker.length; }
-function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent,
-  lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone,
-  screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
-
+function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent, lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone, screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
 function buildBundle(){
-  const L = [];
-  L.push("=== loli finder diagnostics ===");
-  L.push("generated: " + new Date().toISOString() + "  version: " + VERSION + " build: " + BUILD);
-  L.push("originDown: " + state.originDown);
-  L.push(""); L.push("-- env --"); L.push(JSON.stringify(diag.env, null, 2));
-  L.push(""); L.push("-- settings --");
-  L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value,
-    source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked,
-    minAge: $("#minAge").value, maxAge: $("#maxAge").value,
-    hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked,
-    cookieSet: !!$("#cookie").value.trim(),
-    typeFilter: $("#typeFilter").value, feedSize: state.items.length,
-    rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
-  L.push(""); L.push("-- funnel per fetch --");
-  if(!diag.funnel.length) L.push("(none)");
-  for(const f of diag.funnel){
-    L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes,
-      "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands,
-      "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected,
-      "urls="+f.urls,"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" "));
-  }
-  L.push(""); L.push("-- probe matrix --");
-  if(!diag.probe.length) L.push("(none)");
-  for(const p of diag.probe){
-    L.push(["source="+p.id,"transport="+p.via,"score="+p.score,"cands="+p.cands,
-      "likeEvents="+p.likeEvents,"kept="+p.kept,"rejected="+p.rejected,"shape="+p.shape,
-      "bytes="+p.bytes,"err="+(p.err||"-")].join(" "));
-  }
-  L.push(""); L.push("-- card verdicts --");
-  if(!diag.verdicts.length) L.push("(none)");
-  for(const v of diag.verdicts){
-    L.push((v.kept ? "KEEP" : "REJ ") + " sig=" + (v.sig || "-") + " why=" + v.why +
-      " href=" + (v.href || "-") + " title=" + (v.title || "").slice(0, 60));
-    if(!v.kept && v.html) L.push("   " + v.html.replace(/\s+/g, " ").slice(0, 420));
-  }
-  L.push(""); L.push("-- liker attempts --");
-  if(!diag.liker.length) L.push("(none)");
-  for(const r of diag.liker){
-    L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") +
-      " status=" + (r.status || "-") + " class=" + (r.cls || "-") + " bytes=" + (r.bytes || 0) +
-      " shape=" + (r.shape || "-") +
-      " anchors=" + (r.anchors || 0) + " matched=" + (r.matched || 0) +
-      " tid=" + (r.tid || "-") + (r.err ? " err=" + r.err : ""));
-    if(r.samples && r.samples.length) L.push("   hrefs: " + r.samples.join("  "));
-  }
-  L.push(""); L.push("-- likers cache --");
-  if(!likersCache.size) L.push("(none)");
-  for(const [url, rec] of likersCache){
-    const list = rec.list || [];
-    L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " +
-      list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220));
-  }
-  L.push(""); L.push("-- newest 30 kept --");
-  const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
-  if(!own.length) L.push("(none)");
-  for(const i of own) L.push(new Date(i.ts).toISOString() + "  " + (i.url || "(no url)") + "  " + (i.title||"").slice(0,70));
-  L.push(""); L.push("-- events --");
-  if(!diag.events.length) L.push("(none)");
-  for(const e of diag.events){ const { t, kind, ...rest } = e; L.push("+"+t+"ms ["+kind+"] "+JSON.stringify(rest)); }
-  L.push(""); L.push("-- notes --");
-  if(!diag.notes.length) L.push("(none)");
-  for(const n of diag.notes) L.push("+"+n.t+"ms "+n.msg);
-  L.push(""); L.push("=== end ===");
-  return L.join("\n").slice(0, 300000);
+const L = [];
+L.push("=== loli finder diagnostics ===");
+L.push("generated: " + new Date().toISOString() + " version: " + VERSION + " build: " + BUILD);
+L.push("originDown: " + state.originDown);
+L.push("");
+L.push("-- env --");
+L.push(JSON.stringify(diag.env, null, 2));
+L.push("");
+L.push("-- settings --");
+L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
+L.push("");
+L.push("-- funnel per fetch --");
+if(!diag.funnel.length) L.push("(none)");
+for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
+L.push("");
+L.push("-- probe matrix --");
+if(!diag.probe.length) L.push("(none)");
+for(const p of diag.probe){ L.push(["source="+p.id,"transport="+p.via,"score="+p.score,"cands="+p.cands, "likeEvents="+p.likeEvents,"kept="+p.kept,"rejected="+p.rejected,"shape="+p.shape, "bytes="+p.bytes,"err="+(p.err||"-")].join(" ")); }
+L.push("");
+L.push("-- card verdicts --");
+if(!diag.verdicts.length) L.push("(none)");
+for(const v of diag.verdicts){ L.push((v.kept ? "KEEP" : "REJ ") + " sig=" + (v.sig || "-") + " why=" + v.why + " href=" + (v.href || "-") + " title=" + (v.title || "").slice(0, 60)); if(!v.kept && v.html) L.push(" " + v.html.replace(/\s+/g, " ").slice(0, 420)); }
+L.push("");
+L.push("-- liker attempts --");
+if(!diag.liker.length) L.push("(none)");
+for(const r of diag.liker){ L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") + " status=" + (r.status || "-") + " class=" + (r.cls || "-") + " bytes=" + (r.bytes || 0) + " shape=" + (r.shape || "-") + " anchors=" + (r.anchors || 0) + " matched=" + (r.matched || 0) + " tid=" + (r.tid || "-") + (r.err ? " err=" + r.err : "")); if(r.samples && r.samples.length) L.push(" hrefs: " + r.samples.join(" ")); }
+L.push("");
+L.push("-- likers cache --");
+if(!likersCache.size) L.push("(none)");
+for(const [url, rec] of likersCache){ const list = rec.list || []; L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220)); }
+L.push("");
+L.push("-- newest 30 kept --");
+const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
+if(!own.length) L.push("(none)");
+for(const i of own) L.push(new Date(i.ts).toISOString() + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+L.push("");
+L.push("-- events --");
+if(!diag.events.length) L.push("(none)");
+for(const e of diag.events){ const { t, kind, ...rest } = e; L.push("+"+t+"ms ["+kind+"] "+JSON.stringify(rest)); }
+L.push("");
+L.push("-- notes --");
+if(!diag.notes.length) L.push("(none)");
+for(const n of diag.notes) L.push("+"+n.t+"ms "+n.msg);
+L.push("");
+L.push("=== end ===");
+return L.join("\n").slice(0, 300000);
 }
-async function copyBundle(){
-  const text = buildBundle();
-  try{ await navigator.clipboard.writeText(text); log("diagnostics copied ("+text.length+" bytes)","s"); diagNote("bundle copied"); }
-  catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
-}
-function showBundle(text, selectAll){
-  $("#overlay pre").textContent = text;
-  $("#overlay").classList.add("on");
-  if(selectAll){ const r = document.createRange(); r.selectNodeContents($("#overlay pre"));
-    const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-}
+async function copyBundle(){ const text = buildBundle(); try{ await navigator.clipboard.writeText(text); log("diagnostics copied ("+text.length+" bytes)","s"); diagNote("bundle copied"); } catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); } }
+function showBundle(text, selectAll){ $("#overlay pre").textContent = text; $("#overlay").classList.add("on"); if(selectAll){ const r = document.createRange(); r.selectNodeContents($("#overlay pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
 
 /* ---------- logging ---------- */
-function log(msg, cls="", raw){
-  const el = document.createElement("div");
-  if(cls) el.className = cls;
-  el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
-  if(raw){ el.dataset.raw = "1"; el.title = "click to inspect the raw response"; el.onclick = () => showRaw(raw); }
-  $("#log").appendChild(el);
-  $("#log").scrollTop = 1e9;
-}
+function log(msg, cls="", raw){ const el = document.createElement("div"); if(cls) el.className = cls; el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg; if(raw){ el.dataset.raw = "1"; el.title = "click to inspect the raw response"; el.onclick = () => showRaw(raw); } $("#log").appendChild(el); $("#log").scrollTop = 1e9; }
 function showRaw(text){ $("#overlay pre").textContent = String(text).slice(0,400000); $("#overlay").classList.add("on"); }
 $("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
 $("#overlay .copybtn").onclick = copyBundle;
 $("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
 
 /* ---------- error classification ---------- */
+/* a 401 or 404 WITH a body is mail.ru talking (login wall / real 404). With zero bytes
+the body never arrived, which is the dev origin dying — that is what the banner is for. */
 function classify(err){
-  if(!err) return "unknown";
-  if(err.name === "AbortError") return "timeout";
-  if(err.status === 401 || err.status === 403) return "auth";
-  if(err.status === 429) return "throttle";
-  if(err.status >= 500) return "http";
-  if(err.status) return "http";
-  if(/Failed to fetch|NetworkError|load failed/i.test(err.message || "")) return "network";
-  if(/CORS|opaque/i.test(err.message || "")) return "cors";
-  return "other";
+if(!err) return "unknown";
+if(err.name === "AbortError") return "timeout";
+const blen = (err.body || "").length;
+if(err.status === 401 || err.status === 403) return blen > 400 ? "loginwall" : "dead-origin";
+if(err.status === 404) return blen > 400 ? "http" : "dead-origin";
+if(err.status === 429) return "throttle";
+if(err.status >= 500) return "http";
+if(err.status) return "http";
+if(/Failed to fetch|NetworkError|load failed/i.test(err.message || "")) return "network";
+if(/CORS|opaque/i.test(err.message || "")) return "cors";
+return "other";
 }
 const CLS_TEXT = {
-  auth: "origin rejected the request (401/403) — reload the tab",
-  throttle: "origin is throttling — wait a minute",
-  http: "origin returned an error",
-  timeout: "timed out",
-  network: "network failed",
-  cors: "blocked by CORS — try another transport",
-  other: "failed",
-  unknown: "failed"
+loginwall: "the page answered a login wall — this post type wants a session",
+deadorigin: "the origin stopped answering",
+"dead-origin": "the origin stopped answering",
+throttle: "origin is throttling — wait a minute",
+http: "origin returned an error",
+timeout: "timed out",
+network: "network failed",
+cors: "blocked by CORS — try another transport",
+other: "failed",
+unknown: "failed"
 };
-function noteOriginDown(status){
-  if((status === 401 || status === 403) && !state.originDown){
-    state.originDown = true;
-    const b = $("#banner");
-    b.innerHTML = "The dev origin is rejecting requests (HTTP " + status + "). The Codespaces port session has lapsed — <b>reload the tab</b>.";
-    const btn = document.createElement("button");
-    btn.textContent = "reload";
-    btn.onclick = () => location.reload();
-    b.appendChild(btn);
-    b.classList.add("on");
-    log("origin 401 — port session likely lapsed","e");
-    diagNote("originDown on " + status);
-  }
+
+let bannerTimer = null;
+function noteOriginDown(){
+if(!state.originDown){
+state.originDown = true;
+const b = $("#banner");
+b.innerHTML = "The dev origin is not answering. The Codespaces port session has probably lapsed — <b>reload the tab</b>. Retrying on its own every 10s.";
+const btn = document.createElement("button");
+btn.textContent = "reload";
+btn.onclick = () => location.reload();
+b.appendChild(btn);
+b.classList.add("on");
+log("origin down — watching","e");
+diagNote("originDown raised");
+}
+if(!bannerTimer){
+bannerTimer = setInterval(async () => {
+try{
+const r = await fetch(location.pathname + "?hb=" + Date.now(), { cache:"no-store" });
+if(r.ok) clearOriginDown();
+}catch{}
+}, 10000);
+}
 }
 function clearOriginDown(){
-  if(state.originDown){ state.originDown = false; $("#banner").classList.remove("on"); log("origin back","s"); }
+if(!state.originDown) return;
+state.originDown = false;
+$("#banner").classList.remove("on");
+if(bannerTimer){ clearInterval(bannerTimer); bannerTimer = null; }
+log("origin back","s");
+diagNote("originDown cleared");
 }
 
 /* ---------- account normalising ---------- */
 function normalizeAccount(raw){
-  let s = String(raw||"").trim();
-  if(!s) return null;
-  s = s.replace(/[?#].*$/,"").replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/\/+$/,"");
-  let p, n, m;
-  if((m = /^my\.mail\.ru\/([^/]+)\/([^/]+)/i.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
-  else if((m = /^([^/]+)\/([^/]+)$/.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
-  else if(/^[\w.\-]+$/.test(s)){ p = "mail"; n = s; }
-  else return null;
-  if(!/^[a-z0-9][a-z0-9.\-]*$/.test(p)) return null;
-  if(!/^[\w.\-]+$/.test(n)) return null;
-  if(p.includes(".")) return { p, n };
-  if(SHORT_PREFIXES.includes(p)) return { p, n };
-  if(SECTIONS.includes(p)) return null;
-  return { p, n };
+let s = String(raw||"").trim();
+if(!s) return null;
+s = s.replace(/[?#].*$/,"").replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/\/+$/,"");
+let p, n, m;
+if((m = /^my\.mail\.ru\/([^/]+)\/([^/]+)/i.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
+else if((m = /^([^/]+)\/([^/]+)$/.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
+else if(/^[\w.\-]+$/.test(s)){ p = "mail"; n = s; }
+else return null;
+if(!/^[a-z0-9][a-z0-9.\-]*$/.test(p)) return null;
+if(!/^[\w.\-]+$/.test(n)) return null;
+if(p.includes(".")) return { p, n };
+if(SHORT_PREFIXES.includes(p)) return { p, n };
+if(SECTIONS.includes(p)) return null;
+return { p, n };
 }
 const profOf = a => "https://my.mail.ru/" + a.p + "/" + a.n + "/";
 const labelOf = a => a.p + "/" + a.n;
@@ -532,10 +500,10 @@ const selfPath = a => "/" + a.p + "/" + a.n.toLowerCase() + "/";
 
 /* ---------- candidate sources ---------- */
 const SOURCES = [
-  { id:"profile", label:"profile root /<p>/<n>/  (server-rendered likes)", build: a => profOf(a) },
-  { id:"profileXhr", label:"profile root via /+ (xhr fragment)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/", headers:{ "X-Requested-With":"XMLHttpRequest" } },
-  { id:"history", label:"/history  (same feed, alternate path)", build: a => profOf(a) + "history" },
-  { id:"historyXhr", label:"/history via /+ (xhr fragment)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/history", headers:{ "X-Requested-With":"XMLHttpRequest" } }
+{ id:"profile", label:"profile root /<p>/<n>/ (server-rendered likes)", build: a => profOf(a) },
+{ id:"profileXhr", label:"profile root via /+ (xhr fragment)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/", headers:{ "X-Requested-With":"XMLHttpRequest" } },
+{ id:"history", label:"/history (same feed, alternate path)", build: a => profOf(a) + "history" },
+{ id:"historyXhr", label:"/history via /+ (xhr fragment)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/history", headers:{ "X-Requested-With":"XMLHttpRequest" } }
 ];
 const sourceById = id => SOURCES.find(s => s.id === id) || null;
 const DEFAULT_SOURCE = "profile";
@@ -559,1001 +527,939 @@ if(!sourceById(srcSel.value)) srcSel.value = DEFAULT_SOURCE;
 srcSel.onchange = () => store.set("source", srcSel.value);
 
 function buildChain(){
-  const first = PROXIES.find(p => p.id === proxySel.value);
-  const chain = [];
-  if(first && first.id === "custom"){
-    const t = $("#customProxy").value.trim();
-    if(t) chain.push({ id:"custom", tpl:t, raw:true });
-  } else if(first) chain.push(first);
-  if($("#autoAll").checked){
-    for(const p of PROXIES){ if(p.id === "custom" || p.id === first?.id) continue; chain.push(p); }
-  }
-  return chain;
+const first = PROXIES.find(p => p.id === proxySel.value);
+const chain = [];
+if(first && first.id === "custom"){ const t = $("#customProxy").value.trim(); if(t) chain.push({ id:"custom", tpl:t, raw:true }); }
+else if(first) chain.push(first);
+if($("#autoAll").checked){ for(const p of PROXIES){ if(p.id === "custom" || p.id === first?.id) continue; chain.push(p); } }
+return chain;
 }
 
 /* ---------- fetch ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function grab(p, url, extra, timeout){
-  let target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
-  const cookie = ($("#cookie")?.value || "").trim();
-  const headers = { ...(p.headers||{}), ...(extra||{}) };
-  if(cookie && (p.id === "same" || p.id === "local" || p.id === "custom")) headers["X-Mr-Cookie"] = cookie;
-  if(p.id === "same" || p.id === "local") target += (target.includes("?") ? "&" : "?") + "_cb=" + Date.now().toString(36);
-  const tries = 1 + (p.retry || 0);
-  let lastErr;
-  for(let i = 0; i < tries; i++){
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), timeout || 30000);
-    try{
-      const res = await fetch(target, { signal: ctl.signal, redirect:"follow", credentials:"include", headers });
-      const body = await res.text();
-      if(!res.ok){
-        noteOriginDown(res.status);
-        const err = new Error("HTTP " + res.status + (body ? " — " + body.slice(0,240).replace(/\s+/g," ").trim() : ""));
-        err.status = res.status;
-        err.body = body;
-        throw err;
-      }
-      clearOriginDown();
-      let text = body;
-      if(p.json){ let j; try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); } text = j.contents || j.body || j.data || ""; }
-      return text;
-    }catch(err){
-      lastErr = err;
-      if(err.name === "AbortError"){ err.message = "timed out"; }
-      if(i < tries-1) await sleep(900);
-    }
-    finally{ clearTimeout(timer); }
-  }
-  throw lastErr;
+let target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
+const cookie = ($("#cookie")?.value || "").trim();
+const headers = { ...(p.headers||{}), ...(extra||{}) };
+if(cookie && (p.id === "same" || p.id === "local" || p.id === "custom")) headers["X-Mr-Cookie"] = cookie;
+if(p.id === "same" || p.id === "local") target += (target.includes("?") ? "&" : "?") + "_cb=" + Date.now().toString(36);
+const tries = 1 + (p.retry || 0);
+let lastErr;
+for(let i = 0; i < tries; i++){
+const ctl = new AbortController();
+const timer = setTimeout(() => ctl.abort(), timeout || 30000);
+try{
+const res = await fetch(target, { signal: ctl.signal, redirect:"follow", credentials:"include", headers });
+const body = await res.text();
+if(!res.ok){ const err = new Error("HTTP " + res.status + (body ? " — " + body.slice(0,240).replace(/\s+/g," ").trim() : "")); err.status = res.status; err.body = body; throw err; }
+let text = body;
+if(p.json){ let j; try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); } text = j.contents || j.body || j.data || ""; }
+return text;
+}catch(err){
+lastErr = err;
+if(err.name === "AbortError"){ err.message = "timed out"; }
+if(i < tries-1) await sleep(900);
+}finally{ clearTimeout(timer); }
+}
+throw lastErr;
+}
+/* one retry, on the next transport, when the origin itself looks dead */
+async function grabResilient(url, timeout){
+const chain = buildChain();
+if(!chain.length) throw new Error("no transport configured");
+const attempts = chain.length > 1 ? chain : [chain[0], chain[0]];
+let lastErr;
+for(let i = 0; i < attempts.length; i++){
+try{ return { text: await grab(attempts[i], url, null, timeout), via: attempts[i].id }; }
+catch(err){
+lastErr = err;
+if(classify(err) !== "dead-origin") throw err;
+noteOriginDown();
+if(i < attempts.length-1) await sleep(1500);
+}
+}
+throw lastErr;
 }
 
 /* ---------- likers ----------
-   the mobile post page renders the liker block inline under .likesList__people, capped at 10
-   by mail.ru. likers live under the same path as the post, on m.my.mail.ru.
-
-   v3.2 resolved nothing and accepted any *.mail.ru host; v3.3 fixed both by resolving relative
-   hrefs against the page and checking a short host allowlist. v3.4 adds isolation: every liker
-   request runs in its own slot with its own controller and timeout, so a failure paints a note
-   and releases the button instead of escaping into the page.
-
-   photos have no anonymous liker route at all — empty block, empty thread_id, and likes.show
-   answers with the login page. v3.4 therefore never builds a liker button for a photo, and
-   never builds one for a post whose like counter is 0. */
-
+the mobile post page renders the liker block inline under .likesList__people, capped at 10 by mail.ru.
+likers live under the same path as the post, on m.my.mail.ru.
+v3.3 resolves relative hrefs against the page and checks a short host allowlist. v3.4 isolates every
+request behind a slot, a controller and a timeout. v3.5 stops the wapi call unless the page matched
+nothing, retries once when the origin looks dead, and adds a copy-all button on the panel.
+photos have no anonymous liker route, and a post with 0 likes has nothing to fetch, so neither gets a button.
+bk / list / inbox / vk are project prefixes, not sections, so they are allowed liker hrefs. */
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
-  "search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video","v",
-  "topclips","grstat","img","login","registration","stay_here","signup","redir","multipost",
-  "micropost","bk","inbox","list","mailru","cgi"]);
+"search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video",
+"topclips","grstat","img","login","registration","stay_here","signup","redir","multipost",
+"micropost","mailru","cgi"]);
 
 function mobileUrl(postUrl){
-  let u; try{ u = new URL(postUrl); }catch{ return null; }
-  if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
-  return "https://m.my.mail.ru" + u.pathname + u.search;
+let u;
+try{ u = new URL(postUrl); }catch{ return null; }
+if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
+return "https://m.my.mail.ru" + u.pathname + u.search;
 }
 /* r.mail.ru/clr7935/my.mail.ru/mail/leohaer0/ → https://my.mail.ru/mail/leohaer0/ */
 function unwrapRedirect(u){
-  if(!/^r\.mail\.ru$/i.test(u.hostname)) return u;
-  const seg = u.pathname.split("/").filter(Boolean);
-  if(seg.length < 3 || !/^clr\d+$/i.test(seg[0])) return null;
-  try{ return new URL("https://" + seg[1] + "/" + seg.slice(2).join("/") + u.search); }catch{ return null; }
+if(!/^r\.mail\.ru$/i.test(u.hostname)) return u;
+const seg = u.pathname.split("/").filter(Boolean);
+if(seg.length < 3 || !/^clr\d+$/i.test(seg[0])) return null;
+try{ return new URL("https://" + seg[1] + "/" + seg.slice(2).join("/") + u.search); }catch{ return null; }
 }
 function resolveLikerHref(raw, base){
-  if(!raw) return null;
-  let u; try{ u = new URL(raw, base); }catch{ return null; }
-  if(u.protocol !== "http:" && u.protocol !== "https:") return null;
-  u = unwrapRedirect(u);
-  if(!u) return null;
-  if(!LIKER_HOSTS.has(u.hostname.toLowerCase())) return null;
-  const seg = u.pathname.split("/").filter(Boolean);
-  if(seg.length !== 2) return null;
-  const prefix = decodeURIComponent(seg[0]).toLowerCase();
-  const nick = decodeURIComponent(seg[1]);
-  if(NOT_PROFILE.has(prefix)) return null;
-  if(/^\d+$/.test(prefix)) return null;
-  if(!/^[\w.@\-]+$/.test(nick) || nick.length < 2) return null;
-  return { prefix, nick,
-    path: "/" + prefix + "/" + nick.toLowerCase() + "/",
-    url: "https://my.mail.ru/" + prefix + "/" + encodeURIComponent(nick) + "/" };
+if(!raw) return null;
+let u;
+try{ u = new URL(raw, base); }catch{ return null; }
+if(u.protocol !== "http:" && u.protocol !== "https:") return null;
+u = unwrapRedirect(u);
+if(!u) return null;
+if(!LIKER_HOSTS.has(u.hostname.toLowerCase())) return null;
+const seg = u.pathname.split("/").filter(Boolean);
+if(seg.length !== 2) return null;
+const prefix = decodeURIComponent(seg[0]).toLowerCase();
+const nick = decodeURIComponent(seg[1]);
+if(NOT_PROFILE.has(prefix)) return null;
+if(/^\d+$/.test(prefix)) return null;
+if(!/^[\w.@\-]+$/.test(nick) || nick.length < 2) return null;
+return { prefix, nick, path: "/" + prefix + "/" + nick.toLowerCase() + "/", url: "https://my.mail.ru/" + prefix + "/" + encodeURIComponent(nick) + "/" };
 }
 function parseLikers(html, base){
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const block = doc.querySelector(".likesList__people, [class*='likesList__people']");
-  const scoped = block ? [...block.querySelectorAll("a[href]")] : [];
-  const all = [...doc.querySelectorAll("a[href]")];
-  const out = [], seen = new Set(), samples = [];
-
-  const take = a => {
-    const raw = a.getAttribute("href") || "";
-    const l = resolveLikerHref(raw, base);
-    if(!l) return;
-    if(seen.has(l.path)) return;
-    seen.add(l.path);
-    out.push(l);
-  };
-  for(const a of scoped) take(a);
-  if(out.length < LIKER_CAP) for(const a of all) take(a);
-
-  for(const a of (scoped.length ? scoped : all)){
-    if(samples.length >= 8) break;
-    const raw = a.getAttribute("href") || "";
-    if(!raw) continue;
-    samples.push((raw.length > 80 ? raw.slice(0, 80) + "…" : raw) + (resolveLikerHref(raw, base) ? " ✓" : " ✗"));
-  }
-  return { list: out.slice(0, LIKER_CAP), samples, anchors: all.length, hasBlock: !!block };
+const doc = new DOMParser().parseFromString(html, "text/html");
+const block = doc.querySelector(".likesList__people, [class*='likesList__people']");
+const scoped = block ? [...block.querySelectorAll("a[href]")] : [];
+const all = [...doc.querySelectorAll("a[href]")];
+const out = [], seen = new Set(), samples = [];
+const take = a => { const raw = a.getAttribute("href") || ""; const l = resolveLikerHref(raw, base); if(!l) return; if(seen.has(l.path)) return; seen.add(l.path); out.push(l); };
+for(const a of scoped) take(a);
+if(out.length < LIKER_CAP) for(const a of all) take(a);
+for(const a of (scoped.length ? scoped : all)){ if(samples.length >= 8) break; const raw = a.getAttribute("href") || ""; if(!raw) continue; samples.push((raw.length > 80 ? raw.slice(0, 80) + "…" : raw) + (resolveLikerHref(raw, base) ? " ✓" : " ✗")); }
+return { list: out.slice(0, LIKER_CAP), samples, anchors: all.length, hasBlock: !!block };
 }
 function likerShape(parsed, text, tid){
-  const shape = pageShape(text);
-  if(shape === "login-wall" || shape === "404") return shape;
-  if(parsed.hasBlock) return parsed.list.length ? "likers-block" : "likers-empty";
-  if(parsed.list.length) return "page-wide";
-  if(tid) return "no-block-with-thread";
-  return "no-likers-block";
+const shape = pageShape(text);
+if(shape === "login-wall" || shape === "404") return shape;
+if(parsed.hasBlock) return parsed.list.length ? "likers-block" : "likers-empty";
+if(parsed.list.length) return "page-wide";
+if(tid) return "no-block-with-thread";
+return "no-likers-block";
 }
 
 /* ---------- liker slots ---------- */
 let likerInflight = 0;
 const likerQueue = [];
-function acquireSlot(){
-  if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); }
-  return new Promise(res => likerQueue.push(res));
-}
-function releaseSlot(){
-  likerInflight--;
-  const next = likerQueue.shift();
-  if(next) next();
-}
+function acquireSlot(){ if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); } return new Promise(res => likerQueue.push(res)); }
+function releaseSlot(){ likerInflight--; const next = likerQueue.shift(); if(next) next(); }
 
-/* should a card get a liker button at all */
 function likerReason(it){
-  if(!it.url) return "no-url";
-  if(it.isPhoto) return "photo";
-  if(it.likes === 0) return "zero-likes";
-  if(!mobileUrl(it.url)) return "no-mobile-form";
-  return null;
+if(!it.url) return "no-url";
+if(it.isPhoto) return "photo";
+if(it.likes === 0) return "zero-likes";
+if(!mobileUrl(it.url)) return "no-mobile-form";
+return null;
 }
 
 function paintLikers(panel, rec){
-  const list = rec.list || [];
-  panel.hidden = false;
-  panel.innerHTML = "";
-  if(!list.length){
-    panel.innerHTML = '<span class="lk-note">no likers returned</span>';
-    return;
-  }
-  for(const p of list){
-    const a = document.createElement("a");
-    a.className = "lk";
-    a.href = p.url; a.target = "_blank"; a.rel = "noopener"; a.title = p.prefix + "/" + p.nick;
-    a.textContent = "@" + p.nick;
-    panel.appendChild(a);
-  }
-  const total = rec.total;
-  const cap = document.createElement("span");
-  if(total != null && total > list.length){
-    cap.className = "lk-note partial";
-    cap.textContent = list.length + " of " + total + (list.length >= LIKER_CAP ? " (cap " + LIKER_CAP + ")" : "");
-  } else if(list.length >= LIKER_CAP){
-    cap.className = "lk-note cap";
-    cap.textContent = "capped at " + LIKER_CAP;
-  } else {
-    cap.className = "lk-note";
-    cap.textContent = list.length + (total != null ? " of " + total : "");
-  }
-  panel.appendChild(cap);
+const list = rec.list || [];
+panel.hidden = false;
+panel.innerHTML = "";
+if(!list.length){ panel.innerHTML = '<span class="lk-note">no likers returned</span>'; return; }
+for(const p of list){
+const a = document.createElement("a");
+a.className = "lk";
+a.href = p.url;
+a.target = "_blank";
+a.rel = "noopener";
+a.title = p.prefix + "/" + p.nick;
+a.textContent = "@" + p.nick;
+panel.appendChild(a);
+}
+const total = rec.total;
+const cap = document.createElement("span");
+if(total != null && total > list.length){
+cap.className = "lk-note partial";
+cap.textContent = list.length + " of " + total + (list.length >= LIKER_CAP ? " (cap " + LIKER_CAP + ")" : "");
+} else if(list.length >= LIKER_CAP){
+cap.className = "lk-note cap";
+cap.textContent = "capped at " + LIKER_CAP;
+} else {
+cap.className = "lk-note";
+cap.textContent = list.length + (total != null ? " of " + total : "");
+}
+panel.appendChild(cap);
+
+const cp = document.createElement("button");
+cp.className = "mini lk-copy";
+cp.textContent = "copy all";
+cp.title = "copy all " + list.length + " account url(s), comma separated";
+cp.onclick = async e => {
+e.preventDefault();
+const payload = list.map(p => p.url).join(",");
+try{
+await navigator.clipboard.writeText(payload);
+cp.textContent = "copied " + list.length;
+}catch{
+cp.textContent = "blocked";
+}
+setTimeout(() => cp.textContent = "copy all", 1400);
+};
+panel.appendChild(cp);
 }
 
 async function toggleLikers(it, panel, btn){
-  if(!panel.hidden){ panel.hidden = true; return; }
-  if(likersCache.has(it.url)){ paintLikers(panel, likersCache.get(it.url)); return; }
-
-  const reason = likerReason(it);
-  if(reason){
-    panel.hidden = false;
-    panel.innerHTML = '<span class="lk-note">' + escapeHtml({
-      "photo": "photos have no anonymous liker route",
-      "zero-likes": "no likes yet",
-      "no-url": "no url",
-      "no-mobile-form": "no mobile form for this host"
-    }[reason] || reason) + '</span>';
-    return;
-  }
-
-  const transport = buildChain()[0];
-  if(!transport){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no transport configured</span>'; return; }
-
-  const mUrl = mobileUrl(it.url);
-  panel.hidden = false;
-  panel.innerHTML = '<span class="lk-note">loading likers…</span>';
-  btn.disabled = true; btn.classList.add("busy");
-
-  const started = Date.now();
-  let text = "", parsed = null, tid = null, lastShape = "-";
-  let collected = [], seen = new Set();
-  let failCls = null;
-
-  try{
-    await acquireSlot();
-    diagEvent("likers-start", { url: it.url, via: transport.id, m: mUrl });
-
-    try{
-      text = await grab(transport, mUrl, null, LIKER_TIMEOUT);
-    }catch(err){
-      failCls = classify(err);
-      diagLiker({ kind:"page-fail", url: mUrl, status: err.status || null, cls: failCls,
-        bytes: (err.body||"").length, shape:"page-fail", err: (err.message||"").slice(0,120) });
-      panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(CLS_TEXT[failCls] || "failed") +
-        (err.status ? " (HTTP " + err.status + ")" : "") + '</span>';
-      return;
-    }
-
-    parsed = parseLikers(text, mUrl);
-    tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || [])[1] || null;
-    lastShape = likerShape(parsed, text, tid);
-    diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape,
-      anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
-
-    for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-
-    if(collected.length < LIKER_CAP && tid){
-      const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid +
-        "&limit=" + LIKER_CAP + "&offset=" + collected.length;
-      try{
-        const frag = await grab(transport, wapi, null, LIKER_TIMEOUT);
-        const p2 = parseLikers(frag, wapi);
-        diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, shape:"thread",
-          anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
-        for(const p of p2.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-      }catch(err){
-        const c2 = classify(err);
-        diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, cls: c2,
-          bytes: (err.body||"").length, shape:"thread-fail", tid, err: (err.message||"").slice(0,120) });
-      }
-    }
-  }catch(err){
-    /* last-resort guard: nothing above should be able to reach here, but if it does the button
-       still gets released and the panel still gets a line */
-    diagNote("liker handler threw " + it.url + ": " + (err && err.message));
-    panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
-  }finally{
-    releaseSlot();
-    btn.disabled = false; btn.classList.remove("busy");
-  }
-
-  const list = collected.slice(0, LIKER_CAP);
-  if(list.length){
-    const rec = { list, total: it.likes != null ? it.likes : null, at: Date.now() };
-    likersCache.set(it.url, rec);
-    it.likers = rec;
-    paintLikers(panel, rec);
-    btn.classList.add("has");
-    btn.textContent = "♥ " + list.length + " likers";
-    diagEvent("likers-ok", { url: it.url, n: list.length, of: it.likes, shape: lastShape, ms: Date.now()-started });
-    return;
-  }
-
-  const note = lastShape === "login-wall" ? "page hit a login wall"
-    : lastShape === "404" ? "post page is a 404"
-    : lastShape === "likers-empty" ? "liker block present but empty"
-    : "no liker block on the page";
-  panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(note) + '</span>';
-  diagNote("0 likers " + it.url + " (" + lastShape + ": " + note + ")");
-  log("likers ← " + it.url + " " + lastShape, "w");
+if(!panel.hidden){ panel.hidden = true; return; }
+if(likersCache.has(it.url)){ paintLikers(panel, likersCache.get(it.url)); return; }
+const reason = likerReason(it);
+if(reason){
+panel.hidden = false;
+panel.innerHTML = '<span class="lk-note">' + escapeHtml({ "photo": "photos have no anonymous liker route", "zero-likes": "no likes yet", "no-url": "no url", "no-mobile-form": "no mobile form for this host" }[reason] || reason) + '</span>';
+return;
+}
+const mUrl = mobileUrl(it.url);
+panel.hidden = false;
+panel.innerHTML = '<span class="lk-note">loading likers…</span>';
+btn.disabled = true;
+btn.classList.add("busy");
+const started = Date.now();
+let text = "", parsed = null, tid = null, lastShape = "-";
+let collected = [], seen = new Set();
+try{
+await acquireSlot();
+diagEvent("likers-start", { url: it.url, m: mUrl });
+try{ const r = await grabResilient(mUrl, LIKER_TIMEOUT); text = r.text; }
+catch(err){
+const cls = classify(err);
+diagLiker({ kind:"page-fail", url: mUrl, status: err.status || null, cls, bytes: (err.body||"").length, shape:"page-fail", err: (err.message||"").slice(0,120) });
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(CLS_TEXT[cls] || "failed") + (err.status ? " (HTTP " + err.status + ")" : "") + '</span>';
+return;
+}
+parsed = parseLikers(text, mUrl);
+tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || [])[1] || null;
+lastShape = likerShape(parsed, text, tid);
+diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape, anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
+for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+/* the like thread only earns its request when the page matched nothing — it returns 0 matched otherwise */
+if(!collected.length && tid){
+const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
+try{
+const frag = (await grabResilient(wapi, LIKER_TIMEOUT)).text;
+const p2 = parseLikers(frag, wapi);
+diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, shape:"thread", anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
+for(const p of p2.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+}catch(err){
+const c2 = classify(err);
+diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, cls: c2, bytes: (err.body||"").length, shape:"thread-fail", tid, err: (err.message||"").slice(0,120) });
+}
+}
+}catch(err){
+diagNote("liker handler threw " + it.url + ": " + (err && err.message));
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
+}finally{
+releaseSlot();
+btn.disabled = false;
+btn.classList.remove("busy");
+}
+const list = collected.slice(0, LIKER_CAP);
+if(list.length){
+const rec = { list, total: it.likes != null ? it.likes : null, at: Date.now() };
+likersCache.set(it.url, rec);
+it.likers = rec;
+paintLikers(panel, rec);
+btn.classList.add("has");
+btn.textContent = "♥ " + list.length + " likers";
+diagEvent("likers-ok", { url: it.url, n: list.length, of: it.likes, shape: lastShape, ms: Date.now()-started });
+return;
+}
+const note = lastShape === "login-wall" ? "page hit a login wall" : lastShape === "404" ? "post page is a 404" : lastShape === "likers-empty" ? "liker block present but empty" : "no liker block on the page";
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(note) + '</span>';
+diagNote("0 likers " + it.url + " (" + lastShape + ": " + note + ")");
+log("likers ← " + it.url + " " + lastShape, "w");
 }
 
 /* ---------- page shape ---------- */
 function pageShape(text){
-  if(/name=["']?password|id=["']?loginForm/i.test(text)) return "login-wall";
-  if(/Page not found|Страница не найдена/i.test(text)) return "404";
-  if(/b-history-event/.test(text)) return "history-events";
-  if(/multipost|_groupvideo|_myvideo/.test(text)) return "post-links-no-events";
-  if(/Применяются рекомендательные технологии/i.test(text)) return "rec-feed-only";
-  return "unknown";
+if(/name=["']?password|id=["']?loginForm/i.test(text)) return "login-wall";
+if(/Page not found|Страница не найдена/i.test(text)) return "404";
+if(/b-history-event/.test(text)) return "history-events";
+if(/multipost|_groupvideo|_myvideo/.test(text)) return "post-links-no-events";
+if(/Применяются рекомендательные технологии/i.test(text)) return "rec-feed-only";
+return "unknown";
 }
 function shapeIsGood(s){ return s === "history-events" || s === "post-links-no-events"; }
-
 function scorePage(text, acc){
-  const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const nickHits = Math.min((text.match(new RegExp(nick,"gi")) || []).length, 8);
-  const events = (text.match(/понравил/gi) || []).length;
-  const likeMarks = (text.match(/-Like:/g) || []).length;
-  let score = nickHits * 4 + Math.min(events, 30) * 2 + Math.min(likeMarks, 30) * 3;
-  if(/Применяются рекомендательные технологии/i.test(text)) score -= 5;
-  return { score, nickHits, events, likeMarks };
+const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const nickHits = Math.min((text.match(new RegExp(nick,"gi")) || []).length, 8);
+const events = (text.match(/понравил/gi) || []).length;
+const likeMarks = (text.match(/-Like:/g) || []).length;
+let score = nickHits * 4 + Math.min(events, 30) * 2 + Math.min(likeMarks, 30) * 3;
+if(/Применяются рекомендательные технологии/i.test(text)) score -= 5;
+return { score, nickHits, events, likeMarks };
 }
 
 /* ---------- date parsing ---------- */
 function looksLikeDate(t){
-  const s = String(t||"").trim();
-  if(!s) return false;
-  if(/^\d+\s*(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
-  if(/^(вчера|сегодня|позавчера|только что)(\s|$)/i.test(s)) return true;
-  if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(\s|$)/i.test(s)) return true;
-  if(/^\d{1,2}[.:]\d{2}(\s|$)/.test(s)) return true;
-  if(/^\d{1,2}\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/i.test(s)) return true;
-  if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
-  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
-  return false;
+const s = String(t||"").trim();
+if(!s) return false;
+if(/^\d+\s*(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
+if(/^(вчера|сегодня|позавчера|только что)(\s|$)/i.test(s)) return true;
+if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(\s|$)/i.test(s)) return true;
+if(/^\d{1,2}[.:]\d{2}(\s|$)/.test(s)) return true;
+if(/^\d{1,2}\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/i.test(s)) return true;
+if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
+if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+return false;
 }
 function parseDate(card){
-  const now = Date.now();
-  const attrTs = card.getAttribute && card.getAttribute("time");
-  if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
-  const idAttr = card.getAttribute && card.getAttribute("data-id");
-  if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 1000; }
-  const t = card.querySelector("time[datetime]");
-  if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return v; }
-  for(const attr of ["data-date","data-ts","data-created","data-published"]){
-    const el = card.querySelector("["+attr+"]");
-    if(!el) continue;
-    const raw = el.getAttribute(attr);
-    let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
-    if(v && v < 1e12) v *= 1000;
-    if(!isNaN(v) && v > 0) return v;
-  }
-  const txt = card.textContent || "";
-  let m;
-  if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(txt))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
-  if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(txt))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
-  if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(txt))){
-    const y = m[3] ? +m[3] : new Date().getFullYear();
-    const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
-    return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
-  }
-  if(/позавчера/i.test(txt)) return now - 2*DAY;
-  if(/вчера/i.test(txt)) return now - DAY;
-  if(/сегодня|только что/i.test(txt)) return now;
-  if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(txt))){
-    const n = +m[1], u = m[2].toLowerCase();
-    if(u.startsWith("мин")) return now - n*60000;
-    if(u.startsWith("час")) return now - n*3600000;
-    if(u.startsWith("дн") || u.startsWith("день") || u.startsWith("дня")) return now - n*DAY;
-    if(u.startsWith("недел")) return now - n*7*DAY;
-    if(u.startsWith("месяц")) return now - n*30*DAY;
-    if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
-  }
-  return null;
+const now = Date.now();
+const attrTs = card.getAttribute && card.getAttribute("time");
+if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
+const idAttr = card.getAttribute && card.getAttribute("data-id");
+if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 1000; }
+const t = card.querySelector("time[datetime]");
+if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return v; }
+for(const attr of ["data-date","data-ts","data-created","data-published"]){
+const el = card.querySelector("["+attr+"]");
+if(!el) continue;
+const raw = el.getAttribute(attr);
+let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
+if(v && v < 1e12) v *= 1000;
+if(!isNaN(v) && v > 0) return v;
 }
+const txt = card.textContent || "";
+let m;
+if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(txt))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
+if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(txt))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(txt))){
+const y = m[3] ? +m[3] : new Date().getFullYear();
+const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
+}
+if(/позавчера/i.test(txt)) return now - 2*DAY;
+if(/вчера/i.test(txt)) return now - DAY;
+if(/сегодня|только что/i.test(txt)) return now;
+if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(txt))){
+const n = +m[1], u = m[2].toLowerCase();
+if(u.startsWith("мин")) return now - n*60000;
+if(u.startsWith("час")) return now - n*3600000;
+if(u.startsWith("дн") || u.startsWith("день") || u.startsWith("дня")) return now - n*DAY;
+if(u.startsWith("недел")) return now - n*7*DAY;
+if(u.startsWith("месяц")) return now - n*30*DAY;
+if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
+}
+return null;
+}
+function fmtWhen(ts){
+if(!ts) return "no date";
+const d = new Date(ts);
+const p = n => String(n).padStart(2,"0");
+return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function glowClass(ts){
+if(!ts) return "";
+const h = (Date.now() - ts) / HOUR;
+if(h < 8) return "g8";
+if(h < 24) return "g24";
+if(h < 48) return "g48";
+return "";
+}
+function fmtAge(ts){
+if(!ts) return "no date";
+const a = (Date.now() - ts) / DAY;
+if(a < 1/24) return Math.max(1, Math.round(a*1440)) + "m";
+if(a < 1) return Math.round(a*24) + "h";
+if(a < 45) return Math.round(a) + "d";
+if(a < 730) return Math.round(a/30) + "mo";
+return Math.round(a/365) + "y";
+}
+function ageHours(it){ return it.ts ? (Date.now() - it.ts) / HOUR : null; }
 
 /* ---------- url canonicalising ---------- */
 function absolutize(href, base){
-  if(!href) return null;
-  if(/^(#|javascript:)/i.test(href)) return null;
-  try{ return new URL(href, base).href; }catch{ return null; }
+if(!href) return null;
+if(/^(#|javascript:)/i.test(href)) return null;
+try{ return new URL(href, base).href; }catch{ return null; }
 }
 function bgUrl(el){
-  if(!el) return "";
-  const m = /url\((['"]?)(.*?)\1\)/i.exec(el.getAttribute("style") || "");
-  return m ? m[2] : "";
+if(!el) return "";
+const m = /url\((['"]?)(.*?)\1\)/i.exec(el.getAttribute("style") || "");
+return m ? m[2] : "";
 }
 function canonicalPostUrl(href, base){
-  const abs = absolutize(href, base);
-  if(!abs) return null;
-  let u; try{ u = new URL(abs); }catch{ return null; }
-
-  if(/foto\.mail\.ru$/i.test(u.hostname)){
-    if(!PHOTO_LINK.test(u.pathname) && !/\/photo\//.test(u.pathname)) return null;
-    u.hash = ""; return u.href;
-  }
-  const inner = u.searchParams.get("page");
-  if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
-
-  const parent = u.searchParams.get("parent");
-  let p = u.pathname.replace(/\.html?$/i, "");
-  if(/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
-    p = p.replace(/\/(_myvideo|_videonow|_groupvideo)\//, "/video/$1/") + ".html";
-  } else if(POST_LINK.test(p)){
-    p = p + ".html";
-  } else return null;
-
-  u.pathname = p; u.search = parent ? "?parent=" + parent : ""; u.hash = "";
-  return u.href;
+const abs = absolutize(href, base);
+if(!abs) return null;
+let u;
+try{ u = new URL(abs); }catch{ return null; }
+if(/foto\.mail\.ru$/i.test(u.hostname)){
+if(!PHOTO_LINK.test(u.pathname) && !/\/photo\//.test(u.pathname)) return null;
+u.hash = "";
+return u.href;
+}
+const inner = u.searchParams.get("page");
+if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
+const parent = u.searchParams.get("parent");
+let p = u.pathname.replace(/\.html?$/i, "");
+if(/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
+p = p.replace(/\/(_myvideo|_videonow|_groupvideo)\//, "/video/$1/") + ".html";
+} else if(POST_LINK.test(p)){
+p = p + ".html";
+} else return null;
+u.pathname = p;
+u.search = parent ? "?parent=" + parent : "";
+u.hash = "";
+return u.href;
 }
 
 /* ---------- like-event detection ---------- */
 function headOf(card){
-  const h = card.querySelector(HEAD_SEL);
-  if(h) return (h.textContent || "").trim();
-  return (card.textContent || "").slice(0, 260).trim();
+const h = card.querySelector(HEAD_SEL);
+if(h) return (h.textContent || "").trim();
+return (card.textContent || "").slice(0, 260).trim();
 }
 function likeSignal(card, acc){
-  const astat = (card.getAttribute && card.getAttribute("data-astat")) || "";
-  if(LIKE_ASTAT.test(astat)) return "astat";
-  if(card.querySelector("[data-astat*='Like']")) return "astat-child";
-
-  const nick = acc.n.toLowerCase();
-  const du = ((card.getAttribute && card.getAttribute("data-user-name")) || "").toLowerCase();
-  if(du && du === nick) return "data-user-name";
-
-  const sp = selfPath(acc);
-  const anchors = [...card.querySelectorAll("a[href]")];
-  if(anchors.some(a => (a.getAttribute("href") || "").toLowerCase().includes(sp))) return "self-link";
-
-  const head = headOf(card);
-  if(LIKE_VERB.test(head)) return "verb-head";
-
-  const ot = (card.querySelector('[class*="ownername"]')?.textContent || "").trim().toLowerCase();
-  if(ot && ot === nick) return "ownername";
-  return null;
+const astat = (card.getAttribute && card.getAttribute("data-astat")) || "";
+if(LIKE_ASTAT.test(astat)) return "astat";
+if(card.querySelector("[data-astat*='Like']")) return "astat-child";
+const nick = acc.n.toLowerCase();
+const du = ((card.getAttribute && card.getAttribute("data-user-name")) || "").toLowerCase();
+if(du && du === nick) return "data-user-name";
+const sp = selfPath(acc);
+const anchors = [...card.querySelectorAll("a[href]")];
+if(anchors.some(a => (a.getAttribute("href") || "").toLowerCase().includes(sp))) return "self-link";
+const head = headOf(card);
+if(LIKE_VERB.test(head)) return "verb-head";
+const ot = (card.querySelector('[class*="ownername"]')?.textContent || "").trim().toLowerCase();
+if(ot && ot === nick) return "ownername";
+return null;
 }
 
 /* ---------- rec rejection ---------- */
 function rejectReason(card, acc){
-  if(card.closest(CHROME_SEL)) return "chrome";
-  if(card.closest(REC_SEL)) return "rec-container";
-  if(card.closest(AD_SEL)) return "ad-container";
-  const txt = card.textContent || "";
-  if(LEGAL_TEXT.test(txt)) return "legal-block";
-  if(AD_TEXT.test(txt)) return "ad-text";
-  if(/\/apps\//.test(card.innerHTML) && !card.querySelector("a[href*='/multipost/'],a[href*='/photo/'],a[href*='_groupvideo'],a[href*='_myvideo']")) return "game-promo";
-  return null;
+if(card.closest(CHROME_SEL)) return "chrome";
+if(card.closest(REC_SEL)) return "rec-container";
+if(card.closest(AD_SEL)) return "ad-container";
+const txt = card.textContent || "";
+if(LEGAL_TEXT.test(txt)) return "legal-block";
+if(AD_TEXT.test(txt)) return "ad-text";
+if(/\/apps\//.test(card.innerHTML) && !card.querySelector("a[href*='/multipost/'],a[href*='/photo/'],a[href*='_groupvideo'],a[href*='_myvideo']")) return "game-promo";
+return null;
 }
 
 /* ---------- card discovery ---------- */
 function findCandidates(doc){
-  const raw = [...doc.querySelectorAll('[class*="b-history-event"], [data-astat], [data-view-type="groupmultipost"]')];
-  const set = new Set(raw);
-  const out = [];
-  for(const el of raw){
-    let p = el.parentElement, nested = false;
-    while(p){ if(set.has(p)){ nested = true; break; } p = p.parentElement; }
-    if(!nested) out.push(el);
-  }
-  return out;
+const raw = [...doc.querySelectorAll('[class*="b-history-event"], [data-astat], [data-view-type="groupmultipost"]')];
+const set = new Set(raw);
+const out = [];
+for(const el of raw){
+let p = el.parentElement, nested = false;
+while(p){ if(set.has(p)){ nested = true; break; } p = p.parentElement; }
+if(!nested) out.push(el);
 }
-
-function cleanTitle(t){
-  return String(t || "").replace(/^.{0,46}?\s+понравил(?:ось|ась|ся)\s*/i, "").replace(/\s+/g, " ").trim();
+return out;
 }
+function cleanTitle(t){ return String(t || "").replace(/^.{0,46}?\s+понравил(?:ось|ась|ся)\s*/i, "").replace(/\s+/g, " ").trim(); }
 function pickTitle(card, postHref, comm){
-  const cands = [
-    card.querySelector('[class*="videoevent-name__text"]'),
-    card.querySelector('[class*="event-text"]'),
-    card.querySelector('[class*="title"]'),
-    card.querySelector("h2, h3, h4"),
-    ...(postHref ? [...card.querySelectorAll("a[href]")].filter(a => a.getAttribute("href") === postHref) : []),
-    ...[...card.querySelectorAll("a[href]")].filter(a => !a.closest(HEAD_BLOCK)).sort((a,b) => b.textContent.length - a.textContent.length)
-  ];
-  for(const c of cands){
-    if(!c) continue;
-    if(c.matches && c.matches(TIMEISH)) continue;
-    const t = cleanTitle(c.getAttribute("title") || c.textContent || "");
-    if(t.length < 4) continue;
-    if(looksLikeDate(t)) continue;
-    if(/^https?:/i.test(t)) continue;
-    if(comm && t.toLowerCase() === comm.toLowerCase()) continue;
-    return { text: t.slice(0,400), slug:false };
-  }
-  const alt = cleanTitle(card.querySelector("img[alt]")?.getAttribute("alt") || "");
-  if(alt.length >= 4 && !looksLikeDate(alt)) return { text: alt.slice(0,400), slug:false };
-  const m = /\/([^/?#]+)\.html/.exec(postHref || "");
-  if(m) return { text: decodeURIComponent(m[1]).slice(0,120), slug:true };
-  return { text:"", slug:true };
+const cands = [
+card.querySelector('[class*="videoevent-name__text"]'),
+card.querySelector('[class*="event-text"]'),
+card.querySelector('[class*="title"]'),
+card.querySelector("h2, h3, h4"),
+...(postHref ? [...card.querySelectorAll("a[href]")].filter(a => a.getAttribute("href") === postHref) : []),
+...[...card.querySelectorAll("a[href]")].filter(a => !a.closest(HEAD_BLOCK)).sort((a,b) => b.textContent.length - a.textContent.length)
+];
+for(const c of cands){
+if(!c) continue;
+if(c.matches && c.matches(TIMEISH)) continue;
+const t = cleanTitle(c.getAttribute("title") || c.textContent || "");
+if(t.length < 4) continue;
+if(looksLikeDate(t)) continue;
+if(/^https?:/i.test(t)) continue;
+if(comm && t.toLowerCase() === comm.toLowerCase()) continue;
+return { text: t.slice(0,400), slug:false };
+}
+const alt = cleanTitle(card.querySelector("img[alt]")?.getAttribute("alt") || "");
+if(alt.length >= 4 && !looksLikeDate(alt)) return { text: alt.slice(0,400), slug:false };
+const m = /\/([^/?#]+)\.html/.exec(postHref || "");
+if(m) return { text: decodeURIComponent(m[1]).slice(0,120), slug:true };
+return { text:"", slug:true };
 }
 function pickThumb(card){
-  const img = card.querySelector("img[src], img[data-src], img[data-original], img[data-lazy]");
-  let t = img?.getAttribute("src") || img?.getAttribute("data-src") || img?.getAttribute("data-original") || img?.getAttribute("data-lazy") || "";
-  if(!t && img){
-    const ss = img.getAttribute("srcset") || img.getAttribute("data-srcset") || "";
-    const first = ss.split(",")[0].trim().split(/\s+/)[0];
-    if(first) t = first;
-  }
-  if(!t){ const v = card.querySelector("video[poster]"); if(v) t = v.getAttribute("poster"); }
-  if(!t) t = bgUrl(card.querySelector("[class*='videoevent-object']"));
-  if(!t) t = bgUrl(card.querySelector("[style*='background-image']"));
-  if(!t) t = bgUrl(card);
-  return t;
+const img = card.querySelector("img[src], img[data-src], img[data-original], img[data-lazy]");
+let t = img?.getAttribute("src") || img?.getAttribute("data-src") || img?.getAttribute("data-original") || img?.getAttribute("data-lazy") || "";
+if(!t && img){ const ss = img.getAttribute("srcset") || img.getAttribute("data-srcset") || ""; const first = ss.split(",")[0].trim().split(/\s+/)[0]; if(first) t = first; }
+if(!t){ const v = card.querySelector("video[poster]"); if(v) t = v.getAttribute("poster"); }
+if(!t) t = bgUrl(card.querySelector("[class*='videoevent-object']"));
+if(!t) t = bgUrl(card.querySelector("[style*='background-image']"));
+if(!t) t = bgUrl(card);
+return t;
 }
 function countIn(card, sel){
-  const root = card.querySelector('[class*="' + sel + '"]');
-  if(!root) return null;
-  const n = root.querySelector(".b-like__ico-counter__number") || root.querySelector('[data-type="counter"]');
-  const m = /^\D*(\d{1,6})(?!\d)/.exec((n?.textContent || "").trim());
-  return m ? +m[1] : null;
+const root = card.querySelector('[class*="' + sel + '"]');
+if(!root) return null;
+const n = root.querySelector(".b-like__ico-counter__number") || root.querySelector('[data-type="counter"]');
+const m = /^\D*(\d{1,6})(?!\d)/.exec((n?.textContent || "").trim());
+return m ? +m[1] : null;
 }
 
 /* ---------- parse ---------- */
 function parseHtml(html, acc, base, silent, via){
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  const cands = findCandidates(doc);
-  if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
-
-  const items = [], rejected = [];
-  const seenUrls = new Set();
-  let likeEvents = 0, recCont = 0, adCont = 0, urls = 0;
-
-  for(const card of cands){
-    const why0 = rejectReason(card, acc);
-    const sig = likeSignal(card, acc);
-    const rawHref = (() => {
-      const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
-      const notOwner = posts.filter(a => !/\/community\/[^/]+\/?(\?|$)/.test(a.getAttribute("href") || ""));
-      return (notOwner[0] || posts[0])?.getAttribute("href") || null;
-    })();
-    const url = rawHref ? canonicalPostUrl(rawHref, base) : null;
-    if(why0 === "rec-container") recCont++;
-    if(why0 === "ad-container") adCont++;
-    if(url) urls++;
-
-    const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
-    const { text: title, slug } = pickTitle(card, rawHref, comm);
-
-    const base_rec = { href: rawHref || "", title: title.slice(0,90) };
-    const snippet = (card.outerHTML || "").slice(0, 700);
-
-    let why = why0;
-    if(!why && !sig) why = "no-like-event";
-    if(!why && !url) why = "no-url";
-
-    if(why){
-      rejected.push({ account: labelOf(acc), reason: why, sig, title: title || "", url: null, href: rawHref, snippet });
-      diagVerdict({ ...base_rec, kept:false, why, sig, html: snippet });
-      continue;
-    }
-
-    likeEvents++;
-    if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
-
-    const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
-    const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
-    const thumb = pickThumb(card);
-    const isVideo = VIDEO_LINK.test(rawHref || "") || VIDEO_LINK.test(src);
-
-    diagVerdict({ ...base_rec, kept:true, why:"kept", sig });
-
-    items.push({
-      account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug,
-      url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null,
-      thumb: thumb ? absolutize(thumb, base) : null,
-      video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null,
-      playerPath: src || null,
-      likes: countIn(card, "like"), comments: countIn(card, "comment"),
-      ts: parseDate(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "")
-    });
-  }
-
-  return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, via: via || "?" };
+const doc = new DOMParser().parseFromString(html, "text/html");
+const cands = findCandidates(doc);
+if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
+const items = [], rejected = [];
+const seenUrls = new Set();
+let likeEvents = 0, recCont = 0, adCont = 0, urls = 0;
+for(const card of cands){
+const why0 = rejectReason(card, acc);
+const sig = likeSignal(card, acc);
+const rawHref = (() => {
+const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
+const notOwner = posts.filter(a => !/\/community\/[^/]+\/?(\?|$)/.test(a.getAttribute("href") || ""));
+return (notOwner[0] || posts[0])?.getAttribute("href") || null;
+})();
+const url = rawHref ? canonicalPostUrl(rawHref, base) : null;
+if(why0 === "rec-container") recCont++;
+if(why0 === "ad-container") adCont++;
+if(url) urls++;
+const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
+const { text: title, slug } = pickTitle(card, rawHref, comm);
+const base_rec = { href: rawHref || "", title: title.slice(0,90) };
+const snippet = (card.outerHTML || "").slice(0, 700);
+let why = why0;
+if(!why && !sig) why = "no-like-event";
+if(!why && !url) why = "no-url";
+if(why){
+rejected.push({ account: labelOf(acc), reason: why, sig, title: title || "", url: null, href: rawHref, snippet });
+diagVerdict({ ...base_rec, kept:false, why, sig, html: snippet });
+continue;
+}
+likeEvents++;
+if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
+const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
+const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
+const thumb = pickThumb(card);
+const isVideo = VIDEO_LINK.test(rawHref || "") || VIDEO_LINK.test(src);
+diagVerdict({ ...base_rec, kept:true, why:"kept", sig });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null, playerPath: src || null, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: parseDate(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+}
+return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, via: via || "?" };
 }
 
 /* ---------- one source, one transport, one page ---------- */
 async function fetchSource(acc, source, transport, pageNum){
-  const page = pageNum || 1;
-  let url = source.build(acc);
-  if(page > 1) url += (url.includes("?") ? "&" : "?") + "page=" + page;
-  diagEvent("fetch-start", { acc: labelOf(acc), source: source.id, via: transport.id, url, page });
-
-  let text;
-  try{ text = await grab(transport, url, source.headers); }
-  catch(err){
-    diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
-    diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0,
-      status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
-    throw err;
-  }
-  if(!text || text.length < 500){
-    const msg = "only " + (text||"").length + " bytes";
-    diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
-    diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length,
-      status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, recCont:0, adCont:0, err: msg });
-    throw new Error(msg);
-  }
-
-  const shape = pageShape(text);
-  state.shape = shape;
-  $("#shapeStamp").textContent = shape;
-  $("#shapeStamp").className = "shape " + (shapeIsGood(shape) ? "ok" : "bad");
-  diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
-
-  const meta = scorePage(text, acc);
-  const parsed = parseHtml(text, acc, url, true, transport.id);
-
-  diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length,
-    status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length,
-    rejected: parsed.rejected.length, urls: parsed.urls, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
-  diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cands: parsed.cands,
-    likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length,
-    shape, bytes: text.length, err: null });
-
-  if(!parsed.items.length){
-    const msg = "0 like-events (shape " + shape + ", " + parsed.cands + " card(s), " +
-      parsed.rejected.length + " rejected)";
-    diagEvent("no-like-events", { source: source.id, via: transport.id, shape, cands: parsed.cands });
-    diagNote(labelOf(acc) + " " + source.id + " → " + msg);
-  }
-
-  return { ...parsed, text, url, via: transport.id, shape, meta };
+const page = pageNum || 1;
+let url = source.build(acc);
+if(page > 1) url += (url.includes("?") ? "&" : "?") + "page=" + page;
+diagEvent("fetch-start", { acc: labelOf(acc), source: source.id, via: transport.id, url, page });
+let text;
+try{ text = await grab(transport, url, source.headers); }
+catch(err){
+if(classify(err) === "dead-origin") noteOriginDown();
+diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
+throw err;
+}
+if(!text || text.length < 500){
+const msg = "only " + (text||"").length + " bytes";
+diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, recCont:0, adCont:0, err: msg });
+throw new Error(msg);
+}
+const shape = pageShape(text);
+state.shape = shape;
+$("#shapeStamp").textContent = shape;
+$("#shapeStamp").className = "shape " + (shapeIsGood(shape) ? "ok" : "bad");
+diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
+const meta = scorePage(text, acc);
+const parsed = parseHtml(text, acc, url, true, transport.id);
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
+diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, shape, bytes: text.length, err: null });
+if(!parsed.items.length){
+const msg = "0 like-events (shape " + shape + ", " + parsed.cands + " card(s), " + parsed.rejected.length + " rejected)";
+diagEvent("no-like-events", { source: source.id, via: transport.id, shape, cands: parsed.cands });
+diagNote(labelOf(acc) + " " + source.id + " → " + msg);
+}
+return { ...parsed, text, url, via: transport.id, shape, meta };
 }
 
 /* ---------- probe ---------- */
 function verdictOf(r){
-  if(r.items.length) return "ok";
-  if(r.shape === "login-wall" || r.shape === "404") return "bad";
-  if(r.likeEvents) return "maybe";
-  return "bad";
+if(r.items.length) return "ok";
+if(r.shape === "login-wall" || r.shape === "404") return "bad";
+if(r.likeEvents) return "maybe";
+return "bad";
 }
 function renderProbe(acc){
-  const box = $("#diag");
-  box.innerHTML = "";
-  $("#probeFor").textContent = acc ? "· " + labelOf(acc) : "";
-  for(const r of state.probeLog){
-    const row = document.createElement("div");
-    row.className = "d " + r.cls;
-    const lbl = document.createElement("span");
-    lbl.className = "lbl"; lbl.textContent = r.label + " — " + r.info; lbl.title = r.info;
-    row.appendChild(lbl);
-    const sc = document.createElement("span");
-    sc.className = "sc " + (r.score >= 20 ? "pos" : r.score >= 6 ? "mid" : "neg");
-    sc.textContent = r.score === null ? "—" : (r.score > 0 ? "+" + r.score : String(r.score));
-    row.appendChild(sc);
-    if(r.kept > 0){
-      const u = document.createElement("button");
-      u.textContent = "use";
-      u.onclick = () => { srcSel.value = r.id; srcSel.onchange(); log("source set to " + r.label, "s"); };
-      row.appendChild(u);
-    }
-    box.appendChild(row);
-  }
+const box = $("#diag");
+box.innerHTML = "";
+$("#probeFor").textContent = acc ? "· " + labelOf(acc) : "";
+for(const r of state.probeLog){
+const row = document.createElement("div");
+row.className = "d " + r.cls;
+const lbl = document.createElement("span");
+lbl.className = "lbl";
+lbl.textContent = r.label + " — " + r.info;
+lbl.title = r.info;
+row.appendChild(lbl);
+const sc = document.createElement("span");
+sc.className = "sc " + (r.score >= 20 ? "pos" : r.score >= 6 ? "mid" : "neg");
+sc.textContent = r.score === null ? "—" : (r.score > 0 ? "+" + r.score : String(r.score));
+row.appendChild(sc);
+if(r.kept > 0){
+const u = document.createElement("button");
+u.textContent = "use";
+u.onclick = () => { srcSel.value = r.id; srcSel.onchange(); log("source set to " + r.label, "s"); };
+row.appendChild(u);
+}
+box.appendChild(row);
+}
 }
 async function probe(){
-  if(state.probing || state.running) return;
-  const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-  const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
-  if(!acc){ log("add a valid account first","e"); return; }
-  const transport = buildChain()[0];
-  if(!transport){ log("no transport configured","e"); return; }
-
-  state.probing = true; state.abort = false; state.probeLog = [];
-  diagEvent("probe-start", { acc: labelOf(acc), via: transport.id, sources: SOURCES.length });
-  $("#probe").disabled = true; $("#stopProbe").disabled = false;
-  log("probing " + labelOf(acc) + " — " + SOURCES.length + " sources");
-
-  for(const source of SOURCES){
-    if(state.abort){ log("probe stopped","w"); break; }
-    try{
-      const r = await fetchSource(acc, source, transport);
-      const cls = verdictOf(r);
-      state.probeLog.push({ id: source.id, label: source.label, score: r.meta.score, cls, kept: r.items.length,
-        info: r.items.length + " kept · " + r.rejected.length + " rejected · shape " + r.shape });
-      log(source.label + " → " + r.items.length + " kept, shape " + r.shape,
-        r.items.length ? "s" : (r.shape === "404" ? "e" : "w"));
-      const prev = state.best.get(labelOf(acc));
-      if(r.items.length && (!prev || r.items.length > prev.kept)) state.best.set(labelOf(acc), { source: source.id, kept: r.items.length });
-    }catch(err){
-      state.probeLog.push({ id: source.id, label: source.label, score: null, cls:"bad", kept:0, info: err.message.slice(0,150) });
-      log(source.label + " → " + err.message, "e");
-    }
-    renderProbe(acc);
-    await sleep(400);
-  }
-
-  state.probing = false; $("#probe").disabled = false; $("#stopProbe").disabled = true;
-  const bestId = state.best.get(labelOf(acc))?.source;
-  if(bestId){
-    srcSel.value = bestId; srcSel.onchange();
-    log("best: " + sourceById(bestId).label + " — set as source","s");
-  } else {
-    log("no source produced a like-event","w");
-    log("open the diagnostics bundle — the verdicts name the reason per card","w");
-  }
-  log("probe done");
+if(state.probing || state.running) return;
+const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
+if(!acc){ log("add a valid account first","e"); return; }
+const transport = buildChain()[0];
+if(!transport){ log("no transport configured","e"); return; }
+state.probing = true;
+state.abort = false;
+state.probeLog = [];
+diagEvent("probe-start", { acc: labelOf(acc), via: transport.id, sources: SOURCES.length });
+$("#probe").disabled = true;
+$("#stopProbe").disabled = false;
+log("probing " + labelOf(acc) + " — " + SOURCES.length + " sources");
+for(const source of SOURCES){
+if(state.abort){ log("probe stopped","w"); break; }
+try{
+const r = await fetchSource(acc, source, transport);
+const cls = verdictOf(r);
+state.probeLog.push({ id: source.id, label: source.label, score: r.meta.score, cls, kept: r.items.length, info: r.items.length + " kept · " + r.rejected.length + " rejected · shape " + r.shape });
+log(source.label + " → " + r.items.length + " kept, shape " + r.shape, r.items.length ? "s" : (r.shape === "404" ? "e" : "w"));
+const prev = state.best.get(labelOf(acc));
+if(r.items.length && (!prev || r.items.length > prev.kept)) state.best.set(labelOf(acc), { source: source.id, kept: r.items.length });
+}catch(err){
+state.probeLog.push({ id: source.id, label: source.label, score: null, cls:"bad", kept:0, info: err.message.slice(0,150) });
+log(source.label + " → " + err.message, "e");
+}
+renderProbe(acc);
+await sleep(400);
+}
+state.probing = false;
+$("#probe").disabled = false;
+$("#stopProbe").disabled = true;
+const bestId = state.best.get(labelOf(acc))?.source;
+if(bestId){ srcSel.value = bestId; srcSel.onchange(); log("best: " + sourceById(bestId).label + " — set as source","s"); }
+else { log("no source produced a like-event","w"); log("open the diagnostics bundle — the verdicts name the reason per card","w"); }
+log("probe done");
 }
 
 /* ---------- feed ---------- */
 function addItems(items, rejected){
-  let added = 0;
-  for(const it of items){
-    const key = it.url || (it.account + "|" + it.title + "|" + it.ts);
-    if(state.seen.has(key)) continue;
-    state.seen.add(key); state.items.push(it); added++;
-  }
-  if(rejected){
-    const rk = new Set(state.rejected.map(r => r.href + "|" + r.title));
-    for(const r of rejected){ const k = r.href + "|" + r.title; if(!rk.has(k)){ rk.add(k); state.rejected.push(r); } }
-    if(state.rejected.length > 400) state.rejected.length = 400;
-  }
-  return added;
+let added = 0;
+for(const it of items){
+const key = it.url || (it.account + "|" + it.title + "|" + it.ts);
+if(state.seen.has(key)) continue;
+state.seen.add(key);
+state.items.push(it);
+added++;
 }
-function ageDays(it){ return it.ts ? (Date.now() - it.ts) / DAY : null; }
+if(rejected){
+const rk = new Set(state.rejected.map(r => r.href + "|" + r.title));
+for(const r of rejected){
+const k = r.href + "|" + r.title;
+if(!rk.has(k)){ rk.add(k); state.rejected.push(r); }
+}
+if(state.rejected.length > 400) state.rejected.length = 400;
+}
+return added;
+}
 function visible(){
-  const min = parseFloat($("#minAge").value) || 0;
-  const max = parseFloat($("#maxAge").value) || 0;
-  const hide = $("#hideUndated").checked;
-  const type = $("#typeFilter").value;
-  const list = state.items.filter(it => {
-    if(type === "video" && !it.isVideo) return false;
-    if(type === "photo" && !it.isPhoto) return false;
-    if(!it.ts) return !hide;
-    const a = ageDays(it);
-    if(a < min) return false;
-    if(max > 0 && a > max) return false;
-    return true;
-  });
-  const sort = $("#sort").value;
-  if(sort === "new") list.sort((a,b) => (b.ts||0) - (a.ts||0));
-  else if(sort === "old") list.sort((a,b) => (a.ts||9e15) - (b.ts||9e15));
-  else list.sort(() => Math.random() - .5);
-  return list;
-}
-function fmtAge(ts){
-  if(!ts) return "no date";
-  const a = (Date.now() - ts) / DAY;
-  if(a < 1/24) return Math.max(1, Math.round(a*1440)) + "m";
-  if(a < 1) return Math.round(a*24) + "h";
-  if(a < 45) return Math.round(a) + "d";
-  if(a < 730) return Math.round(a/30) + "mo";
-  return Math.round(a/365) + "y";
+const min = parseFloat($("#minAgeH").value) || 0;
+const max = parseFloat($("#maxAgeH").value) || 0;
+const hide = $("#hideUndated").checked;
+const type = $("#typeFilter").value;
+const list = state.items.filter(it => {
+if(type === "video" && !it.isVideo) return false;
+if(type === "photo" && !it.isPhoto) return false;
+if(!it.ts) return !hide;
+const h = ageHours(it);
+if(h < min) return false;
+if(max > 0 && h > max) return false;
+return true;
+});
+const sort = $("#sort").value;
+if(sort === "new") list.sort((a,b) => (b.ts||0) - (a.ts||0));
+else if(sort === "old") list.sort((a,b) => (a.ts||9e15) - (b.ts||9e15));
+else list.sort(() => Math.random() - .5);
+return list;
 }
 
 function renderEmpty(){
-  const box = document.createElement("div");
-  box.className = "empty";
-  const h = document.createElement("h2");
-  if(state.lastFailures.length){
-    h.textContent = "Nothing collected — every attempt failed";
-    box.appendChild(h);
-    const ul = document.createElement("ul");
-    for(const f of state.lastFailures){
-      const li = document.createElement("li");
-      li.innerHTML = "<b>" + escapeHtml(f.acc) + "</b> via <b>" + escapeHtml(f.via) + "</b> on <b>" + escapeHtml(f.source) + "</b>: ";
-      const c = document.createElement("code"); c.textContent = f.err; li.appendChild(c);
-      ul.appendChild(li);
-    }
-    box.appendChild(ul);
-  } else if(state.rejected.length && !state.items.length){
-    h.textContent = state.rejected.length + " card(s) found, none carried a like-event";
-    box.appendChild(h);
-    const counts = {};
-    for(const r of state.rejected) counts[r.reason] = (counts[r.reason]||0) + 1;
-    const ul = document.createElement("ul");
-    for(const [k,v] of Object.entries(counts).sort((a,b) => b[1]-a[1])) ul.appendChild(Object.assign(document.createElement("li"), { textContent: v + " × " + k }));
-    box.appendChild(ul);
-    const p = document.createElement("p");
-    p.innerHTML = "Tick <b>show rejected cards</b> to see what was dropped, then open the diagnostics bundle — each verdict carries the markup.";
-    box.appendChild(p);
-  } else {
-    h.textContent = "Nothing collected yet";
-    box.appendChild(h);
-    const p = document.createElement("p");
-    p.innerHTML = "Paste an account and hit <b>Collect</b>. Likes sit on the profile root as <b>понравилось</b> events.";
-    box.appendChild(p);
-  }
-  const acts = document.createElement("div");
-  acts.className = "acts";
-  const b1 = document.createElement("button");
-  b1.textContent = "Show everything";
-  b1.onclick = () => { $("#minAge").value = 0; $("#maxAge").value = 0; $("#hideUndated").checked = false;
-    $("#typeFilter").value = "all"; [...$("#presets").children].forEach(x => x.classList.remove("on")); render(); };
-  acts.appendChild(b1);
-  const b2 = document.createElement("button"); b2.textContent = "Show rejected"; b2.onclick = () => { $("#showRejected").checked = true; store.set("showRejected", true); render(); }; acts.appendChild(b2);
-  const b3 = document.createElement("button"); b3.textContent = "Copy diagnostics"; b3.onclick = copyBundle; acts.appendChild(b3);
-  box.appendChild(acts);
-  $("#feed").appendChild(box);
+const box = document.createElement("div");
+box.className = "empty";
+const h = document.createElement("h2");
+if(state.lastFailures.length){
+h.textContent = "Nothing collected — every attempt failed";
+box.appendChild(h);
+const ul = document.createElement("ul");
+for(const f of state.lastFailures){
+const li = document.createElement("li");
+li.innerHTML = "<b>" + escapeHtml(f.acc) + "</b> via <b>" + escapeHtml(f.via) + "</b> on <b>" + escapeHtml(f.source) + "</b>: ";
+const c = document.createElement("code");
+c.textContent = f.err;
+li.appendChild(c);
+ul.appendChild(li);
+}
+box.appendChild(ul);
+} else if(state.rejected.length && !state.items.length){
+h.textContent = state.rejected.length + " card(s) found, none carried a like-event";
+box.appendChild(h);
+const counts = {};
+for(const r of state.rejected) counts[r.reason] = (counts[r.reason]||0) + 1;
+const ul = document.createElement("ul");
+for(const [k,v] of Object.entries(counts).sort((a,b) => b[1]-a[1])) ul.appendChild(Object.assign(document.createElement("li"), { textContent: v + " × " + k }));
+box.appendChild(ul);
+const p = document.createElement("p");
+p.innerHTML = "Tick <b>show rejected cards</b> to see what was dropped, then open the diagnostics bundle — each verdict carries the markup.";
+box.appendChild(p);
+} else {
+h.textContent = "Nothing collected yet";
+box.appendChild(h);
+const p = document.createElement("p");
+p.innerHTML = "Paste an account and hit <b>Collect</b>. Likes sit on the profile root as <b>понравилось</b> events.";
+box.appendChild(p);
+}
+const acts = document.createElement("div");
+acts.className = "acts";
+const b1 = document.createElement("button");
+b1.textContent = "Show everything";
+b1.onclick = () => { $("#minAgeH").value = 0; $("#maxAgeH").value = 0; $("#hideUndated").checked = false; $("#typeFilter").value = "all"; [...$("#presets").children].forEach(x => x.classList.remove("on")); render(); };
+acts.appendChild(b1);
+const b2 = document.createElement("button");
+b2.textContent = "Show rejected";
+b2.onclick = () => { $("#showRejected").checked = true; store.set("showRejected", true); render(); };
+acts.appendChild(b2);
+const b3 = document.createElement("button");
+b3.textContent = "Copy diagnostics";
+b3.onclick = copyBundle;
+acts.appendChild(b3);
+box.appendChild(acts);
+$("#feed").appendChild(box);
 }
 
 function cardEl(it, isRej){
-  const item = document.createElement("div");
-  item.className = "item" + (isRej ? " rej" : "");
+const item = document.createElement("div");
+item.className = "item" + (isRej ? " rej" : "");
+const t = it.url ? document.createElement("a") : document.createElement("div");
+t.className = "t";
+if(it.url){ t.href = it.url; t.target = "_blank"; t.rel = "noopener"; }
+if(!isRej){
+const a2 = ageHours(it) == null ? null : (Date.now() - it.ts) / DAY;
+const badge = document.createElement("span");
+badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old");
+badge.textContent = fmtAge(it.ts);
+t.appendChild(badge);
+}
+if(it.video){
+const v = document.createElement("video");
+v.src = it.video;
+v.controls = true;
+v.preload = "none";
+v.muted = true;
+if(it.thumb) v.poster = it.thumb;
+v.onclick = e => { e.preventDefault(); v.play().catch(()=>{}); };
+t.appendChild(v);
+} else {
+const bg = it.thumb;
+if(bg) t.style.backgroundImage = 'url("' + bg.replace(/"/g,"%22") + '")';
+else t.style.background = "linear-gradient(135deg,#2a1b24,#120e12)";
+if(it.isVideo){ const pm = document.createElement("span"); pm.className = "playmark"; pm.textContent = "▶"; t.appendChild(pm); }
+}
+if(isRej){ const g = document.createElement("span"); g.className = "badge rej"; g.textContent = it.reason; t.appendChild(g); }
+else { const g = document.createElement("span"); g.className = "badge sig"; g.textContent = it.sig; t.appendChild(g); }
+item.appendChild(t);
 
-  const t = it.url ? document.createElement("a") : document.createElement("div");
-  t.className = "t";
-  if(it.url){ t.href = it.url; t.target = "_blank"; t.rel = "noopener"; }
+const b = document.createElement("div");
+b.className = "b";
+const h = document.createElement("div");
+h.className = "h" + (it.titleIsSlug || !it.title ? " slug" : "");
+h.textContent = it.title || (it.href ? it.href : "untitled");
+b.appendChild(h);
+if(it.url){
+const u = document.createElement("div");
+u.className = "u";
+u.textContent = it.url.replace(/^https?:\/\/my\.mail\.ru/, "");
+b.appendChild(u);
+}
+const m = document.createElement("div");
+m.className = "m";
+const who = document.createElement("span");
+who.className = "who";
+who.textContent = "@" + it.account + (it.community ? " · " + it.community : "");
+m.appendChild(who);
+if(!isRej){
+const w = document.createElement("span");
+w.className = "when " + glowClass(it.ts);
+w.textContent = fmtWhen(it.ts);
+w.title = it.ts ? new Date(it.ts).toISOString() : "no date on this card";
+m.appendChild(w);
+}
+if(it.likes != null){ const s = document.createElement("span"); s.textContent = "♥ " + it.likes; m.appendChild(s); }
+if(it.comments != null){ const s = document.createElement("span"); s.textContent = "💬 " + it.comments; m.appendChild(s); }
+if(it.url){
+const link = document.createElement("a");
+link.href = it.url;
+link.target = "_blank";
+link.rel = "noopener";
+link.textContent = "open";
+m.appendChild(link);
+const cp = document.createElement("button");
+cp.className = "mini";
+cp.textContent = "copy";
+cp.onclick = async e => {
+e.preventDefault();
+try{ await navigator.clipboard.writeText(it.url); cp.textContent = "✓"; setTimeout(() => cp.textContent = "copy", 1200); }
+catch{ log("clipboard blocked","e"); }
+};
+m.appendChild(cp);
+}
+b.appendChild(m);
 
-  if(!isRej){
-    const a2 = ageDays(it);
-    const badge = document.createElement("span");
-    badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old");
-    badge.textContent = fmtAge(it.ts);
-    t.appendChild(badge);
-  }
-
-  if(it.video){
-    const v = document.createElement("video");
-    v.src = it.video; v.controls = true; v.preload = "none"; v.muted = true;
-    if(it.thumb) v.poster = it.thumb;
-    v.onclick = e => { e.preventDefault(); v.play().catch(()=>{}); };
-    t.appendChild(v);
-  } else {
-    const bg = it.thumb;
-    if(bg) t.style.backgroundImage = 'url("' + bg.replace(/"/g,"%22") + '")';
-    else t.style.background = "linear-gradient(135deg,#2a1b24,#120e12)";
-    if(it.isVideo){ const pm = document.createElement("span"); pm.className = "playmark"; pm.textContent = "▶"; t.appendChild(pm); }
-  }
-
-  if(isRej){
-    const g = document.createElement("span"); g.className = "badge rej"; g.textContent = it.reason; t.appendChild(g);
-  } else {
-    const g = document.createElement("span"); g.className = "badge sig"; g.textContent = it.sig; t.appendChild(g);
-  }
-  item.appendChild(t);
-
-  const b = document.createElement("div");
-  b.className = "b";
-  const h = document.createElement("div");
-  h.className = "h" + (it.titleIsSlug || !it.title ? " slug" : "");
-  h.textContent = it.title || (it.href ? it.href : "untitled");
-  b.appendChild(h);
-
-  if(it.url){
-    const u = document.createElement("div");
-    u.className = "u";
-    u.textContent = it.url.replace(/^https?:\/\/my\.mail\.ru/, "");
-    b.appendChild(u);
-  }
-
-  const m = document.createElement("div");
-  m.className = "m";
-  const who = document.createElement("span");
-  who.className = "who";
-  who.textContent = "@" + it.account + (it.community ? " · " + it.community : "");
-  m.appendChild(who);
-  if(it.likes != null){ const s = document.createElement("span"); s.textContent = "♥ " + it.likes; m.appendChild(s); }
-  if(it.comments != null){ const s = document.createElement("span"); s.textContent = "💬 " + it.comments; m.appendChild(s); }
-  if(it.url){
-    const link = document.createElement("a");
-    link.href = it.url; link.target = "_blank"; link.rel = "noopener"; link.textContent = "open";
-    m.appendChild(link);
-    const cp = document.createElement("button");
-    cp.className = "mini"; cp.textContent = "copy";
-    cp.onclick = async e => {
-      e.preventDefault();
-      try{ await navigator.clipboard.writeText(it.url); cp.textContent = "✓"; setTimeout(() => cp.textContent = "copy", 1200); }
-      catch{ log("clipboard blocked","e"); }
-    };
-    m.appendChild(cp);
-  }
-  b.appendChild(m);
-
-  if(!isRej && it.url && !likerReason(it)){
-    const panel = document.createElement("div");
-    panel.className = "likers";
-    panel.hidden = true;
-    const lk = document.createElement("button");
-    lk.className = "mini lkbtn" + (it.likers && it.likers.list.length ? " has" : "");
-    lk.textContent = it.likers && it.likers.list.length ? "♥ " + it.likers.list.length + " likers" : "likers";
-    lk.title = "show up to " + LIKER_CAP + " accounts who liked this post";
-    lk.onclick = e => { e.preventDefault(); toggleLikers(it, panel, lk).catch(err => {
-      lk.disabled = false; lk.classList.remove("busy");
-      panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
-      log("liker handler rejected: " + (err && err.message), "e");
-    }); };
-    m.appendChild(lk);
-    b.appendChild(panel);
-    if(it.likers){ paintLikers(panel, it.likers); panel.hidden = true; }
-  }
-
-  item.appendChild(b);
-  return item;
+if(!isRej && it.url && !likerReason(it)){
+const panel = document.createElement("div");
+panel.className = "likers";
+panel.hidden = true;
+const lk = document.createElement("button");
+lk.className = "mini lkbtn" + (it.likers && it.likers.list.length ? " has" : "");
+lk.textContent = it.likers && it.likers.list.length ? "♥ " + it.likers.list.length + " likers" : "likers";
+lk.title = "show up to " + LIKER_CAP + " accounts who liked this post";
+lk.onclick = e => {
+e.preventDefault();
+toggleLikers(it, panel, lk).catch(err => {
+lk.disabled = false;
+lk.classList.remove("busy");
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
+log("liker handler rejected: " + (err && err.message), "e");
+});
+};
+m.appendChild(lk);
+b.appendChild(panel);
+if(it.likers){ paintLikers(panel, it.likers); panel.hidden = true; }
+}
+item.appendChild(b);
+return item;
 }
 
 function render(){
-  const list = visible();
-  const showRej = $("#showRejected").checked;
-  const feed = $("#feed");
-  feed.innerHTML = "";
-  $("#count").textContent = list.length;
-  $("#likeCount").textContent = state.items.length;
-  $("#rejCount").textContent = state.rejected.length;
-
-  if(!list.length && !(showRej && state.rejected.length)){ renderEmpty(); return; }
-
-  const wrapEl = document.createElement("div");
-  wrapEl.className = "list";
-  const frag = document.createDocumentFragment();
-  for(const it of list) frag.appendChild(cardEl(it, false));
-  if(showRej) for(const r of state.rejected.slice(0, 250)) frag.appendChild(cardEl(r, true));
-  wrapEl.appendChild(frag);
-  feed.appendChild(wrapEl);
+const list = visible();
+const showRej = $("#showRejected").checked;
+const feed = $("#feed");
+feed.innerHTML = "";
+$("#count").textContent = list.length;
+$("#likeCount").textContent = state.items.length;
+$("#rejCount").textContent = state.rejected.length;
+if(!list.length && !(showRej && state.rejected.length)){ renderEmpty(); return; }
+const wrapEl = document.createElement("div");
+wrapEl.className = "list";
+const frag = document.createDocumentFragment();
+for(const it of list) frag.appendChild(cardEl(it, false));
+if(showRej) for(const r of state.rejected.slice(0, 250)) frag.appendChild(cardEl(r, true));
+wrapEl.appendChild(frag);
+feed.appendChild(wrapEl);
 }
 
 /* ---------- diagnose transports ---------- */
 async function diagnose(){
-  const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-  const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
-  if(!acc){ log("add a valid account first","e"); return; }
-  const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
-  log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
-  for(const p of PROXIES){
-    if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
-    try{
-      const r = await fetchSource(acc, source, p);
-      log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length +
-        " rejected · shape " + r.shape, r.items.length ? "s" : "w", r.text);
-    }catch(err){ log(p.id + ": " + err.message, "e"); }
-    await sleep(350);
-  }
-  log("diagnose done — click a line to see the body");
+const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
+if(!acc){ log("add a valid account first","e"); return; }
+const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
+log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
+for(const p of PROXIES){
+if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
+try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
+catch(err){ log(p.id + ": " + err.message, "e"); }
+await sleep(350);
+}
+log("diagnose done — click a line to see the body");
 }
 
 /* ---------- collect ---------- */
 async function collectAll(acc, source, transport){
-  let total = 0, page = 1, prev = null;
-  while(page <= MAX_PAGES){
-    if(state.abort) break;
-    let r;
-    try{ r = await fetchSource(acc, source, transport, page); }
-    catch(err){
-      if(page === 1) throw err;
-      log(labelOf(acc) + ": page " + page + " failed — " + err.message, "w");
-      break;
-    }
-    const n = addItems(r.items, r.rejected);
-    total += n;
-    log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" +
-      " · " + r.cands + " card(s) · " + r.rejected.length + " rejected · shape " + r.shape, n ? "s" : "w");
-    render();
-    if(!r.items.length) break;
-    if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
-    /* the profile root ignores ?page=N — identical card count and byte length means page 2+ is the
-       same document, so stop instead of burning the remaining requests */
-    if(prev && r.cands === prev.cands && r.text.length === prev.bytes){
-      log(labelOf(acc) + ": page " + page + " identical to page " + (page-1) + " — ?page ignored here, stopping","w");
-      diagNote(labelOf(acc) + " paging ignored on " + source.id + " at page " + page);
-      break;
-    }
-    prev = { cands: r.cands, bytes: r.text.length };
-    page++;
-    await sleep(700 + Math.random()*500);
-  }
-  return total;
+let total = 0, page = 1, stall = 0;
+while(page <= MAX_PAGES){
+if(state.abort) break;
+let r;
+try{ r = await fetchSource(acc, source, transport, page); }
+catch(err){ if(page === 1) throw err; log(labelOf(acc) + ": page " + page + " failed — " + err.message, "w"); break; }
+const fresh = r.items.filter(i => i.url && !state.seen.has(i.url)).length;
+const n = addItems(r.items, r.rejected);
+total += n;
+log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
+render();
+if(!r.items.length) break;
+if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
+/* the root ignores ?page=N and re-serves the same 20 cards. one page of grace absorbs a live feed shift,
+the second consecutive page with nothing new means paging is dead here. */
+if(!fresh){
+if(stall === 0){ stall = 1; log(labelOf(acc) + ": page " + page + " had nothing new — one more page to absorb a shift","w"); }
+else { log(labelOf(acc) + ": page " + page + " still nothing new — stopping","w"); diagNote(labelOf(acc) + " paging dead on " + source.id + " at page " + page); break; }
+} else stall = 0;
+page++;
+await sleep(700 + Math.random()*500);
+}
+return total;
 }
 
 /* ---------- run ---------- */
 async function run(){
-  if(state.running || state.probing) return;
-  const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-  const uniq = [...new Map(raw.map(a => [labelOf(a), a])).values()];
-  if(!uniq.length){ log("no valid accounts","e"); return; }
-
-  state.accounts = uniq;
-  state.lastFailures = [];
-  state.rejected = [];
-  store.set("accounts", $("#accounts").value);
-  state.running = true; state.abort = false;
-  $("#run").disabled = true; $("#stop").disabled = false;
-  log("start: " + uniq.length + " account(s)");
-  diagEvent("run-start", { accounts: uniq.map(labelOf), chain: buildChain().map(p => p.id) });
-
-  for(const acc of uniq){
-    if(state.abort){ log("stopped","w"); break; }
-    const chosen = srcSel.value;
-    const best = state.best.get(labelOf(acc));
-    const sourceId = best && chosen === DEFAULT_SOURCE ? best.source : chosen;
-    const source = sourceById(sourceId) || sourceById(DEFAULT_SOURCE);
-
-    let done = false;
-    for(const p of buildChain()){
-      if(state.abort) break;
-      try{
-        const added = await collectAll(acc, source, p);
-        if(added) done = true;
-        break;
-      }catch(err){
-        state.lastFailures.push({ acc: labelOf(acc), via: p.id, source: source.id, err: err.message.slice(0,180) });
-        log("fail ← " + p.id + ": " + err.message,"w");
-      }
-      await sleep(200);
-    }
-    if(!done) log(labelOf(acc) + ": nothing collected","e");
-    await sleep(800 + Math.random()*500);
-  }
-
-  state.running = false; $("#run").disabled = false; $("#stop").disabled = true;
-  render();
-  log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected",
-    state.items.length ? "s" : "w");
-  diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
+if(state.running || state.probing) return;
+const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+const uniq = [...new Map(raw.map(a => [labelOf(a), a])).values()];
+if(!uniq.length){ log("no valid accounts","e"); return; }
+state.accounts = uniq;
+state.lastFailures = [];
+state.rejected = [];
+store.set("accounts", $("#accounts").value);
+state.running = true;
+state.abort = false;
+$("#run").disabled = true;
+$("#stop").disabled = false;
+log("start: " + uniq.length + " account(s)");
+diagEvent("run-start", { accounts: uniq.map(labelOf), chain: buildChain().map(p => p.id) });
+for(const acc of uniq){
+if(state.abort){ log("stopped","w"); break; }
+const chosen = srcSel.value;
+const best = state.best.get(labelOf(acc));
+const sourceId = best && chosen === DEFAULT_SOURCE ? best.source : chosen;
+const source = sourceById(sourceId) || sourceById(DEFAULT_SOURCE);
+let done = false;
+for(const p of buildChain()){
+if(state.abort) break;
+try{ const added = await collectAll(acc, source, p); if(added) done = true; break; }
+catch(err){ state.lastFailures.push({ acc: labelOf(acc), via: p.id, source: source.id, err: err.message.slice(0,180) }); log("fail ← " + p.id + ": " + err.message,"w"); }
+await sleep(200);
+}
+if(!done) log(labelOf(acc) + ": nothing collected","e");
+await sleep(800 + Math.random()*500);
+}
+state.running = false;
+$("#run").disabled = false;
+$("#stop").disabled = true;
+render();
+log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected", state.items.length ? "s" : "w");
+diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
 }
 
 /* ---------- app-level guards ---------- */
 window.addEventListener("unhandledrejection", e => {
-  const msg = (e.reason && e.reason.message) || String(e.reason);
-  log("unhandled rejection: " + msg, "e");
-  diagNote("unhandledrejection: " + msg);
+const msg = (e.reason && e.reason.message) || String(e.reason);
+log("unhandled rejection: " + msg, "e");
+diagNote("unhandledrejection: " + msg);
 });
 window.addEventListener("error", e => {
-  log("script error: " + (e.message || "?") + " @" + (e.lineno || "?"), "e");
-  diagNote("error: " + (e.message || "?"));
+log("script error: " + (e.message || "?") + " @" + (e.lineno || "?"), "e");
+diagNote("error: " + (e.message || "?"));
 });
 
 /* ---------- wiring ---------- */
@@ -1563,7 +1469,6 @@ $("#showRejected").onchange = e => { store.set("showRejected", e.target.checked)
 $("#cookie").value = store.get("cookie", "");
 $("#cookieSave").onclick = () => { store.set("cookie", $("#cookie").value.trim()); log("cookie stored","s"); };
 $("#cookie").oninput = e => store.set("cookie", e.target.value.trim());
-
 $("#run").onclick = () => run().catch(err => log("run threw: " + err.message, "e"));
 $("#diagnose").onclick = () => diagnose().catch(err => log("diagnose threw: " + err.message, "e"));
 $("#probe").onclick = () => probe().catch(err => log("probe threw: " + err.message, "e"));
@@ -1571,89 +1476,93 @@ $("#stop").onclick = () => { state.abort = true; };
 $("#stopProbe").onclick = () => { state.abort = true; };
 $("#clear").onclick = () => { state.items = []; state.rejected = []; state.seen.clear(); state.lastFailures = []; render(); };
 $("#export").onclick = () => {
-  const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "liked-" + Date.now() + ".json";
-  a.click();
+const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "liked-" + Date.now() + ".json";
+a.click();
 };
-["#minAge","#maxAge","#hideUndated","#sort","#typeFilter"].forEach(s => { $(s).oninput = render; $(s).onchange = render; });
+["#minAgeH","#maxAgeH","#hideUndated","#sort","#typeFilter"].forEach(s => { $(s).oninput = render; $(s).onchange = render; });
 $("#presets").onclick = e => {
-  const b = e.target.closest("button"); if(!b) return;
-  $("#minAge").value = b.dataset.min; $("#maxAge").value = b.dataset.max;
-  [...$("#presets").children].forEach(x => x.classList.toggle("on", x === b));
-  render();
+const b = e.target.closest("button");
+if(!b) return;
+$("#minAgeH").value = 0;
+$("#maxAgeH").value = b.dataset.max;
+[...$("#presets").children].forEach(x => x.classList.toggle("on", x === b));
+render();
 };
-
 $("#logCopy").onclick = async () => {
-  const text = [...$("#log").children].map(d => d.textContent).join("\n") + "\n\n" + buildBundle();
-  try{ await navigator.clipboard.writeText(text); log("log + diagnostics copied (" + text.length + " bytes)","s"); }
-  catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
+const text = [...$("#log").children].map(d => d.textContent).join("\n") + "\n\n" + buildBundle();
+try{ await navigator.clipboard.writeText(text); log("log + diagnostics copied (" + text.length + " bytes)","s"); }
+catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
 };
 $("#logClear").onclick = () => { $("#log").innerHTML = ""; };
-
 $("#pasteGo").onclick = () => {
-  const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
-  const html = $("#pasteHtml").value;
-  if(html.length < 200){ log("paste the full page source","e"); return; }
-  const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
-  const parsed = parseHtml(html, acc, source.build(acc), true, "paste");
-  if(!parsed.items.length){
-    log(labelOf(acc) + ": 0 like-events of " + parsed.cands + " card(s) — " + parsed.rejected.length + " rejected","e");
-    state.rejected = parsed.rejected;
-    $("#showRejected").checked = true;
-    render();
-    return;
-  }
-  log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s))","s");
-  render();
+const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
+const html = $("#pasteHtml").value;
+if(html.length < 200){ log("paste the full page source","e"); return; }
+const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
+const parsed = parseHtml(html, acc, source.build(acc), true, "paste");
+if(!parsed.items.length){
+log(labelOf(acc) + ": 0 like-events of " + parsed.cands + " card(s) — " + parsed.rejected.length + " rejected","e");
+state.rejected = parsed.rejected;
+$("#showRejected").checked = true;
+render();
+return;
+}
+log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s))","s");
+render();
 };
-
 $("#diagOn").checked = true;
 $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
 $("#diagDl").onclick = () => {
-  const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts,
-    probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker,
-    likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "mailru-diag-" + Date.now() + ".json";
-  a.click();
+const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "mailru-diag-" + Date.now() + ".json";
+a.click();
 };
-$("#diagClear").onclick = () => { diag.events = []; diag.verdicts = []; diag.probe = []; diag.funnel = []; diag.notes = []; diag.liker = []; bumpDiagCount(); log("diagnostics buffer reset","s"); };
+$("#diagClear").onclick = () => {
+diag.events = []; diag.verdicts = []; diag.probe = []; diag.funnel = []; diag.notes = []; diag.liker = [];
+bumpDiagCount();
+log("diagnostics buffer reset","s");
+};
 
 /* ---------- identity ---------- */
 async function identify(){
-  const box = $("#ident");
-  const rows = [];
-  const add = (k, v, cls) => rows.push("<b>" + k + ":</b> <span class='" + (cls||"") + "'>" + String(v) + "</span>");
-  add("running hash", SELF_HASH);
-  add("file last-modified", document.lastModified);
-  const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
-  add("service-worker", sw ? sw.scriptURL : "none", sw ? "stale" : "clean");
-  let verdictText = "";
-  try{
-    const res = await fetch(location.pathname + "?probe=" + Date.now(), { cache:"no-store" });
-    const served = await res.text();
-    const m = /<script>([\s\S]*?)<\/script>/.exec(served);
-    const sha = m ? fnv(m[1]) : "no-script-tag";
-    add("server copy hash", sha);
-    verdictText = sha === SELF_HASH
-      ? "<span class='clean'>server copy matches what is running</span>"
-      : "<span class='stale'>STALE — server is serving a different file</span>";
-  }catch(err){ verdictText = "self-fetch failed — cannot compare"; }
-  box.innerHTML = rows.join("<br>") + "<br><br>" + verdictText;
+const box = $("#ident");
+const rows = [];
+const add = (k, v, cls) => rows.push("<b>" + k + ":</b> <span class='" + (cls||"") + "'>" + String(v) + "</span>");
+add("running hash", SELF_HASH);
+add("file last-modified", document.lastModified);
+const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+add("service-worker", sw ? sw.scriptURL : "none", sw ? "stale" : "clean");
+let verdictText = "";
+try{
+const res = await fetch(location.pathname + "?probe=" + Date.now(), { cache:"no-store" });
+const served = await res.text();
+const m = /<script>([\s\S]*?)<\/script>/.exec(served);
+const sha = m ? fnv(m[1]) : "no-script-tag";
+add("server copy hash", sha);
+verdictText = sha === SELF_HASH ? "<span class='clean'>server copy matches what is running</span>" : "<span class='stale'>STALE — server is serving a different file</span>";
+clearOriginDown();
+}catch(err){
+verdictText = "self-fetch failed — cannot compare";
+noteOriginDown();
+}
+box.innerHTML = rows.join("<br>") + "<br><br>" + verdictText;
 }
 $("#identCopy").onclick = async () => {
-  const t = $("#ident").textContent;
-  try{ await navigator.clipboard.writeText(t); log("identity copied","s"); } catch{ log("copy blocked","e"); }
+const t = $("#ident").textContent;
+try{ await navigator.clipboard.writeText(t); log("identity copied","s"); }
+catch{ log("copy blocked","e"); }
 };
 $("#identPurge").onclick = async () => {
-  try{ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }catch{}
-  try{ for(const k of await caches.keys()) await caches.delete(k); }catch{}
-  log("caches cleared — reloading","w");
-  location.replace(location.pathname + "?fresh=" + Date.now());
+try{ for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); }catch{}
+try{ for(const k of await caches.keys()) await caches.delete(k); }catch{}
+log("caches cleared — reloading","w");
+location.replace(location.pathname + "?fresh=" + Date.now());
 };
 
 captureEnv();

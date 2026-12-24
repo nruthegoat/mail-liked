@@ -126,7 +126,7 @@ const readJson = req => new Promise((resolve, reject) => {
 });
 
 /* ---------- venice diagnostics ---------- */
-const VDIAG_MAX = 80;
+const VDIAG_MAX = 120;
 const vdiag = [];
 const provisionLog = [];
 const SOLVER_KEY_PRESENT = () => !!process.env.CAPSOLVER_KEY;
@@ -139,8 +139,8 @@ function vd(kind, data){
   if (vdiag.length > VDIAG_MAX) vdiag.shift();
 }
 function plog(text, stream){
-  provisionLog.push({ t: Date.now(), stream: stream || "out", text: String(text).slice(0, 400) });
-  if (provisionLog.length > 200) provisionLog.shift();
+  provisionLog.push({ t: Date.now(), stream: stream || "out", text: String(text).slice(0, 500) });
+  if (provisionLog.length > 300) provisionLog.shift();
 }
 
 const vconfig = () => ({
@@ -272,8 +272,54 @@ async function veniceChat(req, res){
 
 /* ---------- provisioning ---------- */
 const PROVISION_MAX = 2;
-const PROVISION_TIMEOUT = 180000;
+const PROVISION_TIMEOUT = 90000;
 const PROVISION_COOLDOWN = 20000;
+const STEP = 3500;
+
+const CLICKABLE = "button, a, [role=button], [role=link], input[type=submit], [class*=wallet], [class*=provider], [class*=sso]";
+
+async function inventory(page){
+  try{
+    return await page.evaluate(sel => {
+      const out = [];
+      let i = 0;
+      for (const el of document.querySelectorAll(sel)){
+        if (i++ > 150) break;
+        const label = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ");
+        if (!label || label.length > 90) continue;
+        const vis = el.offsetParent !== null || el.getClientRects().length;
+        out.push([el.tagName.toLowerCase(), el.getAttribute("role") || "-", vis ? "vis" : "hid",
+          (el.className || "").toString().slice(0, 50), label.slice(0, 70)].join(" | "));
+      }
+      return { url: location.href, items: out };
+    }, CLICKABLE);
+  }catch(e){ return { url: "?", items: [], err: e.message }; }
+}
+
+async function clickAny(page, pattern, label){
+  try{
+    const hit = await page.evaluate(([sel, src]) => {
+      const re = new RegExp(src, "i");
+      const els = [...document.querySelectorAll(sel)];
+      const el = els.find(e => re.test(e.innerText || e.value || e.getAttribute("aria-label") || ""));
+      if (!el) return null;
+      el.scrollIntoView({ block: "center" });
+      el.click();
+      return (el.innerText || el.value || "").trim().slice(0, 60);
+    }, [CLICKABLE, pattern.source]);
+    vd("provision-click", { label, hit });
+    plog("click " + label + " → " + (hit || "MISS"));
+    return hit;
+  }catch(e){
+    vd("provision-click", { label, err: e.message });
+    return null;
+  }
+}
+
+async function shot(page, name){
+  try{ await page.screenshot({ path: path.join(ROOT, name), fullPage: true }); }
+  catch(e){ /* page may be gone */ }
+}
 
 async function solveTurnstile(sitekey, url){
   const key = process.env.CAPSOLVER_KEY;
@@ -305,9 +351,11 @@ async function provisionOne(){
   const { chromium } = await import("playwright");
   const { Wallet } = await import("ethers");
   const wallet = Wallet.createRandom();
+  vd("provision-addr", { addr: wallet.address });
 
   const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
   const kill = setTimeout(() => { try{ browser.close(); }catch{} }, PROVISION_TIMEOUT);
+  let closed = false;
 
   try{
     const ctx = await browser.newContext({
@@ -315,71 +363,117 @@ async function provisionOne(){
       viewport: { width: 1280, height: 900 },
       locale: "en-US"
     });
+    ctx.on("close", () => { closed = true; });
 
     await ctx.addInitScript(`
       window.__vnAddr = "${wallet.address}";
+      const fire = (n, a) => { try{ (window.ethereum._handlers[n] || []).forEach(f => f(a)); }catch(e){} };
       window.ethereum = {
-        isMetaMask: true, _handlers: {},
+        isMetaMask: true, isConnected(){ return true; }, _handlers: {},
+        on(n, f){ (this._handlers[n] = this._handlers[n] || []).push(f); },
+        removeListener(n, f){ this._handlers[n] = (this._handlers[n] || []).filter(x => x !== f); },
+        removeAllListeners(){ this._handlers = {}; },
         async request({ method, params }){
-          if (method === "eth_requestAccounts" || method === "eth_accounts") return [window.__vnAddr];
+          if (method === "eth_requestAccounts"){
+            setTimeout(() => { fire("connect", { chainId: "0x1" }); fire("accountsChanged", [window.__vnAddr]); }, 0);
+            return [window.__vnAddr];
+          }
+          if (method === "eth_accounts") return [window.__vnAddr];
           if (method === "eth_chainId") return "0x1";
+          if (method === "net_version") return "1";
+          if (method === "eth_blockNumber") return "0x1";
           if (method === "personal_sign" || method === "eth_sign") return await window.__vnSign(params[0]);
+          if (method === "eth_signTypedData_v4") return await window.__vnSignTyped(JSON.parse(params[1]));
           if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
+          if (method === "wallet_getCapabilities") return {};
           return null;
-        },
-        on(e, f){ (this._handlers[e] = this._handlers[e] || []).push(f); },
-        removeListener(){}, isConnected(){ return true; }
+        }
       };
+      window.__isInjected = true;
     `);
     await ctx.exposeFunction("__vnSign", m => wallet.signMessage(m));
+    await ctx.exposeFunction("__vnSignTyped", j => wallet.signTypedData(
+      j.domain, { Person: j.types.Person || [{ name: "wallet", type: "address" },
+        { name: "statement", type: "string" }] }, j.message
+    ).catch(() => wallet.signMessage(JSON.stringify(j.message))));
 
     const page = await ctx.newPage();
-    page.on("console", m => { if (m.type() === "error") vd("provision-console", { text: m.text().slice(0, 200) }); });
+    page.on("pageerror", e => vd("provision-pageerror", { msg: String(e.message).slice(0, 160) }));
+    ctx.on("page", p => { p.on("pageerror", e => vd("provision-pageerror", { msg: String(e.message).slice(0, 160) })); });
 
-    await page.goto(VENICE_BASE + "/sign-in", { waitUntil: "domcontentloaded", timeout: 45000 });
-    await page.waitForTimeout(2500);
+    let reached = null;
+    for (const entry of ["/sign-up", "/sign-in"]){
+      if (closed) break;
+      await page.goto(VENICE_BASE + entry, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
+      await page.waitForTimeout(STEP);
+      await clickAny(page, /accept all|accept|agree|got it|allow all|ok/i, "consent");
+      await page.waitForTimeout(800);
+      const inv = await inventory(page);
+      vd("inventory", { step: "entry" + entry, url: inv.url, n: inv.items.length, items: inv.items.slice(0, 60) });
+      await shot(page, "provision-step1.png");
+      if (await clickAny(page, /wallet|web3|crypto|ethereum|metamask/i, "wallet-entry")){
+        reached = entry;
+        break;
+      }
+    }
+    if (!reached){
+      await shot(page, "provision-fail.png");
+      plog("no wallet entry on sign-up or sign-in", "err");
+      return null;
+    }
+    await page.waitForTimeout(STEP);
 
-    const walletBtn = page.getByRole("button", { name: /wallet|web3|crypto/i }).first();
-    if (await walletBtn.count()) await walletBtn.click();
-    else vd("provision-warn", { why: "no wallet button" });
-    await page.waitForTimeout(1500);
+    const inv2 = await inventory(page);
+    vd("inventory", { step: "after-entry", url: inv2.url, n: inv2.items.length, items: inv2.items.slice(0, 60) });
+    await shot(page, "provision-step2.png");
 
-    const injected = page.getByRole("button", { name: /browser|injected|metamask/i }).first();
-    if (await injected.count()) await injected.click();
-    else vd("provision-warn", { why: "no injected-wallet button" });
-    await page.waitForTimeout(3000);
+    await clickAny(page, /browser wallet|injected|browser extension|metamask|browser|extension/i, "provider");
+    await page.waitForTimeout(STEP);
+
+    const inv3 = await inventory(page);
+    vd("inventory", { step: "after-provider", url: inv3.url, n: inv3.items.length, items: inv3.items.slice(0, 60) });
+    await shot(page, "provision-step3.png");
+
+    await clickAny(page, /^(sign|sign in|verify|continue|approve|confirm|authorize)$/i, "confirm");
+    await page.waitForTimeout(STEP);
 
     const sitekey = await page.evaluate(() => {
       const el = document.querySelector("[data-sitekey], .cf-turnstile");
       return el && el.getAttribute("data-sitekey");
-    });
+    }).catch(() => null);
     if (sitekey){
       vd("provision-turnstile", { sitekey });
-      const token = await solveTurnstile(sitekey, VENICE_BASE + "/sign-in");
+      const token = await solveTurnstile(sitekey, page.url());
       if (token){
         await page.evaluate(t => {
           const input = document.querySelector('[name="cf-turnstile-response"]');
           if (input){ input.value = t; input.dispatchEvent(new Event("change", { bubbles: true })); }
-        }, token);
+        }, token).catch(() => {});
         vd("provision-token", { ok: true });
+        await page.waitForTimeout(STEP);
       } else vd("provision-token", { ok: false });
     }
 
-    for (let i = 0; i < 40; i++){
+    for (let i = 0; i < 18; i++){
+      if (closed) break;
       await new Promise(r => setTimeout(r, 1500));
-      const cookies = await ctx.cookies(VENICE_BASE);
-      if (cookies.length >= 2 && !/sign-in/.test(page.url())){
+      const cookies = await ctx.cookies(VENICE_BASE).catch(() => null);
+      if (!cookies) break;
+      const url = page.url();
+      if (cookies.length >= 2 && !/sign-(in|up)/.test(url)){
+        vd("provision-ok-url", { url });
         return cookies.map(c => `${c.name}=${c.value}`).join("; ");
       }
     }
 
-    try{ await page.screenshot({ path: path.join(ROOT, "provision-fail.png"), fullPage: true }); }catch{}
-    vd("provision-screenshot", { path: "provision-fail.png" });
-    plog("no session — see provision-fail.png", "err");
+    await shot(page, "provision-fail.png");
+    const invf = await inventory(page);
+    vd("inventory", { step: "final", url: invf.url, n: invf.items.length, items: invf.items.slice(0, 60) });
+    plog("no session — see provision-fail.png + step shots", "err");
     return null;
   } finally {
     clearTimeout(kill);
-    try{ await browser.close(); }catch{}
+    if (!closed) { try{ await browser.close(); }catch{} }
   }
 }
 
@@ -423,6 +517,26 @@ function provision(want){
   return need;
 }
 
+/* one-shot page inspection, no account created */
+async function inspectPage(){
+  const { chromium } = await import("playwright");
+  const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
+  try{
+    const ctx = await browser.newContext({ userAgent: VENICE_UA, viewport: { width: 1280, height: 900 }, locale: "en-US" });
+    await ctx.addInitScript("window.ethereum = { isMetaMask: true, async request(){ return null; }, on(){}, removeListener(){} };");
+    const page = await ctx.newPage();
+    const out = [];
+    for (const entry of ["/sign-up", "/sign-in"]){
+      await page.goto(VENICE_BASE + entry, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
+      await page.waitForTimeout(3000);
+      const inv = await inventory(page);
+      out.push({ entry, ...inv });
+      await shot(page, "inspect" + entry.replace(/\//g, "-") + ".png");
+    }
+    return out;
+  } finally { try{ await browser.close(); }catch{} }
+}
+
 /* ---------- router ---------- */
 const server = http.createServer(async (req, res) => {
   try{
@@ -434,6 +548,10 @@ const server = http.createServer(async (req, res) => {
     if (p.startsWith("/api/venice/")){
       if (p === "/api/venice/diag" && req.method === "GET"){
         return json(res, 200, { config: vconfig(), events: vdiag, provision: provisionLog });
+      }
+      if (p === "/api/venice/inspect" && req.method === "GET"){
+        try{ return json(res, 200, { pages: await inspectPage() }); }
+        catch(e){ return json(res, 500, { error: e.message }); }
       }
       if (p === "/api/venice/accounts" && req.method === "GET"){
         return json(res, 200, {

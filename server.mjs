@@ -5,13 +5,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const SERVER_BUILD = "v5.6-server";
 const PORT = process.env.PORT || 8787;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
 const UA_MOBILE = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Mobile Safari/537.36";
 const ALLOW = /(^|\.)(mail\.ru|my\.mail\.ru|foto\.mail\.ru|cdn-vk\.net)$/i;
 
-/* venice */
 const VENICE_BASE = process.env.VENICE_BASE || "https://venice.ai";
 const VENICE_CHAT = process.env.VENICE_CHAT_PATH || "/api/chat";
 const VENICE_UA = process.env.VENICE_UA || UA;
@@ -19,16 +19,13 @@ const VENICE_DAILY = Number(process.env.VENICE_DAILY || 10);
 const STORE_FILE = path.join(ROOT, "venice-accounts.json");
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
-
 process.on("uncaughtException", e => log("uncaughtException", (e && e.stack) || e));
 process.on("unhandledRejection", e => log("unhandledRejection", (e && e.stack) || e));
 
 function send(res, status, type, body){
   if (res.writableEnded || res.destroyed || res.headersSent) return;
-  try{
-    res.writeHead(status, { "content-type": type, "cache-control": "no-store" });
-    res.end(body);
-  }catch(e){ log("send failed", e.message); }
+  try{ res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); }
+  catch(e){ log("send failed", e.message); }
 }
 const json = (res, status, obj) => send(res, status, "application/json; charset=utf-8", JSON.stringify(obj));
 
@@ -37,7 +34,6 @@ function proxy(target, cookie, res, depth = 0){
   let u;
   try { u = new URL(target); } catch { return send(res, 400, "text/plain", "bad url"); }
   if (!ALLOW.test(u.hostname)) return send(res, 400, "text/plain", "host not allowed: " + u.hostname);
-
   const mobile = /^m\./i.test(u.hostname);
   const headers = {
     "user-agent": mobile ? UA_MOBILE : UA,
@@ -47,16 +43,8 @@ function proxy(target, cookie, res, depth = 0){
     "upgrade-insecure-requests": "1"
   };
   if (cookie) headers["cookie"] = cookie;
-
-  const req = https.request({
-    hostname: u.hostname, path: u.pathname + u.search, method: "GET",
-    headers, timeout: 30000
-  });
-
-  res.on("close", () => {
-    if (!res.writableEnded){ try { req.destroy(); } catch {} }
-  });
-
+  const req = https.request({ hostname: u.hostname, path: u.pathname + u.search, method: "GET", headers, timeout: 30000 });
+  res.on("close", () => { if (!res.writableEnded){ try { req.destroy(); } catch {} } });
   req.on("response", r => {
     if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && depth < 4){
       r.resume();
@@ -77,7 +65,6 @@ function proxy(target, cookie, res, depth = 0){
       }catch(e){ log("write failed", e.message); }
     });
   });
-
   req.on("timeout", () => { try { req.destroy(); } catch {} send(res, 504, "text/plain", "upstream timeout"); });
   req.on("error", e => { if (!res.headersSent) send(res, 502, "text/plain", "upstream error: " + e.message); });
   res.on("error", e => log("client error", e.message));
@@ -88,11 +75,7 @@ function proxy(target, cookie, res, depth = 0){
 let vault = [];
 try{ vault = JSON.parse(fs.readFileSync(STORE_FILE, "utf8")); }catch{}
 if(!Array.isArray(vault)) vault = [];
-
-const saveVault = () => {
-  try{ fs.writeFileSync(STORE_FILE, JSON.stringify(vault, null, 2)); }
-  catch(e){ log("vault save failed", e.message); }
-};
+const saveVault = () => { try{ fs.writeFileSync(STORE_FILE, JSON.stringify(vault, null, 2)); } catch(e){ log("vault save failed", e.message); } };
 
 const nid = () => Math.random().toString(36).slice(2, 10);
 const publicView = a => ({
@@ -103,9 +86,7 @@ const publicView = a => ({
 
 function rollDay(a){
   if (!a.dayStart || Date.now() - a.dayStart >= 86400000){
-    a.dayStart = Date.now();
-    a.sentToday = 0;
-    a.exhausted = false;
+    a.dayStart = Date.now(); a.sentToday = 0; a.exhausted = false;
   }
 }
 function usable(a){ rollDay(a); return !a.dead && !a.exhausted && a.sentToday < VENICE_DAILY; }
@@ -125,32 +106,32 @@ const readJson = req => new Promise((resolve, reject) => {
   req.on("error", reject);
 });
 
-/* ---------- venice diagnostics ---------- */
-const VDIAG_MAX = 120;
-const vdiag = [];
-const provisionLog = [];
+/* ---------- diagnostics ---------- */
+const INV_MAX = 300, CON_MAX = 80;
+const inv = [], con = [], provisionLog = [];
 const SOLVER_KEY_PRESENT = () => !!process.env.CAPSOLVER_KEY;
-let provisioning = 0;
-let provisionCooldown = 0;
-let lastProvisionError = "";
+let provisioning = 0, provisionCooldown = 0, lastProvisionError = "";
 
-function vd(kind, data){
-  vdiag.push({ t: Date.now(), kind, ...data });
-  if (vdiag.length > VDIAG_MAX) vdiag.shift();
+function vd(kind, data){ inv.push({ t: Date.now(), kind, ...data }); if (inv.length > INV_MAX) inv.shift(); }
+function conEvent(text){
+  const t = String(text).slice(0, 220);
+  const hit = con.find(c => c.text === t);
+  if (hit){ hit.n++; hit.last = Date.now(); return; }
+  con.push({ t: Date.now(), text: t, n: 1 });
+  if (con.length > CON_MAX) con.shift();
 }
 function plog(text, stream){
   provisionLog.push({ t: Date.now(), stream: stream || "out", text: String(text).slice(0, 500) });
   if (provisionLog.length > 300) provisionLog.shift();
 }
-
 const vconfig = () => ({
-  base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
+  build: SERVER_BUILD, base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
   solver: SOLVER_KEY_PRESENT(), vaultSize: vault.length,
   ready: vault.filter(usable).length, provisioning,
   lastError: lastProvisionError, cooled: Date.now() < provisionCooldown
 });
 
-/* upstream call, transparent rotation */
+/* ---------- chat ---------- */
 async function veniceChat(req, res){
   let body;
   try{ body = await readJson(req); }catch(e){ return json(res, 400, { error: e.message }); }
@@ -194,11 +175,7 @@ async function veniceChat(req, res){
                  ...m.images.map(u => ({ type: "image_url", image_url: { url: u } }))]
               : (m.content || "")
           })),
-          stream: true,
-          temperature: 0.7,
-          topP: 0.9,
-          maxTokens: 4096,
-          stripThinkingResponse: false
+          stream: true, temperature: 0.7, topP: 0.9, maxTokens: 4096, stripThinkingResponse: false
         })
       });
     }catch(e){
@@ -230,9 +207,7 @@ async function veniceChat(req, res){
       if (/text\/html/.test(ctype)) vd("contract-mismatch", { why: "html body on error", status: up.status });
       continue;
     }
-    if (/text\/html/.test(ctype)){
-      vd("contract-mismatch", { why: "200 text/html — likely a page, not the API", path: VENICE_CHAT });
-    }
+    if (/text\/html/.test(ctype)) vd("contract-mismatch", { why: "200 text/html — likely a page, not the API", path: VENICE_CHAT });
 
     res.writeHead(200, {
       "content-type": ctype || "text/event-stream; charset=utf-8",
@@ -250,17 +225,11 @@ async function veniceChat(req, res){
     let bytes = 0, first = true;
     try{
       for await (const chunk of up.body){
-        if (first){
-          vd("first-bytes", { head: Buffer.from(chunk).toString("utf8").slice(0, 240) });
-          first = false;
-        }
+        if (first){ vd("first-bytes", { head: Buffer.from(chunk).toString("utf8").slice(0, 240) }); first = false; }
         bytes += chunk.length;
         res.write(chunk);
       }
-    }catch(e){
-      vd("stream-broke", { err: e.message, bytes });
-      log("stream broke", e.message);
-    }
+    }catch(e){ vd("stream-broke", { err: e.message, bytes }); log("stream broke", e.message); }
     vd("stream-end", { bytes, acct: acct.id, ms: Date.now() - t0 });
     res.end();
     log("venice", acct.id, "served", messages.length, "msgs in", Date.now() - t0, "ms");
@@ -271,16 +240,12 @@ async function veniceChat(req, res){
 }
 
 /* ---------- provisioning ---------- */
-const PROVISION_MAX = 2;
-const PROVISION_TIMEOUT = 90000;
-const PROVISION_COOLDOWN = 20000;
-const STEP = 3500;
-
+const PROVISION_MAX = 2, PROVISION_TIMEOUT = 90000, PROVISION_COOLDOWN = 20000, STEP = 3500;
 const CLICKABLE = "button, a, [role=button], [role=link], input[type=submit], [class*=wallet], [class*=provider], [class*=sso]";
 
-async function inventory(page){
+async function inventory(page, step){
   try{
-    return await page.evaluate(sel => {
+    const r = await page.evaluate(sel => {
       const out = [];
       let i = 0;
       for (const el of document.querySelectorAll(sel)){
@@ -293,7 +258,9 @@ async function inventory(page){
       }
       return { url: location.href, items: out };
     }, CLICKABLE);
-  }catch(e){ return { url: "?", items: [], err: e.message }; }
+    vd("inventory", { step, url: r.url, n: r.items.length, items: r.items.slice(0, 70) });
+    return r;
+  }catch(e){ vd("inventory", { step, err: e.message }); return { url: "?", items: [] }; }
 }
 
 async function clickAny(page, pattern, label){
@@ -310,15 +277,11 @@ async function clickAny(page, pattern, label){
     vd("provision-click", { label, hit });
     plog("click " + label + " → " + (hit || "MISS"));
     return hit;
-  }catch(e){
-    vd("provision-click", { label, err: e.message });
-    return null;
-  }
+  }catch(e){ vd("provision-click", { label, err: e.message }); return null; }
 }
 
 async function shot(page, name){
-  try{ await page.screenshot({ path: path.join(ROOT, name), fullPage: true }); }
-  catch(e){ /* page may be gone */ }
+  try{ await page.screenshot({ path: path.join(ROOT, name), fullPage: true }); }catch(e){}
 }
 
 async function solveTurnstile(sitekey, url){
@@ -327,10 +290,7 @@ async function solveTurnstile(sitekey, url){
   try{
     const create = await fetch("https://api.capsolver.com/createTask", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        clientKey: key,
-        task: { type: "AntiTurnstileTaskProxyLess", websiteURL: url, websiteKey: sitekey }
-      })
+      body: JSON.stringify({ clientKey: key, task: { type: "AntiTurnstileTaskProxyLess", websiteURL: url, websiteKey: sitekey } })
     }).then(r => r.json());
     if (!create.taskId){ vd("solver-error", { why: "no taskId", res: create }); return null; }
     for (let i = 0; i < 40; i++){
@@ -347,6 +307,11 @@ async function solveTurnstile(sitekey, url){
   return null;
 }
 
+function attachConsole(page){
+  page.on("console", m => { if (m.type() === "error") conEvent(m.text()); });
+  page.on("pageerror", e => conEvent("pageerror: " + e.message));
+}
+
 async function provisionOne(){
   const { chromium } = await import("playwright");
   const { Wallet } = await import("ethers");
@@ -358,11 +323,7 @@ async function provisionOne(){
   let closed = false;
 
   try{
-    const ctx = await browser.newContext({
-      userAgent: VENICE_UA,
-      viewport: { width: 1280, height: 900 },
-      locale: "en-US"
-    });
+    const ctx = await browser.newContext({ userAgent: VENICE_UA, viewport: { width: 1280, height: 900 }, locale: "en-US" });
     ctx.on("close", () => { closed = true; });
 
     await ctx.addInitScript(`
@@ -383,7 +344,6 @@ async function provisionOne(){
           if (method === "net_version") return "1";
           if (method === "eth_blockNumber") return "0x1";
           if (method === "personal_sign" || method === "eth_sign") return await window.__vnSign(params[0]);
-          if (method === "eth_signTypedData_v4") return await window.__vnSignTyped(JSON.parse(params[1]));
           if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
           if (method === "wallet_getCapabilities") return {};
           return null;
@@ -392,29 +352,21 @@ async function provisionOne(){
       window.__isInjected = true;
     `);
     await ctx.exposeFunction("__vnSign", m => wallet.signMessage(m));
-    await ctx.exposeFunction("__vnSignTyped", j => wallet.signTypedData(
-      j.domain, { Person: j.types.Person || [{ name: "wallet", type: "address" },
-        { name: "statement", type: "string" }] }, j.message
-    ).catch(() => wallet.signMessage(JSON.stringify(j.message))));
 
     const page = await ctx.newPage();
-    page.on("pageerror", e => vd("provision-pageerror", { msg: String(e.message).slice(0, 160) }));
-    ctx.on("page", p => { p.on("pageerror", e => vd("provision-pageerror", { msg: String(e.message).slice(0, 160) })); });
+    attachConsole(page);
+    ctx.on("page", attachConsole);
 
     let reached = null;
     for (const entry of ["/sign-up", "/sign-in"]){
       if (closed) break;
       await page.goto(VENICE_BASE + entry, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
       await page.waitForTimeout(STEP);
-      await clickAny(page, /accept all|accept|agree|got it|allow all|ok/i, "consent");
+      await clickAny(page, /accept all|accept|agree|got it|allow all|^ok$/i, "consent");
       await page.waitForTimeout(800);
-      const inv = await inventory(page);
-      vd("inventory", { step: "entry" + entry, url: inv.url, n: inv.items.length, items: inv.items.slice(0, 60) });
+      await inventory(page, "entry" + entry);
       await shot(page, "provision-step1.png");
-      if (await clickAny(page, /wallet|web3|crypto|ethereum|metamask/i, "wallet-entry")){
-        reached = entry;
-        break;
-      }
+      if (await clickAny(page, /wallet|web3|crypto|ethereum|metamask/i, "wallet-entry")){ reached = entry; break; }
     }
     if (!reached){
       await shot(page, "provision-fail.png");
@@ -422,16 +374,12 @@ async function provisionOne(){
       return null;
     }
     await page.waitForTimeout(STEP);
-
-    const inv2 = await inventory(page);
-    vd("inventory", { step: "after-entry", url: inv2.url, n: inv2.items.length, items: inv2.items.slice(0, 60) });
+    await inventory(page, "after-entry");
     await shot(page, "provision-step2.png");
 
     await clickAny(page, /browser wallet|injected|browser extension|metamask|browser|extension/i, "provider");
     await page.waitForTimeout(STEP);
-
-    const inv3 = await inventory(page);
-    vd("inventory", { step: "after-provider", url: inv3.url, n: inv3.items.length, items: inv3.items.slice(0, 60) });
+    await inventory(page, "after-provider");
     await shot(page, "provision-step3.png");
 
     await clickAny(page, /^(sign|sign in|verify|continue|approve|confirm|authorize)$/i, "confirm");
@@ -465,10 +413,8 @@ async function provisionOne(){
         return cookies.map(c => `${c.name}=${c.value}`).join("; ");
       }
     }
-
     await shot(page, "provision-fail.png");
-    const invf = await inventory(page);
-    vd("inventory", { step: "final", url: invf.url, n: invf.items.length, items: invf.items.slice(0, 60) });
+    await inventory(page, "final");
     plog("no session — see provision-fail.png + step shots", "err");
     return null;
   } finally {
@@ -497,13 +443,11 @@ function provision(want){
           created: Date.now(), lastUsed: 0, sentToday: 0, dayStart: Date.now(),
           dead: false, exhausted: false
         };
-        vault.push(acct);
-        saveVault();
+        vault.push(acct); saveVault();
         vd("provision-ok", { id: acct.id, total: vault.length });
         plog("ok — " + acct.id + " (" + vault.length + " total)");
         log("provision ok", vault.length, "total");
-        lastProvisionError = "";
-        provisionCooldown = 0;
+        lastProvisionError = ""; provisionCooldown = 0;
       })
       .catch(e => {
         vd("provision-fail", { err: e.message });
@@ -517,7 +461,6 @@ function provision(want){
   return need;
 }
 
-/* one-shot page inspection, no account created */
 async function inspectPage(){
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
@@ -525,12 +468,13 @@ async function inspectPage(){
     const ctx = await browser.newContext({ userAgent: VENICE_UA, viewport: { width: 1280, height: 900 }, locale: "en-US" });
     await ctx.addInitScript("window.ethereum = { isMetaMask: true, async request(){ return null; }, on(){}, removeListener(){} };");
     const page = await ctx.newPage();
+    attachConsole(page);
     const out = [];
     for (const entry of ["/sign-up", "/sign-in"]){
       await page.goto(VENICE_BASE + entry, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
       await page.waitForTimeout(3000);
-      const inv = await inventory(page);
-      out.push({ entry, ...inv });
+      const r = await inventory(page, "inspect" + entry);
+      out.push({ entry, ...r });
       await shot(page, "inspect" + entry.replace(/\//g, "-") + ".png");
     }
     return out;
@@ -542,23 +486,17 @@ const server = http.createServer(async (req, res) => {
   try{
     const here = new URL(req.url, "http://x");
     const p = here.pathname;
-
     if (p === "/health") return send(res, 200, "text/plain", "ok");
 
     if (p.startsWith("/api/venice/")){
-      if (p === "/api/venice/diag" && req.method === "GET"){
-        return json(res, 200, { config: vconfig(), events: vdiag, provision: provisionLog });
-      }
+      if (p === "/api/venice/version") return json(res, 200, { build: SERVER_BUILD, pid: process.pid, up: Math.round(process.uptime()) });
+      if (p === "/api/venice/diag" && req.method === "GET") return json(res, 200, { config: vconfig(), events: inv, console: con, provision: provisionLog });
       if (p === "/api/venice/inspect" && req.method === "GET"){
         try{ return json(res, 200, { pages: await inspectPage() }); }
         catch(e){ return json(res, 500, { error: e.message }); }
       }
       if (p === "/api/venice/accounts" && req.method === "GET"){
-        return json(res, 200, {
-          accounts: vault.map(publicView), limit: VENICE_DAILY,
-          provisioning, lastError: lastProvisionError,
-          cooled: Date.now() < provisionCooldown
-        });
+        return json(res, 200, { accounts: vault.map(publicView), limit: VENICE_DAILY, provisioning, lastError: lastProvisionError, cooled: Date.now() < provisionCooldown });
       }
       if (p === "/api/venice/accounts" && req.method === "POST"){
         const b = await readJson(req).catch(() => ({}));
@@ -584,14 +522,9 @@ const server = http.createServer(async (req, res) => {
         const b = await readJson(req).catch(() => ({}));
         const started = provision(b.want || 1);
         vd("provision-request", { want: b.want || 1, started, provisioning });
-        return json(res, 200, {
-          started, cooled: Date.now() < provisionCooldown,
-          lastError: lastProvisionError
-        });
+        return json(res, 200, { started, cooled: Date.now() < provisionCooldown, lastError: lastProvisionError });
       }
-      if (p === "/api/venice/chat" && req.method === "POST"){
-        return await veniceChat(req, res);
-      }
+      if (p === "/api/venice/chat" && req.method === "POST") return await veniceChat(req, res);
       return json(res, 404, { error: "no such venice route" });
     }
 
@@ -613,14 +546,9 @@ const server = http.createServer(async (req, res) => {
         : "application/octet-stream";
       send(res, 200, type, data);
     });
-  }catch(e){
-    log("handler threw", e.message);
-    send(res, 500, "text/plain", "handler error");
-  }
+  }catch(e){ log("handler threw", e.message); send(res, 500, "text/plain", "handler error"); }
 });
 
-server.on("clientError", (err, socket) => {
-  if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
-});
+server.on("clientError", (err, socket) => { if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n"); });
 server.on("error", e => log("server error", e.message));
-server.listen(PORT, () => console.log("on " + PORT));
+server.listen(PORT, () => console.log("on " + PORT + " build " + SERVER_BUILD));

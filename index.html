@@ -17,8 +17,7 @@ background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
 aside{width:392px;min-width:392px;background:var(--panel);border-right:1px solid var(--line);
 padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
 h1{font-size:15px;margin:0;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
-h1 span{color:var(--acc)}
-h1 .girl{width:19px;height:29px;flex:0 0 auto;display:block}
+h1 span{color:var(--acc)} h1 .girl{width:19px;height:29px;flex:0 0 auto;display:block}
 h1 i{font-style:normal;font-size:10.5px;color:var(--dim);border:1px solid var(--line);
 border-radius:10px;padding:1px 6px;margin-left:auto;align-self:flex-start}
 label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);display:block;margin-bottom:4px}
@@ -26,8 +25,7 @@ textarea,select,input[type=number],input[type=text]{
 width:100%;background:#0c090d;border:1px solid var(--line);color:var(--fg);
 border-radius:6px;padding:7px 8px;font:inherit;font-size:13px}
 textarea{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-.row{display:flex;gap:8px}
-.row>*{flex:1;min-width:0}
+.row{display:flex;gap:8px} .row>*{flex:1;min-width:0}
 button{background:#241b21;border:1px solid var(--line);color:var(--fg);border-radius:6px;
 padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
 button:hover{background:#31252c}
@@ -42,11 +40,8 @@ button:disabled{opacity:.45;cursor:default}
 #log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim);
 background:#0c090d;border:1px solid var(--line);border-radius:6px;padding:8px;
 height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
-#log .e{color:var(--bad)}
-#log .w{color:var(--warn)}
-#log .s{color:var(--ok)}
-#log div[data-raw]{cursor:pointer}
-#log div[data-raw]:hover{color:var(--fg)}
+#log .e{color:var(--bad)} #log .w{color:var(--warn)} #log .s{color:var(--ok)}
+#log div[data-raw]{cursor:pointer} #log div[data-raw]:hover{color:var(--fg)}
 details{border:1px solid var(--line);border-radius:6px;padding:8px;background:#0c090d}
 summary{cursor:pointer;font-size:12.5px;color:var(--dim);outline:none}
 summary b{color:var(--fg)}
@@ -59,8 +54,7 @@ border:1px solid var(--line);color:var(--dim)}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);
 background:var(--panel);flex-wrap:wrap}
 #feedBar[hidden]{display:none}
-header .stat{font-size:12.5px;color:var(--dim)}
-header .stat b{color:var(--fg)}
+header .stat{font-size:12.5px;color:var(--dim)} header .stat b{color:var(--fg)}
 header .build,.tabs .build{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
 header .shape{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--dim)}
 header .shape.ok{color:var(--ok);border-color:#1c3a26}
@@ -72,6 +66,7 @@ border-bottom:1px solid var(--acc);color:#ffc9e4}
 #feed{flex:1;overflow-y:auto;padding:14px 16px}
 #feed[hidden]{display:none}
 .list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+
 .item{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);
 border-radius:8px;padding:8px;align-items:flex-start}
 .item:hover{border-color:#463440}
@@ -89,7 +84,7 @@ padding:1px 6px;border-radius:20px;color:#fff}
 .item .badge.sig{top:auto;bottom:5px;background:#ff77b9dd;color:#2a0a1a;font-weight:700;font-size:9.5px}
 .item .badge.rej{top:auto;bottom:5px;background:#f85149dd;color:#fff;font-weight:600;font-size:9.5px}
 .item .badge.collage{left:auto;right:5px;background:#7c6cffdd;color:#fff;font-weight:700;font-size:9.5px;letter-spacing:.04em}
-.item .badge.short{left:auto;right:5px;top:5px;bottom:auto;background:#d29922dd;color:#2a0a1a;font-weight:700;font-size:9.5px;font-variant-numeric:tabular-nums}
+
 .item .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .item .h{font-size:13.5px;line-height:1.35;overflow:hidden;
 display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
@@ -101,16 +96,17 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:
 .item .who{color:#c4b0bc}
 .item .u{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#6d5f68;
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* post date — 12h local clock, gold under 8h, silver under 24h, pink under 48h */
 .item .when{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dim);white-space:nowrap}
 .item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
 .item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
 .item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
-.item .when.unres{color:#6d5f68;font-style:italic}
-.item .when.dayonly{opacity:.85}
 .item .liked{font-size:11px;color:#6d5f68;white-space:nowrap}
 @keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
 @keyframes glowPink{0%,100%{opacity:.95}50%{opacity:.6}}
+
 button.mini.lkbtn{background:#241a21;border-color:#3a2a34}
 button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 button.mini.lkbtn.busy{opacity:.6}
@@ -126,6 +122,7 @@ text-decoration:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;whit
 .lk-note.bad{color:var(--bad)}
 .lk-note.cap{color:var(--warn)}
 .lk-note.partial{color:var(--warn)}
+
 .empty{max-width:800px;margin:40px auto;color:var(--dim);line-height:1.8;padding:0 20px}
 .empty h2{color:var(--fg);font-size:14px;margin:0 0 8px}
 .empty b{color:var(--fg)}
@@ -133,6 +130,7 @@ text-decoration:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;whit
 background:#0c090d;border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
 .empty ul{margin:8px 0;padding-left:18px}
 .empty .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+
 #diag{display:flex;flex-direction:column;gap:5px;font-size:11px;max-height:230px;overflow-y:auto}
 #diag .d{display:flex;gap:6px;align-items:center;background:#0c090d;border:1px solid var(--line);
 border-radius:5px;padding:5px 7px}
@@ -143,6 +141,7 @@ border-radius:5px;padding:5px 7px}
 #diag .d .sc{font-weight:700;font-variant-numeric:tabular-nums}
 #diag .d .sc.pos{color:var(--ok)} #diag .d .sc.mid{color:var(--warn)} #diag .d .sc.neg{color:var(--bad)}
 #diag .d button{font-size:10.5px;padding:2px 5px;border-radius:4px}
+
 #overlay{position:fixed;inset:0;background:#000d;display:none;padding:40px;z-index:50}
 #overlay.on{display:block}
 #overlay pre{background:#0c090d;border:1px solid var(--line);border-radius:8px;padding:14px;
@@ -150,6 +149,8 @@ height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break
 #overlay .close{position:absolute;top:14px;right:20px}
 #overlay .copybtn{position:absolute;top:14px;right:100px;background:var(--acc);border-color:var(--acc);color:#2a0a1a}
 .hint{font-size:11px;color:var(--dim);line-height:1.5;margin:0}
+
+/* ================= collage ================= */
 #viewCollage{
 --host-card:#1a1a1e; --host-input:#232328; --host-muted:#141417;
 --host-border:#2e2e35; --host-border-hover:#4a4a55; --host-primary:#7c6cff;
@@ -223,6 +224,7 @@ letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6)
 #viewCollage .tile:fullscreen .hud .time,#viewCollage .tile:-webkit-full-screen .hud .time{font-size:13px}
 #viewCollage .tile:fullscreen .tl,#viewCollage .tile:-webkit-full-screen .tl{height:26px}
 #viewCollage .tile:fullscreen .tl-track,#viewCollage .tile:-webkit-full-screen .tl-track{height:8px}
+
 @media(max-width:820px){
 body{flex-direction:column;height:auto;overflow:auto}
 aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
@@ -242,7 +244,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v4.3</i>
+<span>loli</span> finder <i>v4.0</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -286,7 +288,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Dates come from the album listing first, then the per-video metadata endpoint, then the desktop page, then the xhr fragment, then mobile — a shell or login page is rejected and the next route is tried. Day-precision dates do not glow. Collage posts are split into their individual videos and short collages are filled from the album listing.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Cards with no readable post date stay unlit. Collage posts are split into their individual videos.</p>
 <div class="check" style="margin-top:7px">
 <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
 </div>
@@ -303,10 +305,6 @@ main{overflow:visible} #feed{overflow:visible}
 <button id="clear">Clear feed</button>
 <button id="export">JSON</button>
 </div>
-<div class="row">
-<button id="resolveDates">Resolve dates</button>
-<button id="resolveStop" disabled>Stop dates</button>
-</div>
 <div>
 <label>Accounts status <span id="probeFor" style="text-transform:none;letter-spacing:0"></span></label>
 <div id="diag"></div>
@@ -317,7 +315,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="check">
 <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
 </div>
-<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Collage children read kept-split, short collages read short= and carry the fill attempt. Every date route is logged with its kind, byte count, page shape and a body excerpt, so a shell is distinguishable from a wrong route from a login wall.</p>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split, and the funnel carries split= and skip= counts.</p>
 <div class="row">
 <button id="diagCopy">Copy bundle</button>
 <button id="diagDl">.json</button>
@@ -361,7 +359,6 @@ main{overflow:visible} #feed{overflow:visible}
 <span class="stat">in feed: <b id="count">0</b></span>
 <span class="stat">like-events: <b id="likeCount">0</b></span>
 <span class="stat">rejected: <b id="rejCount">0</b></span>
-<span class="stat">undated: <b id="undatedCount">0</b></span>
 <span class="shape" id="shapeStamp">no page yet</span>
 <span style="flex:1"></span>
 <select id="sort" style="width:auto">
@@ -372,7 +369,7 @@ main{overflow:visible} #feed{overflow:visible}
 <select id="typeFilter" style="width:auto">
 <option value="all">all types</option>
 <option value="video">video only</option>
-<option value="photos">photos only</option>
+<option value="photo">photos only</option>
 </select>
 </header>
 <div id="feed"></div>
@@ -407,24 +404,14 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v4.3 capability: LIKER_HOSTS DATE_ROUTES COLLAGE_ALBUM */
-const VERSION = "4.3";
-const BUILD = "v4.3-albumdates";
+/* loli-finder-v4.0 capability: LIKER_HOSTS */
+const VERSION = "4.0";
+const BUILD = "v4.0-album";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
-const DATE_TIMEOUT = 20000;
-const DATE_MAX_INFLIGHT = 3;
-const DATE_PASS_CAP = 60;
-const DATE_SLACK = 6 * 3600000;
-const DATE_FAIL_TTL = 10 * 60000;
-const EARLIEST_TS = Date.UTC(2004, 0, 1);
-const DURATION_RE = /^\d{1,2}:\d{2}(?::\d{2})?$/;
-const DATE_TEXT_RE = /(\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)\s+\d{4}(?:\s+\d{1,2}:\d{2})?)|(\d{1,2}\.\d{1,2}\.\d{4}(?:\s+\d{1,2}:\d{2})?)/i;
-const DATE_KEYS = /"?(?:createDate|created|uploadDate|addedDate|publishedDate|pubDate|dateCreate|createTime|date)"?\s*:\s*"?(\d{10,13})/i;
-const EXPAND_TIMEOUT = 20000;
-const SHELL_MAX_BYTES = 60000;
 
+/* ---------- transports ---------- */
 const PROXIES = [
 { id:"same", label:"same-origin /fetch", tpl:"./fetch?url={url}" },
 { id:"local", label:"local proxy (localhost:8787)", tpl:"http://localhost:8787/?url={url}" },
@@ -443,37 +430,44 @@ const DAY = 86400000;
 const HOUR = 3600000;
 const MAX_PAGES = 4;
 
-const ALBUM_VIDEO = /\/video\/[^\/]+\/\d+/i;
-const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\/|\/video\/[^\/]+\/\d+/i;
-const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/video\/[^\/]+\/\d+|\.(mp4|webm)(?:\?|$)/i;
+/* ---------- post-ish shapes ----------
+album video pages look like /<project>/<nick>/video/<album>/<item>.html. they are real posts and
+were the one shape the gate rejected outright, because the older _myvideo/_groupvideo forms never
+covered them. the album branch is anchored on /video/ plus a digit run so a bare section link
+(/video/) still does not match. */
+const ALBUM_VIDEO = /\/video\/[^/]+\/\d+/i;
+const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\/|\/video\/[^/]+\/\d+/i;
+const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/video\/[^/]+\/\d+|\.(mp4|webm)(\?|$)/i;
 const PHOTO_LINK = /\/photo\/|\/_myphoto\//i;
-const COMM_IN_URL = /\/community\/([^\/?#]+)\//i;
+const COMM_IN_URL = /\/community\/([^/?#]+)\//i;
 
-const REC_SEL = '[class="recommend"],[class*="similar"],[class*="related"],[class*="load-more"],[class*="more-link"],[class*="b-recommend"],[class*="rec-block"]';
+/* ---------- containers ---------- */
+const REC_SEL = '[class*="recommend"],[class*="similar"],[class*="related"],[class*="load-more"],[class*="more-link"],[class*="b-recommend"],[class*="rec-block"]';
 const AD_SEL = '[class*="advert"],[class*="banner"],[class*="b-adv"],[class*="promo"],[class*="partner"]';
 const CHROME_SEL = "aside,nav,footer,header";
 const LEGAL_TEXT = /Применяются рекомендательные технологии|Информация о контенте|Возможны упоминания/i;
 const AD_TEXT = /Скопировать ERID|О рекламодателе|Реклама\s*·|Юр\. информация/i;
 
+/* ---------- like-event verb ---------- */
 const LIKE_VERB = /понравил(?:ось|ась|ся)|(?:^|\W)liked(?:\W|$)/i;
 const LIKE_ASTAT = /-Like:/i;
-const HEAD_SEL = '[class="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"],[class*="ownername"],[class*="_time"]';
+const HEAD_SEL = '[class*="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"],[class*="ownername"],[class*="_time"]';
 const HEAD_BLOCK = '[class*="history-event_head"],[class*="event_head"],[class*="_time"],[class*="ownername"]';
 const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
 const $ = s => document.querySelector(s);
-const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, resolving:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
+const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
 const likersCache = new Map();
-const dateCache = new Map();
-const dateFails = new Map();
 const store = {
 get(k, d){ try{ const v = localStorage.getItem("lf."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
 set(k, v){ try{ localStorage.setItem("lf."+k, JSON.stringify(v)); }catch{} }
 };
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
+/* ---------- identity ---------- */
 function fnv(str){ let h = 0x811c9dc5; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); }
 const SELF_HASH = fnv(document.querySelector("script").textContent);
 
+/* ---------- diagnostics ---------- */
 const diag = { on:true, t0:Date.now(), env:null, events:[], verdicts:[], probe:[], funnel:[], notes:[], liker:[] };
 const MAX_EVENTS = 1200, MAX_VERDICTS = 260, MAX_FUNNEL = 240, MAX_LIKER = 200;
 function diagEvent(kind, data){ if(!diag.on || diag.events.length >= MAX_EVENTS) return; diag.events.push({ t: Date.now()-diag.t0, kind, ...data }); bumpDiagCount(); }
@@ -493,11 +487,11 @@ L.push("-- env --");
 L.push(JSON.stringify(diag.env, null, 2));
 L.push("");
 L.push("-- settings --");
-L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, undatedSize: state.items.filter(i => !i.ts).length, lastShape: state.shape }, null, 2));
+L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
 L.push("");
 L.push("-- funnel per fetch --");
 if(!diag.funnel.length) L.push("(none)");
-for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"skip="+(f.splitSkip||0),"short="+(f.splitShort||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
+for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"skip="+(f.splitSkip||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
 L.push("");
 L.push("-- probe matrix --");
 if(!diag.probe.length) L.push("(none)");
@@ -515,23 +509,15 @@ L.push("-- likers cache --");
 if(!likersCache.size) L.push("(none)");
 for(const [url, rec] of likersCache){ const list = rec.list || []; L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220)); }
 L.push("");
-L.push("-- date cache --");
-if(!dateCache.size) L.push("(none)");
-for(const [url, rec] of dateCache){ L.push((rec.ts ? new Date(rec.ts).toISOString() : "none") + (rec.precise ? " precise" : " dayonly") + (rec.kind ? " kind=" + rec.kind : "") + " " + url); }
-L.push("");
-L.push("-- date failures (cooldown) --");
-if(!dateFails.size) L.push("(none)");
-for(const [url, rec] of dateFails){ L.push(((Date.now() - rec.at)/1000).toFixed(0) + "s ago route=" + (rec.route || "-") + " shape=" + (rec.shape || "-") + " bytes=" + (rec.bytes || 0) + " " + url); if(rec.body) L.push(" body: " + rec.body.replace(/\s+/g," ").slice(0, 500)); }
-L.push("");
 L.push("-- newest 30 kept --");
 const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
 if(!own.length) L.push("(none)");
-for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + (i.datePrecise ? "" : " (day)") + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- undated kept --");
 const undated = state.items.filter(i => !i.ts).slice(0, 40);
 if(!undated.length) L.push("(none)");
-for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split " + (i.collageFound||0) + "/" + (i.collageTotal||0) : "") + " meta=" + (i.metaUrl ? "y" : "n") + " resolved=" + (i.dateResolved || "-") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split" : "") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- events --");
 if(!diag.events.length) L.push("(none)");
@@ -547,12 +533,16 @@ return L.join("\n").slice(0, 300000);
 async function copyBundle(){ const text = buildBundle(); try{ await navigator.clipboard.writeText(text); log("diagnostics copied ("+text.length+" bytes)","s"); diagNote("bundle copied"); } catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); } }
 function showBundle(text, selectAll){ $("#overlay pre").textContent = text; $("#overlay").classList.add("on"); if(selectAll){ const r = document.createRange(); r.selectNodeContents($("#overlay pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
 
+/* ---------- logging ---------- */
 function log(msg, cls="", raw){ const el = document.createElement("div"); if(cls) el.className = cls; el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg; if(raw){ el.dataset.raw = "1"; el.title = "click to inspect the raw response"; el.onclick = () => showRaw(raw); } $("#log").appendChild(el); $("#log").scrollTop = 1e9; }
 function showRaw(text){ $("#overlay pre").textContent = String(text).slice(0,400000); $("#overlay").classList.add("on"); }
 $("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
 $("#overlay .copybtn").onclick = copyBundle;
 $("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
 
+/* ---------- error classification ---------- */
+/* a 401 or 404 WITH a body is mail.ru talking (login wall / real 404). With zero bytes
+the body never arrived, which is the dev origin dying — that is what the banner is for. */
 function classify(err){
 if(!err) return "unknown";
 if(err.name === "AbortError") return "timeout";
@@ -566,17 +556,10 @@ if(/Failed to fetch|NetworkError|load failed/i.test(err.message || "")) return "
 if(/CORS|opaque/i.test(err.message || "")) return "cors";
 return "other";
 }
-function classifyRoute(err){
-if(!err) return "unknown";
-if(err.status === 403 || err.status === 404) return "route";
-if(err.status === 405 || err.status === 400) return "route";
-return classify(err);
-}
 const CLS_TEXT = {
 loginwall: "the page answered a login wall — this post type wants a session",
 deadorigin: "the origin stopped answering",
 "dead-origin": "the origin stopped answering",
-route: "route does not exist",
 throttle: "origin is throttling — wait a minute",
 http: "origin returned an error",
 timeout: "timed out",
@@ -618,17 +601,18 @@ log("origin back","s");
 diagNote("originDown cleared");
 }
 
+/* ---------- account normalising ---------- */
 function normalizeAccount(raw){
 let s = String(raw||"").trim();
 if(!s) return null;
-s = s.replace(/[?#].$/, "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+s = s.replace(/[?#].*$/,"").replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/\/+$/,"");
 let p, n, m;
-if((m = /^my\.mail\.ru\/([^\/]+)\/([^\/]+)/i.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
-else if((m = /^([^\/]+)\/([^\/]+)$/.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
-else if(/^[\w.-]+$/.test(s)){ p = "mail"; n = s; }
+if((m = /^my\.mail\.ru\/([^/]+)\/([^/]+)/i.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
+else if((m = /^([^/]+)\/([^/]+)$/.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
+else if(/^[\w.\-]+$/.test(s)){ p = "mail"; n = s; }
 else return null;
-if(!/^[a-z0-9][a-z0-9.-]*$/.test(p)) return null;
-if(!/^[\w.-]+$/.test(n)) return null;
+if(!/^[a-z0-9][a-z0-9.\-]*$/.test(p)) return null;
+if(!/^[\w.\-]+$/.test(n)) return null;
 if(p.includes(".")) return { p, n };
 if(SHORT_PREFIXES.includes(p)) return { p, n };
 if(SECTIONS.includes(p)) return null;
@@ -638,6 +622,7 @@ const profOf = a => "https://my.mail.ru/" + a.p + "/" + a.n + "/";
 const labelOf = a => a.p + "/" + a.n;
 const selfPath = a => "/" + a.p + "/" + a.n.toLowerCase() + "/";
 
+/* ---------- candidate sources ---------- */
 const SOURCES = [
 { id:"profile", label:"profile root /<p>/<n>/ (server-rendered likes)", build: a => profOf(a) },
 { id:"profileXhr", label:"profile root via /+ (xhr fragment)", build: a => "https://my.mail.ru/+/" + a.p + "/" + a.n + "/", headers:{ "X-Requested-With":"XMLHttpRequest" } },
@@ -647,6 +632,7 @@ const SOURCES = [
 const sourceById = id => SOURCES.find(s => s.id === id) || null;
 const DEFAULT_SOURCE = "profile";
 
+/* ---------- transport UI ---------- */
 const proxySel = $("#proxy");
 PROXIES.forEach(p => proxySel.appendChild(new Option(p.label, p.id)));
 proxySel.value = store.get("proxy", "same");
@@ -657,6 +643,7 @@ proxySel.onchange = () => { store.set("proxy", proxySel.value); $("#customProxy"
 $("#customProxy").oninput = e => store.set("customProxy", e.target.value);
 $("#autoAll").onchange = e => store.set("autoAll", e.target.checked);
 
+/* ---------- source UI ---------- */
 const srcSel = $("#source");
 SOURCES.forEach(s => srcSel.appendChild(new Option(s.label, s.id)));
 srcSel.value = store.get("source", DEFAULT_SOURCE);
@@ -672,6 +659,7 @@ if($("#autoAll").checked){ for(const p of PROXIES){ if(p.id === "custom" || p.id
 return chain;
 }
 
+/* ---------- fetch ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function grab(p, url, extra, timeout){
 let target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
@@ -699,7 +687,8 @@ if(i < tries-1) await sleep(900);
 }
 throw lastErr;
 }
-async function grabResilient(url, timeout, opts){
+/* one retry, on the next transport, when the origin itself looks dead */
+async function grabResilient(url, timeout){
 const chain = buildChain();
 if(!chain.length) throw new Error("no transport configured");
 const attempts = chain.length > 1 ? chain : [chain[0], chain[0]];
@@ -709,13 +698,21 @@ try{ return { text: await grab(attempts[i], url, null, timeout), via: attempts[i
 catch(err){
 lastErr = err;
 if(classify(err) !== "dead-origin") throw err;
-if(!opts || !opts.noOrigin) noteOriginDown();
+noteOriginDown();
 if(i < attempts.length-1) await sleep(1500);
 }
 }
 throw lastErr;
 }
 
+/* ---------- likers ----------
+the mobile post page renders the liker block inline under .likesList__people, capped at 10 by mail.ru.
+likers live under the same path as the post, on m.my.mail.ru.
+v3.3 resolves relative hrefs against the page and checks a short host allowlist. v3.4 isolates every
+request behind a slot, a controller and a timeout. v3.5 stops the wapi call unless the page matched
+nothing, retries once when the origin looks dead, and adds a copy-all button on the panel.
+photos have no anonymous liker route, and a post with 0 likes has nothing to fetch, so neither gets a button.
+bk / list / inbox / vk are project prefixes, not sections, so they are allowed liker hrefs. */
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
 "search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video",
@@ -728,12 +725,7 @@ try{ u = new URL(postUrl); }catch{ return null; }
 if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
 return "https://m.my.mail.ru" + u.pathname + u.search;
 }
-function xhrFragmentUrl(postUrl){
-let u;
-try{ u = new URL(postUrl); }catch{ return null; }
-if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
-return "https://my.mail.ru/+/" + u.pathname.replace(/^\//, "") + u.search;
-}
+/* r.mail.ru/clr7935/my.mail.ru/mail/leohaer0/ → https://my.mail.ru/mail/leohaer0/ */
 function unwrapRedirect(u){
 if(!/^r\.mail\.ru$/i.test(u.hostname)) return u;
 const seg = u.pathname.split("/").filter(Boolean);
@@ -754,12 +746,12 @@ const prefix = decodeURIComponent(seg[0]).toLowerCase();
 const nick = decodeURIComponent(seg[1]);
 if(NOT_PROFILE.has(prefix)) return null;
 if(/^\d+$/.test(prefix)) return null;
-if(!/^[\w.@-]+$/.test(nick) || nick.length < 2) return null;
+if(!/^[\w.@\-]+$/.test(nick) || nick.length < 2) return null;
 return { prefix, nick, path: "/" + prefix + "/" + nick.toLowerCase() + "/", url: "https://my.mail.ru/" + prefix + "/" + encodeURIComponent(nick) + "/" };
 }
 function parseLikers(html, base){
 const doc = new DOMParser().parseFromString(html, "text/html");
-const block = doc.querySelector(".likesList__people, [class='likesList__people']");
+const block = doc.querySelector(".likesList__people, [class*='likesList__people']");
 const scoped = block ? [...block.querySelectorAll("a[href]")] : [];
 const all = [...doc.querySelectorAll("a[href]")];
 const out = [], seen = new Set(), samples = [];
@@ -778,15 +770,11 @@ if(tid) return "no-block-with-thread";
 return "no-likers-block";
 }
 
+/* ---------- liker slots ---------- */
 let likerInflight = 0;
 const likerQueue = [];
 function acquireSlot(){ if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); } return new Promise(res => likerQueue.push(res)); }
 function releaseSlot(){ likerInflight--; const next = likerQueue.shift(); if(next) next(); }
-
-let dateInflight = 0;
-const dateQueue = [];
-function acquireDateSlot(){ if(dateInflight < DATE_MAX_INFLIGHT){ dateInflight++; return Promise.resolve(); } return new Promise(res => dateQueue.push(res)); }
-function releaseDateSlot(){ dateInflight--; const next = dateQueue.shift(); if(next) next(); }
 
 function likerReason(it){
 if(!it.url) return "no-url";
@@ -824,6 +812,7 @@ cap.className = "lk-note";
 cap.textContent = list.length + (total != null ? " of " + total : "");
 }
 panel.appendChild(cap);
+
 const cp = document.createElement("button");
 cp.className = "mini lk-copy";
 cp.textContent = "copy all";
@@ -874,6 +863,7 @@ tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || 
 lastShape = likerShape(parsed, text, tid);
 diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape, anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
 for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+/* the like thread only earns its request when the page matched nothing — it returns 0 matched otherwise */
 if(!collected.length && tid){
 const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
 try{
@@ -911,6 +901,7 @@ diagNote("0 likers " + it.url + " (" + lastShape + ": " + note + ")");
 log("likers ← " + it.url + " " + lastShape, "w");
 }
 
+/* ---------- page shape ---------- */
 function pageShape(text){
 if(/name=["']?password|id=["']?loginForm/i.test(text)) return "login-wall";
 if(/Page not found|Страница не найдена/i.test(text)) return "404";
@@ -920,15 +911,8 @@ if(/Применяются рекомендательные технологии
 return "unknown";
 }
 function shapeIsGood(s){ return s === "history-events" || s === "post-links-no-events"; }
-function isShell(text){
-const t = text || "";
-if(t.length > SHELL_MAX_BYTES) return false;
-if(/videoevent|videoplayer-moviesrc|b-video-html5|likesList__people|b-history-event|b-photo|photolayer|photo__|og:published_time/i.test(t)) return false;
-const shape = pageShape(t);
-return shape === "rec-feed-only" || shape === "unknown";
-}
 function scorePage(text, acc){
-const nick = acc.n.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const nickHits = Math.min((text.match(new RegExp(nick,"gi")) || []).length, 8);
 const events = (text.match(/понравил/gi) || []).length;
 const likeMarks = (text.match(/-Like:/g) || []).length;
@@ -937,10 +921,11 @@ if(/Применяются рекомендательные технологии
 return { score, nickHits, events, likeMarks };
 }
 
+/* ---------- date parsing ---------- */
 function looksLikeDate(t){
 const s = String(t||"").trim();
 if(!s) return false;
-if(/^\d+\s(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
+if(/^\d+\s*(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
 if(/^(вчера|сегодня|позавчера|только что)(\s|$)/i.test(s)) return true;
 if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(\s|$)/i.test(s)) return true;
 if(/^\d{1,2}[.:]\d{2}(\s|$)/.test(s)) return true;
@@ -950,6 +935,8 @@ if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
 return false;
 }
 
+/* the event div's own time attr is WHEN IT WAS LIKED, not when the post was made.
+they are different values and the feed is recent, so the event time makes every card look fresh. */
 function eventTimeOf(card){
 const attrTs = card.getAttribute && card.getAttribute("time");
 if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
@@ -958,14 +945,15 @@ if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 
 return null;
 }
 
+/* absolute (2026-12-24, 24.12.2026, 24 декабря 2026) or relative (3 дня назад) — local time */
 function parseDateText(txt){
 const now = Date.now();
 const s = String(txt || "");
-if(DURATION_RE.test(s.trim())) return null;
+if(/^\d{1,2}(:\d{2}){1,2}$/.test(s.trim())) return null;
 let m;
 if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
 if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
-if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(s))){
+if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(s))){
 const y = m[3] ? +m[3] : new Date().getFullYear();
 const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
 return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
@@ -973,7 +961,7 @@ return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime
 if(/позавчера/i.test(s)) return now - 2*DAY;
 if(/вчера/i.test(s)) return now - DAY;
 if(/сегодня|только что|недавно/i.test(s)) return now;
-if((m = /(\d+)\s(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(s))){
+if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(s))){
 const n = +m[1], u = m[2].toLowerCase();
 if(u.startsWith("мин")) return now - n*60000;
 if(u.startsWith("час")) return now - n*3600000;
@@ -985,32 +973,22 @@ if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
 return null;
 }
 
-function sanitizeTs(ts, likeTs){
-if(!ts || !isFinite(ts)) return null;
-if(ts < EARLIEST_TS) return null;
-if(ts > Date.now() + DAY) return null;
-if(likeTs && ts > likeTs + DATE_SLACK) return null;
-return ts;
-}
-
+/* the post date lives inside the liked-object block, never in the event head */
 function postDateOf(card){
-const objectSel = '[class="history-event__object"], [class*="history-event_object"], [class*="history_event__object"], [class*="event__object"]';
+const objectSel = '[class*="history-event__object"], [class*="history-event_object"], [class*="history_event__object"], [class*="event__object"]';
 const scope = card.querySelector(objectSel) || card;
 const inHead = el => !!el.closest('[class*="history-event_head"], [class*="event_head"], [class*="event-head"]');
 for(const el of scope.querySelectorAll("time[datetime], [datetime], [data-date], [data-ts], [data-created], [data-published]")){
 if(inHead(el)) continue;
 const raw = el.getAttribute("datetime") || el.getAttribute("data-date") || el.getAttribute("data-ts") || el.getAttribute("data-created") || el.getAttribute("data-published") || "";
 let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
-if(v && v < 1e12) v = 1000;
+if(v && v < 1e12) v *= 1000;
 if(!isNaN(v) && v > 0) return v;
 }
-for(const el of scope.querySelectorAll('[class="date"], [class*="time"], [class*="ago"], [class*="meta"], [class*="info"]')){
+for(const el of scope.querySelectorAll('[class*="date"], [class*="time"], [class*="ago"], [class*="meta"], [class*="info"]')){
 if(inHead(el)) continue;
-const cls = (el.className || "").toString();
-if(/(?:view|counter|like|name|duration)/i.test(cls)) continue;
 const t = (el.textContent || "").trim();
 if(!t || t.length > 60) continue;
-if(DURATION_RE.test(t)) continue;
 const v = parseDateText(t);
 if(v) return v;
 }
@@ -1029,21 +1007,21 @@ if(h === 0) h = 12;
 const m = String(utc ? d.getUTCMinutes() : d.getMinutes()).padStart(2, "0");
 return h + ":" + m + " " + ap;
 }
-function fmtWhen(ts, precise){
+function fmtWhen(ts){
 if(!ts) return "no post date";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
-const day = d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
-return precise === false ? day + " (day)" : day + " " + h12(d, false);
+return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + h12(d, false);
 }
-function stampTitle(ts, precise){
+/* local first, then UTC and ISO so the exact instant is never ambiguous */
+function stampTitle(ts){
 if(!ts) return "no post date on this card";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
-return (precise === false ? "posted (day precision only)\n" : "posted ") + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
+return "posted " + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
 }
-function glowClass(ts, precise){
-if(!ts || precise === false) return "";
+function glowClass(ts){
+if(!ts) return "";
 const h = (Date.now() - ts) / HOUR;
 if(h < 8) return "g8";
 if(h < 24) return "g24";
@@ -1061,151 +1039,7 @@ return Math.round(a/365) + "y";
 }
 function ageHours(it){ return it.ts ? (Date.now() - it.ts) / HOUR : null; }
 
-function resolveDateFromPage(html){
-const doc = new DOMParser().parseFromString(html, "text/html");
-for(const m of ["og:published_time","article:published_time","published_time","og:updated_time"]){
-const el = doc.querySelector('meta[property="'+m+'"], meta[name="'+m+'"]');
-if(el){ const v = Date.parse(el.getAttribute("content") || ""); if(v) return { ts: v, precise: true }; }
-}
-for(const el of doc.querySelectorAll("time[datetime], [datetime]")){
-const v = Date.parse(el.getAttribute("datetime") || "");
-if(v) return { ts: v, precise: true };
-}
-for(const el of doc.querySelectorAll("[data-created], [data-ts], [data-date], [data-published]")){
-const raw = el.getAttribute("data-created") || el.getAttribute("data-ts") || el.getAttribute("data-date") || el.getAttribute("data-published") || "";
-if(/^\d{10,13}$/.test(raw)){ let v = Number(raw); if(v < 1e12) v = 1000; return { ts: v, precise: true }; }
-}
-const km = DATE_KEYS.exec(html);
-if(km){ let v = Number(km[1]); if(v < 1e12) v = 1000; return { ts: v, precise: true }; }
-for(const el of doc.querySelectorAll('[class="date"], [class="added"], [class="upload"], [class*="create"], [class*="published"]')){
-const t = (el.textContent || "").trim();
-if(!t || t.length > 60 || DURATION_RE.test(t)) continue;
-const v = parseDateText(t);
-if(v) return { ts: v, precise: false };
-}
-let node = doc.querySelector('[data-videoplayer-moviesrc], [class*="b-video-html5"], [id*="videoPlayer"], [class*="photolayer"], [class*="b-photo"]');
-for(let i = 0; node && i < 6; i++, node = node.parentElement){
-const t = (node.textContent || "").trim();
-if(!t || t.length > 6000) continue;
-const m = DATE_TEXT_RE.exec(t);
-if(m){ const v = parseDateText(m[0]); if(v) return { ts: v, precise: false }; }
-}
-const gm = DATE_TEXT_RE.exec((doc.body && doc.body.textContent) || "");
-if(gm){ const v = parseDateText(gm[0]); if(v) return { ts: v, precise: false }; }
-return { ts: null, precise: false };
-}
-function parseMetaDate(text){
-let ts = null;
-try{
-const j = JSON.parse(text);
-for(const k of ["createDate","created","uploadDate","addedDate","publishedDate","date","ts","time"]){
-const raw = j[k];
-if(raw == null) continue;
-const v = Number(raw);
-if(v > 0){ ts = v < 1e12 ? v * 1000 : v; break; }
-}
-}catch{}
-if(!ts){ const m = DATE_KEYS.exec(text); if(m){ let v = Number(m[1]); if(v < 1e12) v *= 1000; ts = v; } }
-return { ts, precise: !!ts };
-}
-function dateRoutes(it){
-const out = [];
-if(it.metaUrl) out.push({ kind: "meta", url: it.metaUrl });
-const alb = it.url ? albumPathOf(it.url) : null;
-if(alb) out.push({ kind: "album", url: "https://my.mail.ru" + alb, path: alb, id: it.url ? videoIdOf(it.url) : null });
-if(it.url) out.push({ kind: "desktop", url: it.url });
-const xhr = it.url ? xhrFragmentUrl(it.url) : null;
-if(xhr) out.push({ kind: "xhr", url: xhr });
-const mob = it.url ? mobileUrl(it.url) : null;
-if(mob) out.push({ kind: "mobile", url: mob });
-if(it.url && it.isPhoto) out.push({ kind: "foto", url: it.url.replace("https://my.mail.ru/", "https://m.foto.mail.ru/") });
-return out;
-}
-async function resolveDateFor(it){
-if(!it.url || it.ts) return;
-if(dateCache.has(it.url)){
-const c = dateCache.get(it.url);
-if(c.ts){ it.ts = c.ts; it.datePrecise = c.precise; it.dateResolved = "ok"; }
-return;
-}
-const routes = dateRoutes(it);
-if(!routes.length){ it.dateResolved = "none"; return; }
-let deadOrigin = 0;
-let last = null;
-for(const route of routes){
-if(state.abort) return;
-await acquireDateSlot();
-let text = null, via = null, err = null;
-try{
-const r = await grabResilient(route.url, DATE_TIMEOUT, { noOrigin: true });
-text = r.text; via = r.via;
-}catch(e){
-err = e;
-const cls = classify(e);
-if(cls === "dead-origin") deadOrigin++;
-diagEvent("date-route-fail", { url: it.url, route: route.kind, cls, status: e.status || null });
-}finally{ releaseDateSlot(); }
-if(err){
-last = { route: route.kind, cls: classify(err), shape: "-", bytes: (err.body || "").length, body: (err.body || "").slice(0, 4000) };
-continue;
-}
-const shape = pageShape(text);
-let res;
-if(route.kind === "meta") res = parseMetaDate(text);
-else if(route.kind === "album"){
-res = { ts: null, precise: true };
-const map = albumItems(text, route.path, route.url);
-const row = route.id != null ? map.get(String(route.id)) : null;
-if(row && row.ts) res = { ts: row.ts, precise: true };
-} else res = resolveDateFromPage(text);
-const ts = sanitizeTs(res.ts, it.likeTs);
-diagEvent("date-route", { url: it.url, route: route.kind, via, bytes: text.length, shape, ts: ts ? new Date(ts).toISOString() : null, precise: res.precise });
-if(ts){
-it.ts = ts;
-it.datePrecise = res.precise;
-it.dateResolved = "ok";
-dateCache.set(it.url, { ts, precise: res.precise, kind: route.kind, via, at: Date.now() });
-dateFails.delete(it.url);
-return;
-}
-const shell = route.kind !== "meta" && route.kind !== "album" && isShell(text);
-last = { route: route.kind, cls: "no-date", shape, bytes: text.length, body: text.slice(0, 4000) };
-if(shell) diagNote("shell on " + route.kind + " for " + it.url);
-}
-if(deadOrigin && deadOrigin === routes.length) noteOriginDown();
-it.dateResolved = "none";
-if(last) dateFails.set(it.url, { ...last, at: Date.now() });
-diagNote("date unresolved " + it.url + (last ? " (last route " + last.route + ", shape " + last.shape + ", " + last.bytes + "b)" : ""));
-}
-async function resolveDatesPass(items, force){
-if(state.resolving) return 0;
-const cool = url => { const f = dateFails.get(url); return f && (Date.now() - f.at) < DATE_FAIL_TTL; };
-const queue = items.filter(i => i.url && !i.ts && (force || !cool(i.url))).slice(0, DATE_PASS_CAP);
-if(!queue.length){ log("no undated cards to resolve","w"); return 0; }
-if(force) for(const it of queue){ dateFails.delete(it.url); it.dateResolved = undefined; }
-state.resolving = true;
-$("#resolveDates").disabled = true;
-$("#resolveStop").disabled = false;
-log("resolving post dates for " + queue.length + " card(s)");
-let done = 0, got = 0, day = 0;
-for(const it of queue){
-if(state.abort) break;
-const before = it.ts;
-await resolveDateFor(it);
-if(it.ts && !before){ got++; if(it.datePrecise === false) day++; }
-done++;
-if(done % 4 === 0){ render(); }
-await sleep(180 + Math.random()*120);
-}
-state.resolving = false;
-$("#resolveDates").disabled = false;
-$("#resolveStop").disabled = true;
-log("date pass: " + got + " resolved of " + done + " checked" + (day ? " (" + day + " day-only)" : ""), got ? "s" : "w");
-diagEvent("date-pass", { checked: done, resolved: got, dayonly: day });
-render();
-return done;
-}
-
+/* ---------- url canonicalising ---------- */
 function absolutize(href, base){
 if(!href) return null;
 if(/^(#|javascript:)/i.test(href)) return null;
@@ -1223,7 +1057,6 @@ let u;
 try{ u = new URL(abs); }catch{ return null; }
 if(/foto\.mail\.ru$/i.test(u.hostname)){
 if(!PHOTO_LINK.test(u.pathname) && !/\/photo\//.test(u.pathname)) return null;
-u.search = "";
 u.hash = "";
 return u.href;
 }
@@ -1231,7 +1064,7 @@ const inner = u.searchParams.get("page");
 if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
 const parent = u.searchParams.get("parent");
 let p = u.pathname.replace(/\.html?$/i, "");
-if(/\/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
+if(/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
 p = p.replace(/\/(_myvideo|_videonow|_groupvideo)\//, "/video/$1/") + ".html";
 } else if(ALBUM_VIDEO.test(p) || POST_LINK.test(p)){
 p = p + ".html";
@@ -1242,6 +1075,12 @@ u.hash = "";
 return u.href;
 }
 
+/* ---------- anchorless video cards ----------
+some liked videos ship no anchor at all: the object is a span with data-history-action="playVideo"
+and the only location is data-videoplayer-moviesrc (e.g. /mail/ury9/191/20859), i.e.
+/<project>/<nick>/<album>/<item>. the real page is /<project>/<nick>/video/<album>/<item>.html.
+refuse anything that does not reduce to a /video/<album>/<digits> path so a stray moviesrc
+cannot inject a bogus url. */
 function videoUrlFromSrc(src, base){
 const abs = absolutize(src, base);
 if(!abs) return null;
@@ -1251,34 +1090,27 @@ if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname)) return null;
 let p = u.pathname.replace(/\.html?$/i, "");
 if(ALBUM_VIDEO.test(p)) return null;
 if(!/\/video\//.test(p)){
-const m = /^\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(\d+)$/.exec(p);
+const m = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(\d+)$/.exec(p);
 if(!m) return null;
 p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4];
 }
-if(!/\/video\/[^\/]+\/\d+$/.test(p)) return null;
+if(!/\/video\/[^/]+\/\d+$/.test(p)) return null;
 u.pathname = p + ".html";
 u.search = "";
 u.hash = "";
 return u.href;
 }
-function metaUrlOf(el){
-if(!el) return null;
-const m = /"metaUrl"\s*:\s*"([^"]+)"/.exec(el.innerHTML || "");
-return m ? m[1].replace(/\\\//g, "/") : null;
-}
-function albumPathOf(url){
-const m = /^https?:\/\/my\.mail\.ru(\/[^\/]+\/[^\/]+\/(?:video|photo)\/[^\/]+)\/\d+\.html?/i.exec(url || "");
-return m ? m[1] + "/" : null;
-}
-function videoIdOf(url){
-const m = /\/(\d+)(?:\.html?)?(?:[?#]|$)/.exec(url || "");
-return m ? Number(m[1]) : null;
-}
 
-function collageKidsFrom(root, base){
+/* ---------- collage cards ----------
+a collage card holds several .videoevent-item children and only the first anchor used to survive.
+each child carries its own name anchor and object span, so take them all. every url still goes
+through canonicalPostUrl, which is what keeps photos and videos apart and drops junk.
+children whose anchor is missing fall back to data-video-external-id, then data-videoplayer-moviesrc.
+a child that still resolves to nothing is counted as a skip so the shortfall is visible. */
+function collageKids(card, base){
 const kids = [], seen = new Set();
 let found = 0, skipped = 0;
-for(const item of root.querySelectorAll('[class*="videoevent-item"]')){
+for(const item of card.querySelectorAll('[class*="videoevent-item"]')){
 found++;
 const nameA = item.querySelector('[class*="videoevent-name__text"][href]');
 const obj = item.querySelector('[class*="videoevent-object"]');
@@ -1296,143 +1128,12 @@ if(!title){
 const tail = decodeURIComponent((url.split("/").pop() || "").replace(/\.html?$/i, ""));
 title = tail.slice(0, 120);
 }
-kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "", metaUrl: metaUrlOf(item) });
+kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
 }
 return { kids, found, skipped };
 }
-function collageKids(card, base){ return collageKidsFrom(card, base); }
 
-function collageItem(kid, acc, base, likeTs, meta){
-return { account: labelOf(acc), own:true, sig: meta.sig, title: kid.title, titleIsSlug: !kid.title,
-url: kid.url, community:"", communityUrl:null, collage:true,
-collageTotal: meta.total || 0, collageFound: meta.found || 0,
-thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
-video: /\.(mp4|webm)(?:\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
-playerPath: kid.src || null, metaUrl: kid.metaUrl || null, derived:false, likes:null, comments:null,
-ts:null, datePrecise:false, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url), isPhoto: PHOTO_LINK.test(kid.url) };
-}
-
-function albumItems(html, albumPath, base){
-const doc = new DOMParser().parseFromString(html, "text/html");
-const out = new Map();
-const add = (rawHref, title, el) => {
-const abs = absolutize(rawHref, base);
-if(!abs) return;
-let u;
-try{ u = new URL(abs); }catch{ return; }
-const p = u.pathname.replace(/\.html?$/i, "");
-const bare = albumPath.replace(/\/$/, "");
-if(!p.startsWith(bare)) return;
-const m = /\/(\d+)$/.exec(p);
-if(!m) return;
-const id = m[1];
-if(out.has(id)) return;
-const block = (el && el.closest('[class="videoevent-item"], [class*="video-item"], li, tr, [class*="b-video"]')) || el;
-let ts = null;
-if(block){
-for(const d of block.querySelectorAll("time[datetime], [data-created], [data-date], [class*='date']")){
-const raw = (d.getAttribute("datetime") || d.getAttribute("data-created") || d.getAttribute("data-date") || d.textContent || "").trim();
-let v = /^\d{10,13}$/.test(raw) ? Number(raw) : parseDateText(raw);
-if(v){ if(v < 1e12) v = 1000; ts = v; break; }
-}
-}
-const nameEl = block && block.querySelector("[class='name__text']");
-const imgEl = block && block.querySelector("[style*='background-image'], img[src]");
-out.set(id, {
-id, url: "https://my.mail.ru" + p + ".html",
-title: cleanTitle((title || (nameEl && (nameEl.getAttribute("title") || nameEl.textContent)) || id)).slice(0, 200),
-thumb: imgEl ? (bgUrl(imgEl) || imgEl.getAttribute("src") || "") : "",
-src: (block && block.querySelector("[data-videoplayer-moviesrc]")?.getAttribute("data-videoplayer-moviesrc")) || "",
-metaUrl: metaUrlOf(block || doc.documentElement), ts });
-};
-for(const a of doc.querySelectorAll("a[href]")){
-const h = a.getAttribute("href") || "";
-if(!/\/\d+\.html?$/i.test(h)) continue;
-add(h, a.getAttribute("title") || a.textContent, a);
-}
-for(const el of doc.querySelectorAll("[data-video-external-id]")){
-const ext = el.getAttribute("data-video-external-id") || "";
-if(!/\/\d+$/.test(ext)) continue;
-const u = videoUrlFromSrc(ext, base);
-if(u) add(u, "", el);
-}
-return out;
-}
-
-async function albumFill(job, acc){
-let albumPath = null;
-for(const u of job.have){ albumPath = albumPathOf(u); if(albumPath) break; }
-if(!albumPath && job.seed) albumPath = albumPathOf(job.seed);
-if(!albumPath) return { items: [], via: null };
-const known = [...job.have, job.seed].filter(Boolean).map(videoIdOf).filter(v => v != null);
-if(!known.length) return { items: [], via: null };
-const albumUrl = "https://my.mail.ru" + albumPath;
-let r;
-try{ r = await grabResilient(albumUrl, EXPAND_TIMEOUT, { noOrigin: true }); }
-catch(err){ diagNote("album fetch fail " + albumUrl + ": " + classifyRoute(err)); return { items: [], via: null }; }
-if(isShell(r.text)){ diagNote("album shell " + albumUrl + " (" + r.text.length + "b)"); return { items: [], via: null }; }
-const map = albumItems(r.text, albumPath, albumUrl);
-if(!map.size){ diagNote("album parse 0 on " + albumUrl + " (" + r.text.length + "b)"); return { items: [], via: null }; }
-const min = Math.min(...known), max = Math.max(...known);
-const need = Math.max(0, job.total - job.have.size);
-const ids = [...map.keys()].map(Number).sort((a,b) => a-b);
-const pick = [];
-for(const id of ids){ if(id >= min && id <= max && !job.have.has(map.get(String(id)).url)) pick.push(id); }
-if(pick.length < need) for(const id of ids){ if(id > max && pick.length < need && !job.have.has(map.get(String(id)).url)) pick.push(id); }
-if(pick.length < need) for(const id of [...ids].reverse()){ if(id < min && pick.length < need && !job.have.has(map.get(String(id)).url)) pick.push(id); }
-const out = [];
-for(const id of pick){
-const k = map.get(String(id));
-if(!k || job.have.has(k.url)) continue;
-job.have.add(k.url);
-const it = collageItem({ url: k.url, title: k.title, thumb: k.thumb, src: k.src, metaUrl: k.metaUrl }, acc, albumUrl, job.likeTs, { sig: job.sig, total: job.total, found: job.have.size });
-const ts = sanitizeTs(k.ts, job.likeTs);
-if(ts){ it.ts = ts; it.datePrecise = true; it.dateResolved = "ok"; dateCache.set(it.url, { ts, precise: true, kind: "album", via: r.via, at: Date.now() }); }
-out.push(it);
-}
-for(const it of out) it.collageFound = job.have.size;
-diagEvent("album", { album: albumPath, picked: out.length, need, via: r.via });
-return { items: out, via: r.via };
-}
-
-function expandCandidates(job){
-const q = new URLSearchParams({ event: job.id, userid: job.userid, juser: job.juser,
-offset: String(job.offset), limit: String(job.limit), total: String(job.total), page: job.page || "main" });
-const out = [
-"https://my.mail.ru/+/history/expand?" + q,
-"https://my.mail.ru/+/history/event?" + q
-];
-if(job.path) out.push("https://my.mail.ru/+/" + job.path.replace(/^\//, "") + "?" + q);
-return out;
-}
-async function expandRoutes(job, acc){
-if(!job.id) return { items: [], via: null };
-for(const u of expandCandidates(job)){
-if(state.abort) return { items: [], via: null };
-let r;
-try{ r = await grabResilient(u, EXPAND_TIMEOUT, { noOrigin: true }); }
-catch(err){ diagNote("expand " + classifyRoute(err) + " on " + u.split("?")[0]); continue; }
-if(isShell(r.text)){ diagNote("expand shell on " + u.split("?")[0] + " (" + r.text.length + "b)"); continue; }
-if(!/videoevent-item/.test(r.text)){ diagNote("expand no items on " + u.split("?")[0]); continue; }
-const doc = new DOMParser().parseFromString(r.text, "text/html");
-const root = doc.querySelector('[class*="videoevent-collage"]') || doc.body;
-const { kids } = collageKidsFrom(root, job.base);
-const fresh = kids.filter(k => !job.have.has(k.url));
-if(!fresh.length){ diagNote("expand only known children on " + u.split("?")[0]); continue; }
-diagEvent("expand", { id: job.id, via: r.via, got: fresh.length, of: job.total });
-const out = [];
-for(const k of fresh){ job.have.add(k.url); out.push(collageItem(k, acc, job.base, job.likeTs, { sig: job.sig, total: job.total, found: job.have.size })); }
-for(const it of out) it.collageFound = job.have.size;
-return { items: out, via: r.via };
-}
-return { items: [], via: null };
-}
-async function expandCollage(job, acc){
-const viaAlbum = await albumFill(job, acc);
-if(viaAlbum.items.length) return viaAlbum;
-return expandRoutes(job, acc);
-}
-
+/* ---------- like-event detection ---------- */
 function headOf(card){
 const h = card.querySelector(HEAD_SEL);
 if(h) return (h.textContent || "").trim();
@@ -1441,7 +1142,7 @@ return (card.textContent || "").slice(0, 260).trim();
 function likeSignal(card, acc){
 const astat = (card.getAttribute && card.getAttribute("data-astat")) || "";
 if(LIKE_ASTAT.test(astat)) return "astat";
-if(card.querySelector("[data-astat='Like']")) return "astat-child";
+if(card.querySelector("[data-astat*='Like']")) return "astat-child";
 const nick = acc.n.toLowerCase();
 const du = ((card.getAttribute && card.getAttribute("data-user-name")) || "").toLowerCase();
 if(du && du === nick) return "data-user-name";
@@ -1455,6 +1156,7 @@ if(ot && ot === nick) return "ownername";
 return null;
 }
 
+/* ---------- rec rejection ---------- */
 function rejectReason(card, acc){
 if(card.closest(CHROME_SEL)) return "chrome";
 if(card.closest(REC_SEL)) return "rec-container";
@@ -1462,12 +1164,13 @@ if(card.closest(AD_SEL)) return "ad-container";
 const txt = card.textContent || "";
 if(LEGAL_TEXT.test(txt)) return "legal-block";
 if(AD_TEXT.test(txt)) return "ad-text";
-if(/\/apps\//.test(card.innerHTML) && !card.querySelector("a[href='/multipost/'],a[href*='/photo/'],a[href*='_groupvideo'],a[href*='_myvideo']")) return "game-promo";
+if(/\/apps\//.test(card.innerHTML) && !card.querySelector("a[href*='/multipost/'],a[href*='/photo/'],a[href*='_groupvideo'],a[href*='_myvideo']")) return "game-promo";
 return null;
 }
 
+/* ---------- card discovery ---------- */
 function findCandidates(doc){
-const raw = [...doc.querySelectorAll('[class="b-history-event"], [data-astat], [data-view-type="groupmultipost"]')];
+const raw = [...doc.querySelectorAll('[class*="b-history-event"], [data-astat], [data-view-type="groupmultipost"]')];
 const set = new Set(raw);
 const out = [];
 for(const el of raw){
@@ -1499,7 +1202,7 @@ return { text: t.slice(0,400), slug:false };
 }
 const alt = cleanTitle(card.querySelector("img[alt]")?.getAttribute("alt") || "");
 if(alt.length >= 4 && !looksLikeDate(alt)) return { text: alt.slice(0,400), slug:false };
-const m = /\/([^\/?#]+)\.html/.exec(postHref || "");
+const m = /\/([^/?#]+)\.html/.exec(postHref || "");
 if(m) return { text: decodeURIComponent(m[1]).slice(0,120), slug:true };
 return { text:"", slug:true };
 }
@@ -1521,45 +1224,44 @@ const m = /^\D*(\d{1,6})(?!\d)/.exec((n?.textContent || "").trim());
 return m ? +m[1] : null;
 }
 
+/* ---------- parse ---------- */
 function parseHtml(html, acc, base, silent, via){
 const doc = new DOMParser().parseFromString(html, "text/html");
 const cands = findCandidates(doc);
 if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
-const items = [], rejected = [], expands = [];
+const items = [], rejected = [];
 const seenUrls = new Set();
-let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0, splitShort = 0;
+let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0;
 for(const card of cands){
 const why0 = rejectReason(card, acc);
 const sig = likeSignal(card, acc);
 
+/* a collage fans out into one item per child instead of collapsing to the first anchor */
 if(sig && !why0){
 const collage = card.querySelector('[class*="videoevent-collage"]');
 if(collage){
-const total = Number((card.querySelector("[data-event-total]") || {}).getAttribute?.("data-event-total") || 0);
-const likeTs = eventTimeOf(card);
 const { kids, found, skipped } = collageKids(card, base);
-const cardUrls = new Set();
 let emitted = 0;
+if(kids.length){
+const likeTs = eventTimeOf(card);
 for(const kid of kids){
-if(seenUrls.has(kid.url) || cardUrls.has(kid.url)) continue;
-seenUrls.add(kid.url); cardUrls.add(kid.url);
+if(seenUrls.has(kid.url)) continue;
+seenUrls.add(kid.url);
 urls++; likeEvents++; splitKids++; emitted++;
 diagVerdict({ href: kid.url, title: kid.title.slice(0,90), kept:true, why:"kept-split", sig });
-items.push(collageItem(kid, acc, base, likeTs, { sig, total, found: kids.length }));
+items.push({ account: labelOf(acc), own:true, sig, title: kid.title, titleIsSlug: !kid.title,
+url: kid.url, community:"", communityUrl:null, collage:true,
+thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
+video: /\.(mp4|webm)(\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
+playerPath: kid.src || null, derived:false, likes:null, comments:null,
+ts:null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url),
+isPhoto: PHOTO_LINK.test(kid.url) });
 }
 splitSkip += skipped;
-if(total > found){
-const missing = total - found;
-splitShort += missing;
-const seedA = [...card.querySelectorAll("a[href]")].find(x => POST_LINK.test(x.getAttribute("href") || ""));
-const anyUrl = [...cardUrls][0] || (seedA ? canonicalPostUrl(seedA.getAttribute("href"), base) : "") || "";
-expands.push({ id: card.getAttribute("data-id") || "", userid: card.getAttribute("data-event-userid") || "",
-juser: card.getAttribute("data-event-juser") || "", offset: found, limit: Math.min(Math.max(total, 5), 20),
-total, page: card.getAttribute("data-event-page") || "main", base, path: anyUrl ? new URL(anyUrl).pathname : "",
-sig, likeTs, have: cardUrls, seed: anyUrl });
-diagNote("collage " + (card.getAttribute("data-id") || "?") + " short: " + found + " of " + total + " rendered, " + missing + " to fill");
-} else if(skipped){
-diagNote("collage " + (card.getAttribute("data-id") || "?") + " skipped " + skipped + " child(ren)");
+const total = Number((card.querySelector("[data-event-total]") || {}).getAttribute?.("data-event-total") || 0);
+if(skipped || (total && kids.length < total)){
+diagNote("collage " + (card.getAttribute("data-id") || "?") + " found " + found + " emitted " + kids.length + " skipped " + skipped + (total ? " total " + total : ""));
+}
 }
 if(emitted) continue;
 }
@@ -1569,7 +1271,7 @@ const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
 const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
 const rawHref = (() => {
 const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
-const notOwner = posts.filter(a => !/\/community\/[^\/]+\/?(?:\?|$)/.test(a.getAttribute("href") || ""));
+const notOwner = posts.filter(a => !/\/community\/[^/]+\/?(\?|$)/.test(a.getAttribute("href") || ""));
 return (notOwner[0] || posts[0])?.getAttribute("href") || null;
 })();
 let url = rawHref ? canonicalPostUrl(rawHref, base) : null;
@@ -1593,15 +1295,14 @@ continue;
 likeEvents++;
 if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
 const thumb = pickThumb(card);
-const likeTs = eventTimeOf(card);
-const ts = sanitizeTs(postDateOf(card), likeTs);
 const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
 diagVerdict({ ...base_rec, kept:true, why: derived ? "kept-derived" : "kept", sig });
-items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(?:\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, metaUrl: metaUrlOf(card), derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts, datePrecise: !!ts, likeTs, isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
 }
-return { items, rejected, expands, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, splitShort, via: via || "?" };
+return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, via: via || "?" };
 }
 
+/* ---------- one source, one transport, one page ---------- */
 async function fetchSource(acc, source, transport, pageNum){
 const page = pageNum || 1;
 let url = source.build(acc);
@@ -1612,13 +1313,13 @@ try{ text = await grab(transport, url, source.headers); }
 catch(err){
 if(classify(err) === "dead-origin") noteOriginDown();
 diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, splitShort:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
 throw err;
 }
 if(!text || text.length < 500){
 const msg = "only " + (text||"").length + " bytes";
 diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, splitShort:0, recCont:0, adCont:0, err: msg });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: msg });
 throw new Error(msg);
 }
 const shape = pageShape(text);
@@ -1628,24 +1329,7 @@ $("#shapeStamp").className = "shape " + (shapeIsGood(shape) ? "ok" : "bad");
 diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
 const meta = scorePage(text, acc);
 const parsed = parseHtml(text, acc, url, true, transport.id);
-
-for(const job of parsed.expands){
-if(state.abort) break;
-const res = await expandCollage(job, acc);
-if(res.items.length){
-parsed.items.push(...res.items);
-parsed.splitKids += res.items.length;
-parsed.likeEvents += res.items.length;
-parsed.urls += res.items.length;
-parsed.splitShort = Math.max(0, parsed.splitShort - res.items.length);
-log(labelOf(acc) + ": fill +" + res.items.length + " collage child(ren) via " + res.via, "s");
-} else {
-diagNote("collage fill failed, still " + parsed.splitShort + " short");
-}
-await sleep(250);
-}
-
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, splitSkip: parsed.splitSkip, splitShort: parsed.splitShort, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, splitSkip: parsed.splitSkip, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
 diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, shape, bytes: text.length, err: null });
 if(!parsed.items.length){
 const msg = "0 like-events (shape " + shape + ", " + parsed.cands + " card(s), " + parsed.rejected.length + " rejected)";
@@ -1655,6 +1339,7 @@ diagNote(labelOf(acc) + " " + source.id + " → " + msg);
 return { ...parsed, text, url, via: transport.id, shape, meta };
 }
 
+/* ---------- probe ---------- */
 function verdictOf(r){
 if(r.items.length) return "ok";
 if(r.shape === "login-wall" || r.shape === "404") return "bad";
@@ -1725,6 +1410,7 @@ else { log("no source produced a like-event","w"); log("open the diagnostics bun
 log("probe done");
 }
 
+/* ---------- feed ---------- */
 function addItems(items, rejected){
 let added = 0;
 for(const it of items){
@@ -1849,16 +1535,7 @@ if(it.isVideo){ const pm = document.createElement("span"); pm.className = "playm
 if(isRej){ const g = document.createElement("span"); g.className = "badge rej"; g.textContent = it.reason; t.appendChild(g); }
 else {
 const g = document.createElement("span"); g.className = "badge sig"; g.textContent = it.sig; t.appendChild(g);
-if(it.collage){
-const cb = document.createElement("span"); cb.className = "badge collage"; cb.textContent = "collage"; cb.title = "one child of a collage post"; t.appendChild(cb);
-if(it.collageTotal && it.collageFound < it.collageTotal){
-const sb = document.createElement("span");
-sb.className = "badge short";
-sb.textContent = it.collageFound + " / " + it.collageTotal;
-sb.title = (it.collageTotal - it.collageFound) + " child(ren) of this collage could not be reached from the album or the expand route";
-t.appendChild(sb);
-}
-}
+if(it.collage){ const cb = document.createElement("span"); cb.className = "badge collage"; cb.textContent = "collage"; cb.title = "one child of a collage post"; t.appendChild(cb); }
 }
 item.appendChild(t);
 
@@ -1882,15 +1559,15 @@ who.textContent = "@" + it.account + (it.community ? " · " + it.community : "")
 m.appendChild(who);
 if(!isRej){
 const w = document.createElement("span");
-w.className = "when " + (it.ts ? glowClass(it.ts, it.datePrecise) : (it.dateResolved === "none" ? "unres" : "")) + (it.ts && it.datePrecise === false ? " dayonly" : "");
-w.textContent = it.ts ? fmtWhen(it.ts, it.datePrecise) : (it.dateResolved === "none" ? "date unreadable" : "no post date");
-w.title = it.ts ? stampTitle(it.ts, it.datePrecise) : (it.dateResolved === "none" ? "every date route was tried and none carried a readable date — see the diagnostics date failures" : "not resolved yet — run Resolve dates");
+w.className = "when " + glowClass(it.ts);
+w.textContent = it.ts ? fmtWhen(it.ts) : "no post date";
+w.title = stampTitle(it.ts);
 m.appendChild(w);
 if(it.likeTs){
 const l = document.createElement("span");
 l.className = "liked";
 l.textContent = "liked " + fmtAge(it.likeTs);
-l.title = stampTitle(it.likeTs, true);
+l.title = stampTitle(it.likeTs);
 m.appendChild(l);
 }
 }
@@ -1948,7 +1625,6 @@ feed.innerHTML = "";
 $("#count").textContent = list.length;
 $("#likeCount").textContent = state.items.length;
 $("#rejCount").textContent = state.rejected.length;
-$("#undatedCount").textContent = state.items.filter(i => !i.ts).length;
 if(!list.length && !(showRej && state.rejected.length)){ renderEmpty(); return; }
 const wrapEl = document.createElement("div");
 wrapEl.className = "list";
@@ -1959,6 +1635,7 @@ wrapEl.appendChild(frag);
 feed.appendChild(wrapEl);
 }
 
+/* ---------- diagnose transports ---------- */
 async function diagnose(){
 const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
 const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
@@ -1967,13 +1644,14 @@ const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
 log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
 for(const p of PROXIES){
 if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
-try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.splitShort + " short · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
+try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · " + r.splitSkip + " skipped · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
 catch(err){ log(p.id + ": " + err.message, "e"); }
 await sleep(350);
 }
 log("diagnose done — click a line to see the body");
 }
 
+/* ---------- collect ---------- */
 async function collectAll(acc, source, transport){
 let total = 0, page = 1, stall = 0;
 while(page <= MAX_PAGES){
@@ -1984,10 +1662,12 @@ catch(err){ if(page === 1) throw err; log(labelOf(acc) + ": page " + page + " fa
 const fresh = r.items.filter(i => i.url && !state.seen.has(i.url)).length;
 const n = addItems(r.items, r.rejected);
 total += n;
-log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.splitShort + " short · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
+log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
 render();
 if(!r.items.length) break;
 if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
+/* the root ignores ?page=N and re-serves the same 20 cards. one page of grace absorbs a live feed shift,
+the second consecutive page with nothing new means paging is dead here. */
 if(!fresh){
 if(stall === 0){ stall = 1; log(labelOf(acc) + ": page " + page + " had nothing new — one more page to absorb a shift","w"); }
 else { log(labelOf(acc) + ": page " + page + " still nothing new — stopping","w"); diagNote(labelOf(acc) + " paging dead on " + source.id + " at page " + page); break; }
@@ -1998,6 +1678,7 @@ await sleep(700 + Math.random()*500);
 return total;
 }
 
+/* ---------- run ---------- */
 async function run(){
 if(state.running || state.probing) return;
 const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
@@ -2029,17 +1710,15 @@ await sleep(200);
 if(!done) log(labelOf(acc) + ": nothing collected","e");
 await sleep(800 + Math.random()*500);
 }
-if(!state.abort){
-try{ await resolveDatesPass(state.items); }catch(err){ log("date pass threw: " + err.message, "e"); }
-}
 state.running = false;
 $("#run").disabled = false;
 $("#stop").disabled = true;
 render();
-log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected, " + state.items.filter(i => !i.ts).length + " undated", state.items.length ? "s" : "w");
-diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length, undated: state.items.filter(i => !i.ts).length });
+log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected", state.items.length ? "s" : "w");
+diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
 }
 
+/* ---------- app-level guards ---------- */
 window.addEventListener("unhandledrejection", e => {
 const msg = (e.reason && e.reason.message) || String(e.reason);
 log("unhandled rejection: " + msg, "e");
@@ -2050,6 +1729,7 @@ log("script error: " + (e.message || "?") + " @" + (e.lineno || "?"), "e");
 diagNote("error: " + (e.message || "?"));
 });
 
+/* ---------- views ---------- */
 function showView(which){
 const collage = which === "collage";
 $("#viewCollage").hidden = !collage;
@@ -2062,6 +1742,9 @@ store.set("view", which);
 $("#tabFeed").onclick = () => showView("feed");
 $("#tabCollage").onclick = () => showView("collage");
 
+/* ---------- collage ----------
+entirely local: object URLs only, nothing uploaded. styles are namespaced under #viewCollage
+so the feed's .empty and .badge rules cannot bleed in. */
 const stageEl = $("#stage");
 const gridEl = $("#grid");
 const collageEmpty = $("#collageEmpty");
@@ -2345,6 +2028,7 @@ rateVal.textContent = rate + "×";
 applyFit();
 refreshClCount();
 
+/* ---------- wiring ---------- */
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
 $("#showRejected").checked = store.get("showRejected", false);
 $("#showRejected").onchange = e => { store.set("showRejected", e.target.checked); render(); };
@@ -2356,8 +2040,6 @@ $("#diagnose").onclick = () => diagnose().catch(err => log("diagnose threw: " + 
 $("#probe").onclick = () => probe().catch(err => log("probe threw: " + err.message, "e"));
 $("#stop").onclick = () => { state.abort = true; };
 $("#stopProbe").onclick = () => { state.abort = true; };
-$("#resolveDates").onclick = () => resolveDatesPass(state.items, true).catch(err => log("date pass threw: " + err.message, "e"));
-$("#resolveStop").onclick = () => { state.abort = true; };
 $("#clear").onclick = () => { state.items = []; state.rejected = []; state.seen.clear(); state.lastFailures = []; render(); };
 $("#export").onclick = () => {
 const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
@@ -2381,7 +2063,7 @@ try{ await navigator.clipboard.writeText(text); log("log + diagnostics copied ("
 catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
 };
 $("#logClear").onclick = () => { $("#log").innerHTML = ""; };
-$("#pasteGo").onclick = async () => {
+$("#pasteGo").onclick = () => {
 const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
 const html = $("#pasteHtml").value;
 if(html.length < 200){ log("paste the full page source","e"); return; }
@@ -2394,20 +2076,14 @@ $("#showRejected").checked = true;
 render();
 return;
 }
-log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped, " + parsed.splitShort + " short)","s");
+log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped)","s");
 render();
-for(const job of parsed.expands){
-const res = await expandCollage(job, acc);
-if(res.items.length){ addItems(res.items, null); log(labelOf(acc) + ": fill +" + res.items.length + " via " + res.via, "s"); }
-}
-render();
-await resolveDatesPass(state.items).catch(() => {});
 };
 $("#diagOn").checked = true;
 $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
 $("#diagDl").onclick = () => {
-const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], dates: [...dateCache], dateFails: [...dateFails], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
 const a = document.createElement("a");
 a.href = URL.createObjectURL(blob);
 a.download = "mailru-diag-" + Date.now() + ".json";
@@ -2419,6 +2095,7 @@ bumpDiagCount();
 log("diagnostics buffer reset","s");
 };
 
+/* ---------- identity ---------- */
 async function identify(){
 const box = $("#ident");
 const rows = [];
@@ -2431,7 +2108,7 @@ let verdictText = "";
 try{
 const res = await fetch(location.pathname + "?probe=" + Date.now(), { cache:"no-store" });
 const served = await res.text();
-const m = /<script>([\s\S]*)<\/script>/.exec(served);
+const m = /<script>([\s\S]*?)<\/script>/.exec(served);
 const sha = m ? fnv(m[1]) : "no-script-tag";
 add("server copy hash", sha);
 verdictText = sha === SELF_HASH ? "<span class='clean'>server copy matches what is running</span>" : "<span class='stale'>STALE — server is serving a different file</span>";

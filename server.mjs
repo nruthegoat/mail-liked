@@ -131,6 +131,8 @@ const vdiag = [];
 const provisionLog = [];
 const SOLVER_KEY_PRESENT = () => !!process.env.CAPSOLVER_KEY;
 let provisioning = 0;
+let provisionCooldown = 0;
+let lastProvisionError = "";
 
 function vd(kind, data){
   vdiag.push({ t: Date.now(), kind, ...data });
@@ -144,7 +146,8 @@ function plog(text, stream){
 const vconfig = () => ({
   base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
   solver: SOLVER_KEY_PRESENT(), vaultSize: vault.length,
-  ready: vault.filter(usable).length, provisioning
+  ready: vault.filter(usable).length, provisioning,
+  lastError: lastProvisionError, cooled: Date.now() < provisionCooldown
 });
 
 /* upstream call, transparent rotation */
@@ -270,6 +273,7 @@ async function veniceChat(req, res){
 /* ---------- provisioning ---------- */
 const PROVISION_MAX = 2;
 const PROVISION_TIMEOUT = 180000;
+const PROVISION_COOLDOWN = 20000;
 
 async function solveTurnstile(sitekey, url){
   const key = process.env.CAPSOLVER_KEY;
@@ -380,6 +384,7 @@ async function provisionOne(){
 }
 
 function provision(want){
+  if (Date.now() < provisionCooldown) return 0;
   const need = Math.max(0, Math.min(want || 1, PROVISION_MAX - provisioning));
   for (let i = 0; i < need; i++){
     provisioning++;
@@ -389,6 +394,8 @@ function provision(want){
         if (!cookie){
           vd("provision-fail", { why: "no session established" });
           plog("no session established", "err");
+          lastProvisionError = "no session established";
+          provisionCooldown = Date.now() + PROVISION_COOLDOWN;
           return;
         }
         const acct = {
@@ -401,10 +408,14 @@ function provision(want){
         vd("provision-ok", { id: acct.id, total: vault.length });
         plog("ok — " + acct.id + " (" + vault.length + " total)");
         log("provision ok", vault.length, "total");
+        lastProvisionError = "";
+        provisionCooldown = 0;
       })
       .catch(e => {
         vd("provision-fail", { err: e.message });
         plog("failed: " + e.message, "err");
+        lastProvisionError = e.message;
+        provisionCooldown = Date.now() + PROVISION_COOLDOWN;
         log("provision failed", e.message);
       })
       .finally(() => { provisioning--; });
@@ -425,7 +436,11 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { config: vconfig(), events: vdiag, provision: provisionLog });
       }
       if (p === "/api/venice/accounts" && req.method === "GET"){
-        return json(res, 200, { accounts: vault.map(publicView), limit: VENICE_DAILY });
+        return json(res, 200, {
+          accounts: vault.map(publicView), limit: VENICE_DAILY,
+          provisioning, lastError: lastProvisionError,
+          cooled: Date.now() < provisionCooldown
+        });
       }
       if (p === "/api/venice/accounts" && req.method === "POST"){
         const b = await readJson(req).catch(() => ({}));
@@ -451,7 +466,10 @@ const server = http.createServer(async (req, res) => {
         const b = await readJson(req).catch(() => ({}));
         const started = provision(b.want || 1);
         vd("provision-request", { want: b.want || 1, started, provisioning });
-        return json(res, 200, { started });
+        return json(res, 200, {
+          started, cooled: Date.now() < provisionCooldown,
+          lastError: lastProvisionError
+        });
       }
       if (p === "/api/venice/chat" && req.method === "POST"){
         return await veniceChat(req, res);

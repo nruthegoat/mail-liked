@@ -104,6 +104,7 @@ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
 .item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
 .item .when.unres{color:#6d5f68;font-style:italic}
+.item .when.dayonly{opacity:.85}
 .item .liked{font-size:11px;color:#6d5f68;white-space:nowrap}
 @keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
@@ -246,7 +247,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v4.1</i>
+<span>loli</span> finder <i>v4.2</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -290,7 +291,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Undated cards are resolved from the post page after a run; anything still unreadable stays unlit and counts as undated. Collage posts are split into their individual videos.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Dates are read from the per-video metadata endpoint, then the desktop page, then the xhr fragment, then mobile — a shell or login page is rejected and the next route is tried. Day-precision dates do not glow. Collage posts are split into their individual videos and short collages are filled from the album listing.</p>
 <div class="check" style="margin-top:7px">
 <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
 </div>
@@ -321,7 +322,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="check">
 <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
 </div>
-<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split, the funnel carries split=, skip= and short= counts, and every date resolution attempt is logged with its route and verdict.</p>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Collage children read kept-split, short collages read short= and carry the fill attempt. Every date route is logged with its kind, byte count, page shape and a body excerpt, so a shell is distinguishable from a wrong route from a login wall.</p>
 <div class="row">
 <button id="diagCopy">Copy bundle</button>
 <button id="diagDl">.json</button>
@@ -411,23 +412,26 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v4.1 capability: LIKER_HOSTS DATE_RESOLVE COLLAGE_EXPAND */
-const VERSION = "4.1";
-const BUILD = "v4.1-dates";
+/* loli-finder-v4.2 capability: LIKER_HOSTS DATE_ROUTES COLLAGE_ALBUM */
+const VERSION = "4.2";
+const BUILD = "v4.2-routes";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
-/* dates are resolved from the post page itself, one request per undated card, cached for the
-session. a resolved value is clamped so a duration, a counter or a related-block date cannot
-pass as a post date. */
+/* dates come from a route ladder, not one page. metaUrl first (json, no rendering, project
+agnostic), then the desktop post page, then the /+ xhr fragment, then mobile last — the mobile
+host serves a logged-out shell for imported project prefixes, which is what the old code fetched
+first and then cached as a permanent failure. */
 const DATE_TIMEOUT = 20000;
 const DATE_MAX_INFLIGHT = 3;
 const DATE_PASS_CAP = 60;
 const DATE_SLACK = 6 * 3600000;
+const DATE_FAIL_TTL = 10 * 60000;
 const EARLIEST_TS = Date.UTC(2004, 0, 1);
 const DURATION_RE = /^\d{1,2}:\d{2}(?::\d{2})?$/;
 const DATE_KEYS = /"?(?:createDate|created|uploadDate|addedDate|publishedDate|pubDate|dateCreate|createTime|date)"?\s*:\s*"?(\d{10,13})/i;
 const EXPAND_TIMEOUT = 20000;
+const SHELL_MAX_BYTES = 60000;
 
 /* ---------- transports ---------- */
 const PROXIES = [
@@ -448,11 +452,7 @@ const DAY = 86400000;
 const HOUR = 3600000;
 const MAX_PAGES = 4;
 
-/* ---------- post-ish shapes ----------
-album video pages look like /<project>/<nick>/video/<album>/<item>.html. they are real posts and
-were the one shape the gate rejected outright, because the older _myvideo/_groupvideo forms never
-covered them. the album branch is anchored on /video/ plus a digit run so a bare section link
-(/video/) still does not match. */
+/* ---------- post-ish shapes ---------- */
 const ALBUM_VIDEO = /\/video\/[^/]+\/\d+/i;
 const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\/|\/video\/[^/]+\/\d+/i;
 const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/video\/[^/]+\/\d+|\.(mp4|webm)(\?|$)/i;
@@ -476,6 +476,7 @@ const $ = s => document.querySelector(s);
 const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, resolving:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
 const likersCache = new Map();
 const dateCache = new Map();
+const dateFails = new Map();
 const store = {
 get(k, d){ try{ const v = localStorage.getItem("lf."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
 set(k, v){ try{ localStorage.setItem("lf."+k, JSON.stringify(v)); }catch{} }
@@ -530,17 +531,21 @@ for(const [url, rec] of likersCache){ const list = rec.list || []; L.push(list.l
 L.push("");
 L.push("-- date cache --");
 if(!dateCache.size) L.push("(none)");
-for(const [url, rec] of dateCache){ L.push((rec.ts ? new Date(rec.ts).toISOString() : "none") + (rec.via ? " via=" + rec.via : "") + (rec.cls ? " cls=" + rec.cls : "") + (rec.err ? " err=" + rec.err : "") + " " + url); }
+for(const [url, rec] of dateCache){ L.push((rec.ts ? new Date(rec.ts).toISOString() : "none") + (rec.precise ? " precise" : " dayonly") + (rec.kind ? " kind=" + rec.kind : "") + " " + url); }
+L.push("");
+L.push("-- date failures (cooldown) --");
+if(!dateFails.size) L.push("(none)");
+for(const [url, rec] of dateFails){ L.push(((Date.now() - rec.at)/1000).toFixed(0) + "s ago route=" + (rec.route || "-") + " shape=" + (rec.shape || "-") + " bytes=" + (rec.bytes || 0) + " " + url); if(rec.body) L.push(" body: " + rec.body.replace(/\s+/g," ").slice(0, 500)); }
 L.push("");
 L.push("-- newest 30 kept --");
 const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
 if(!own.length) L.push("(none)");
-for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + (i.datePrecise ? "" : " (day)") + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- undated kept --");
 const undated = state.items.filter(i => !i.ts).slice(0, 40);
 if(!undated.length) L.push("(none)");
-for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split " + (i.collageFound||0) + "/" + (i.collageTotal||0) : "") + " resolved=" + (i.dateResolved || "-") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split " + (i.collageFound||0) + "/" + (i.collageTotal||0) : "") + " meta=" + (i.metaUrl ? "y" : "n") + " resolved=" + (i.dateResolved || "-") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- events --");
 if(!diag.events.length) L.push("(none)");
@@ -563,9 +568,11 @@ $("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
 $("#overlay .copybtn").onclick = copyBundle;
 $("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
 
-/* ---------- error classification ---------- */
-/* a 401 or 404 WITH a body is mail.ru talking (login wall / real 404). With zero bytes
-the body never arrived, which is the dev origin dying — that is what the banner is for. */
+/* ---------- error classification ----------
+a 401 or 404 WITH a body is mail.ru talking (login wall / real 404). With zero bytes the body
+never arrived, which is the dev origin dying — that is what the banner is for.
+on a guessed route a short 404 means "wrong url", not "origin gone", so route calls get their
+own classifier and never raise the banner. */
 function classify(err){
 if(!err) return "unknown";
 if(err.name === "AbortError") return "timeout";
@@ -579,10 +586,17 @@ if(/Failed to fetch|NetworkError|load failed/i.test(err.message || "")) return "
 if(/CORS|opaque/i.test(err.message || "")) return "cors";
 return "other";
 }
+function classifyRoute(err){
+if(!err) return "unknown";
+if(err.status === 404) return "route";
+if(err.status === 405 || err.status === 400) return "route";
+return classify(err);
+}
 const CLS_TEXT = {
 loginwall: "the page answered a login wall — this post type wants a session",
 deadorigin: "the origin stopped answering",
 "dead-origin": "the origin stopped answering",
+route: "route does not exist",
 throttle: "origin is throttling — wait a minute",
 http: "origin returned an error",
 timeout: "timed out",
@@ -710,8 +724,9 @@ if(i < tries-1) await sleep(900);
 }
 throw lastErr;
 }
-/* one retry, on the next transport, when the origin itself looks dead */
-async function grabResilient(url, timeout){
+/* one retry, on the next transport, when the origin itself looks dead.
+opts.noOrigin suppresses the banner for calls where a short 404 is a route verdict, not an outage. */
+async function grabResilient(url, timeout, opts){
 const chain = buildChain();
 if(!chain.length) throw new Error("no transport configured");
 const attempts = chain.length > 1 ? chain : [chain[0], chain[0]];
@@ -721,34 +736,34 @@ try{ return { text: await grab(attempts[i], url, null, timeout), via: attempts[i
 catch(err){
 lastErr = err;
 if(classify(err) !== "dead-origin") throw err;
-noteOriginDown();
+if(!opts || !opts.noOrigin) noteOriginDown();
 if(i < attempts.length-1) await sleep(1500);
 }
 }
 throw lastErr;
 }
 
-/* ---------- likers ----------
-the mobile post page renders the liker block inline under .likesList__people, capped at 10 by mail.ru.
-likers live under the same path as the post, on m.my.mail.ru.
-v3.3 resolves relative hrefs against the page and checks a short host allowlist. v3.4 isolates every
-request behind a slot, a controller and a timeout. v3.5 stops the wapi call unless the page matched
-nothing, retries once when the origin looks dead, and adds a copy-all button on the panel.
-photos have no anonymous liker route, and a post with 0 likes has nothing to fetch, so neither gets a button.
-bk / list / inbox / vk are project prefixes, not sections, so they are allowed liker hrefs. */
+/* ---------- likers ---------- */
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
 "search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video",
 "topclips","grstat","img","login","registration","stay_here","signup","redir","multipost",
 "micropost","mailru","cgi"]);
 
+/* likers render inline on the mobile post page, so mobile is the right host for them.
+dates are the opposite and get their own ladder. */
 function mobileUrl(postUrl){
 let u;
 try{ u = new URL(postUrl); }catch{ return null; }
 if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
 return "https://m.my.mail.ru" + u.pathname + u.search;
 }
-/* r.mail.ru/clr7935/my.mail.ru/mail/leohaer0/ → https://my.mail.ru/mail/leohaer0/ */
+function xhrFragmentUrl(postUrl){
+let u;
+try{ u = new URL(postUrl); }catch{ return null; }
+if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname) && !/^foto\.mail\.ru$/i.test(u.hostname)) return null;
+return "https://my.mail.ru/+/" + u.pathname.replace(/^\//, "") + u.search;
+}
 function unwrapRedirect(u){
 if(!/^r\.mail\.ru$/i.test(u.hostname)) return u;
 const seg = u.pathname.split("/").filter(Boolean);
@@ -891,7 +906,6 @@ tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || 
 lastShape = likerShape(parsed, text, tid);
 diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape, anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
 for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-/* the like thread only earns its request when the page matched nothing — it returns 0 matched otherwise */
 if(!collected.length && tid){
 const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
 try{
@@ -939,6 +953,17 @@ if(/Применяются рекомендательные технологии
 return "unknown";
 }
 function shapeIsGood(s){ return s === "history-events" || s === "post-links-no-events"; }
+
+/* a shell is the logged-out mobile chrome: header, sidebar, the sitewide legal box, no body.
+it is small, carries no player and no post markup, and its shape lands on rec-feed-only or
+unknown. accepting a shell is what made these cards permanently unreadable. */
+function isShell(text){
+const t = text || "";
+if(t.length > SHELL_MAX_BYTES) return false;
+if(/videoevent|videoplayer-moviesrc|b-video-html5|likesList__people|b-history-event|b-photo|photolayer|photo__|og:published_time/i.test(t)) return false;
+const shape = pageShape(t);
+return shape === "rec-feed-only" || shape === "unknown";
+}
 function scorePage(text, acc){
 const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const nickHits = Math.min((text.match(new RegExp(nick,"gi")) || []).length, 8);
@@ -963,8 +988,7 @@ if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
 return false;
 }
 
-/* the event div's own time attr is WHEN IT WAS LIKED, not when the post was made.
-they are different values and the feed is recent, so the event time makes every card look fresh. */
+/* the event div's own time attr is WHEN IT WAS LIKED, not when the post was made. */
 function eventTimeOf(card){
 const attrTs = card.getAttribute && card.getAttribute("time");
 if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
@@ -973,7 +997,6 @@ if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 
 return null;
 }
 
-/* absolute (2026-12-24, 24.12.2026, 24 декабря 2026) or relative (3 дня назад) — local time */
 function parseDateText(txt){
 const now = Date.now();
 const s = String(txt || "");
@@ -1002,8 +1025,7 @@ return null;
 }
 
 /* a candidate is only trusted if it is plausible: after mail.ru existed, not in the future, and
-never later than the like it belongs to (plus slack). the old sweep took any [class*="time"] node,
-which on video pages can be a duration or a counter, and produced posts dated after their own like. */
+never later than the like it belongs to plus slack. */
 function sanitizeTs(ts, likeTs){
 if(!ts || !isFinite(ts)) return null;
 if(ts < EARLIEST_TS) return null;
@@ -1049,21 +1071,22 @@ if(h === 0) h = 12;
 const m = String(utc ? d.getUTCMinutes() : d.getMinutes()).padStart(2, "0");
 return h + ":" + m + " " + ap;
 }
-function fmtWhen(ts){
+function fmtWhen(ts, precise){
 if(!ts) return "no post date";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
-return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + h12(d, false);
+const day = d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+return precise === false ? day + " (day)" : day + " " + h12(d, false);
 }
-/* local first, then UTC and ISO so the exact instant is never ambiguous */
-function stampTitle(ts){
+function stampTitle(ts, precise){
 if(!ts) return "no post date on this card";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
-return "posted " + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
+return (precise === false ? "posted (day precision only)\n" : "posted ") + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
 }
-function glowClass(ts){
-if(!ts) return "";
+/* a day-precision date cannot honestly glow on an 8h boundary */
+function glowClass(ts, precise){
+if(!ts || precise === false) return "";
 const h = (Date.now() - ts) / HOUR;
 if(h < 8) return "g8";
 if(h < 24) return "g24";
@@ -1081,73 +1104,120 @@ return Math.round(a/365) + "y";
 }
 function ageHours(it){ return it.ts ? (Date.now() - it.ts) / HOUR : null; }
 
-/* ---------- date resolution ----------
-video-add history events ship no post date at all: the only time-ish node in the object is the
-duration span, and the card's own time attr is the like. so the date has to come from the post
-page. strict, in order, first plausible value wins, then clamped against the like time. */
+/* ---------- date resolution ---------- */
 function resolveDateFromPage(html){
 const doc = new DOMParser().parseFromString(html, "text/html");
 for(const m of ["og:published_time","article:published_time","published_time","og:updated_time"]){
 const el = doc.querySelector('meta[property="'+m+'"], meta[name="'+m+'"]');
-if(el){ const v = Date.parse(el.getAttribute("content") || ""); if(v) return v; }
+if(el){ const v = Date.parse(el.getAttribute("content") || ""); if(v) return { ts: v, precise: true }; }
 }
 for(const el of doc.querySelectorAll("time[datetime], [datetime]")){
 const v = Date.parse(el.getAttribute("datetime") || "");
-if(v) return v;
+if(v) return { ts: v, precise: true };
 }
 for(const el of doc.querySelectorAll("[data-created], [data-ts], [data-date], [data-published]")){
 const raw = el.getAttribute("data-created") || el.getAttribute("data-ts") || el.getAttribute("data-date") || el.getAttribute("data-published") || "";
-if(/^\d{10,13}$/.test(raw)){ let v = Number(raw); if(v < 1e12) v *= 1000; return v; }
+if(/^\d{10,13}$/.test(raw)){ let v = Number(raw); if(v < 1e12) v *= 1000; return { ts: v, precise: true }; }
 }
 const km = DATE_KEYS.exec(html);
-if(km){ let v = Number(km[1]); if(v < 1e12) v *= 1000; return v; }
+if(km){ let v = Number(km[1]); if(v < 1e12) v *= 1000; return { ts: v, precise: true }; }
 for(const el of doc.querySelectorAll('[class*="date"], [class*="added"], [class*="upload"], [class*="create"], [class*="published"]')){
 const t = (el.textContent || "").trim();
 if(!t || t.length > 60 || DURATION_RE.test(t)) continue;
 const v = parseDateText(t);
-if(v) return v;
+if(v) return { ts: v, precise: false };
 }
-return null;
+return { ts: null, precise: false };
+}
+function parseMetaDate(text){
+let ts = null;
+try{
+const j = JSON.parse(text);
+for(const k of ["createDate","created","uploadDate","addedDate","publishedDate","date","ts","time"]){
+const raw = j[k];
+if(raw == null) continue;
+const v = Number(raw);
+if(v > 0){ ts = v < 1e12 ? v * 1000 : v; break; }
+}
+}catch{}
+if(!ts){ const m = DATE_KEYS.exec(text); if(m){ let v = Number(m[1]); if(v < 1e12) v *= 1000; ts = v; } }
+return { ts, precise: !!ts };
+}
+function dateRoutes(it){
+const out = [];
+if(it.metaUrl) out.push({ kind: "meta", url: it.metaUrl });
+if(it.url) out.push({ kind: "desktop", url: it.url });
+const xhr = it.url ? xhrFragmentUrl(it.url) : null;
+if(xhr) out.push({ kind: "xhr", url: xhr });
+const mob = it.url ? mobileUrl(it.url) : null;
+if(mob) out.push({ kind: "mobile", url: mob });
+return out;
 }
 async function resolveDateFor(it){
 if(!it.url || it.ts) return;
 if(dateCache.has(it.url)){
 const c = dateCache.get(it.url);
-if(c.ts){ it.ts = c.ts; it.dateResolved = "ok"; }
-else it.dateResolved = "none";
+if(c.ts){ it.ts = c.ts; it.datePrecise = c.precise; it.dateResolved = "ok"; }
 return;
 }
-const target = mobileUrl(it.url) || it.url;
+const routes = dateRoutes(it);
+if(!routes.length){ it.dateResolved = "none"; return; }
+let deadOrigin = 0;
+let last = null;
+for(const route of routes){
+if(state.abort) return;
 await acquireDateSlot();
+let text = null, via = null, err = null;
 try{
-const r = await grabResilient(target, DATE_TIMEOUT);
-const ts = sanitizeTs(resolveDateFromPage(r.text), it.likeTs);
-dateCache.set(it.url, { ts, via: r.via, at: Date.now() });
-diagEvent("date", { url: it.url, via: r.via, ts: ts ? new Date(ts).toISOString() : null, bytes: r.text.length });
-if(ts){ it.ts = ts; it.dateResolved = "ok"; }
-else { it.dateResolved = "none"; diagNote("date unresolved " + it.url); }
-}catch(err){
-const cls = classify(err);
-dateCache.set(it.url, { ts: null, cls, err: (err.message || "").slice(0,120), at: Date.now() });
-it.dateResolved = "none";
-diagEvent("date-fail", { url: it.url, cls });
+const r = await grabResilient(route.url, DATE_TIMEOUT, { noOrigin: true });
+text = r.text; via = r.via;
+}catch(e){
+err = e;
+const cls = classify(e);
+if(cls === "dead-origin") deadOrigin++;
+diagEvent("date-route-fail", { url: it.url, route: route.kind, cls, status: e.status || null });
 }finally{ releaseDateSlot(); }
+if(err){
+last = { route: route.kind, cls: classify(err), shape: "-", bytes: (err.body || "").length, body: (err.body || "").slice(0, 4000) };
+continue;
+}
+const shape = pageShape(text);
+const res = route.kind === "meta" ? parseMetaDate(text) : resolveDateFromPage(text);
+const ts = sanitizeTs(res.ts, it.likeTs);
+diagEvent("date-route", { url: it.url, route: route.kind, via, bytes: text.length, shape, ts: ts ? new Date(ts).toISOString() : null, precise: res.precise });
+if(ts){
+it.ts = ts;
+it.datePrecise = res.precise;
+it.dateResolved = "ok";
+dateCache.set(it.url, { ts, precise: res.precise, kind: route.kind, via, at: Date.now() });
+dateFails.delete(it.url);
+return;
+}
+const shell = route.kind !== "meta" && isShell(text);
+last = { route: route.kind, cls: "no-date", shape, bytes: text.length, body: text.slice(0, 4000) };
+if(shell) diagNote("shell on " + route.kind + " for " + it.url);
+}
+if(deadOrigin && deadOrigin === routes.length) noteOriginDown();
+it.dateResolved = "none";
+if(last) dateFails.set(it.url, { ...last, at: Date.now() });
+diagNote("date unresolved " + it.url + (last ? " (last route " + last.route + ", shape " + last.shape + ", " + last.bytes + "b)" : ""));
 }
 async function resolveDatesPass(items, force){
 if(state.resolving) return 0;
-const queue = items.filter(i => i.url && !i.ts && (force || i.dateResolved !== "none")).slice(0, DATE_PASS_CAP);
+const cool = url => { const f = dateFails.get(url); return f && (Date.now() - f.at) < DATE_FAIL_TTL; };
+const queue = items.filter(i => i.url && !i.ts && (force || !cool(i.url))).slice(0, DATE_PASS_CAP);
 if(!queue.length){ log("no undated cards to resolve","w"); return 0; }
-if(force) for(const it of queue){ const c = dateCache.get(it.url); if(c && !c.ts) dateCache.delete(it.url); it.dateResolved = undefined; }
+if(force) for(const it of queue){ dateFails.delete(it.url); it.dateResolved = undefined; }
 state.resolving = true;
 $("#resolveDates").disabled = true;
 $("#resolveStop").disabled = false;
 log("resolving post dates for " + queue.length + " card(s)");
-let done = 0, got = 0;
+let done = 0, got = 0, day = 0;
 for(const it of queue){
 if(state.abort) break;
 const before = it.ts;
 await resolveDateFor(it);
-if(it.ts && !before) got++;
+if(it.ts && !before){ got++; if(it.datePrecise === false) day++; }
 done++;
 if(done % 4 === 0){ render(); }
 await sleep(180 + Math.random()*120);
@@ -1155,8 +1225,8 @@ await sleep(180 + Math.random()*120);
 state.resolving = false;
 $("#resolveDates").disabled = false;
 $("#resolveStop").disabled = true;
-log("date pass: " + got + " resolved of " + done + " checked","w");
-diagEvent("date-pass", { checked: done, resolved: got });
+log("date pass: " + got + " resolved of " + done + " checked" + (day ? " (" + day + " day-only)" : ""), got ? "s" : "w");
+diagEvent("date-pass", { checked: done, resolved: got, dayonly: day });
 render();
 return done;
 }
@@ -1179,6 +1249,8 @@ let u;
 try{ u = new URL(abs); }catch{ return null; }
 if(/foto\.mail\.ru$/i.test(u.hostname)){
 if(!PHOTO_LINK.test(u.pathname) && !/\/photo\//.test(u.pathname)) return null;
+/* ?t= is a signature token, not identity — it expires and lands on a shell. drop it. */
+u.search = "";
 u.hash = "";
 return u.href;
 }
@@ -1197,12 +1269,7 @@ u.hash = "";
 return u.href;
 }
 
-/* ---------- anchorless video cards ----------
-some liked videos ship no anchor at all: the object is a span with data-history-action="playVideo"
-and the only location is data-videoplayer-moviesrc (e.g. /mail/ury9/191/20859), i.e.
-/<project>/<nick>/<album>/<item>. the real page is /<project>/<nick>/video/<album>/<item>.html.
-refuse anything that does not reduce to a /video/<album>/<digits> path so a stray moviesrc
-cannot inject a bogus url. */
+/* ---------- anchorless video cards ---------- */
 function videoUrlFromSrc(src, base){
 const abs = absolutize(src, base);
 if(!abs) return null;
@@ -1222,19 +1289,25 @@ u.search = "";
 u.hash = "";
 return u.href;
 }
+function metaUrlOf(el){
+if(!el) return null;
+const m = /"metaUrl"\s*:\s*"([^"]+)"/.exec(el.innerHTML || "");
+return m ? m[1].replace(/\\\//g, "/") : null;
+}
+function albumPathOf(url){
+const m = /^https?:\/\/my\.mail\.ru(\/[^/]+\/[^/]+\/video\/[^/]+)\/\d+\.html?/i.exec(url || "");
+return m ? m[1] + "/" : null;
+}
+function videoIdOf(url){
+const m = /\/(\d+)(?:\.html?)?(?:[?#]|$)/.exec(url || "");
+return m ? Number(m[1]) : null;
+}
 
 /* ---------- collage cards ----------
-a collage card holds several .videoevent-item children and only the first anchor used to survive.
-each child carries its own name anchor and object span, so take them all. every url still goes
-through canonicalPostUrl, which is what keeps photos and videos apart and drops junk.
-children whose anchor is missing fall back to data-video-external-id, then data-videoplayer-moviesrc.
-a child that still resolves to nothing is counted as a skip so the shortfall is visible.
-
-mail.ru only inlines the first three children and puts the rest behind an expandEvent action:
-data-event-id / -userid / -juser / -offset / -limit / -total / -page on the "View all" div, and the
-card carries data-event-total. anything below total is counted as short and queued for expansion —
-the two children that were never rendered cannot be counted as skips, because the skip counter only
-sees children that exist. */
+mail.ru inlines the first three children and hides the rest behind an expandEvent action, with
+data-event-total on the card. the two that were never rendered cannot be counted as skips, so
+anything below total is counted as short and filled — album listing first (one request, gives the
+whole set and its dates), expand routes second. */
 function collageKidsFrom(root, base){
 const kids = [], seen = new Set();
 let found = 0, skipped = 0;
@@ -1256,7 +1329,7 @@ if(!title){
 const tail = decodeURIComponent((url.split("/").pop() || "").replace(/\.html?$/i, ""));
 title = tail.slice(0, 120);
 }
-kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
+kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "", metaUrl: metaUrlOf(item) });
 }
 return { kids, found, skipped };
 }
@@ -1268,34 +1341,118 @@ url: kid.url, community:"", communityUrl:null, collage:true,
 collageTotal: meta.total || 0, collageFound: meta.found || 0,
 thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
 video: /\.(mp4|webm)(\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
-playerPath: kid.src || null, derived:false, likes:null, comments:null,
-ts:null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url), isPhoto: PHOTO_LINK.test(kid.url) };
+playerPath: kid.src || null, metaUrl: kid.metaUrl || null, derived:false, likes:null, comments:null,
+ts:null, datePrecise:false, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url), isPhoto: PHOTO_LINK.test(kid.url) };
 }
 
-/* the expand route is not documented; three shapes are tried in order and the first that returns
-usable children wins. a failed expansion leaves the card short and the badge visible, never silent. */
+/* album listing: tolerant, matches both anchor and external-id forms, takes a date from the
+surrounding row when one exists */
+function albumItems(html, albumPath, base){
+const doc = new DOMParser().parseFromString(html, "text/html");
+const out = new Map();
+const add = (rawHref, title, el) => {
+const abs = absolutize(rawHref, base);
+if(!abs) return;
+let u;
+try{ u = new URL(abs); }catch{ return; }
+const p = u.pathname.replace(/\.html?$/i, "");
+const bare = albumPath.replace(/\/$/, "");
+if(!p.startsWith(bare)) return;
+const m = /\/(\d+)$/.exec(p);
+if(!m) return;
+const id = m[1];
+if(out.has(id)) return;
+const block = (el && el.closest('[class*="videoevent-item"], [class*="video-item"], li, tr, [class*="b-video"]')) || el;
+let ts = null;
+if(block){
+for(const d of block.querySelectorAll("time[datetime], [data-created], [data-date], [class*='date']")){
+const raw = (d.getAttribute("datetime") || d.getAttribute("data-created") || d.getAttribute("data-date") || d.textContent || "").trim();
+let v = /^\d{10,13}$/.test(raw) ? Number(raw) : parseDateText(raw);
+if(v){ if(v < 1e12) v *= 1000; ts = v; break; }
+}
+}
+const nameEl = block && block.querySelector("[class*='name__text']");
+const imgEl = block && block.querySelector("[style*='background-image'], img[src]");
+out.set(id, {
+id, url: "https://my.mail.ru" + p + ".html",
+title: cleanTitle((title || (nameEl && (nameEl.getAttribute("title") || nameEl.textContent)) || id)).slice(0, 200),
+thumb: imgEl ? (bgUrl(imgEl) || imgEl.getAttribute("src") || "") : "",
+src: (block && block.querySelector("[data-videoplayer-moviesrc]")?.getAttribute("data-videoplayer-moviesrc")) || "",
+metaUrl: metaUrlOf(block || doc.documentElement), ts });
+};
+for(const a of doc.querySelectorAll("a[href]")){
+const h = a.getAttribute("href") || "";
+if(!/\/\d+\.html?$/i.test(h)) continue;
+add(h, a.getAttribute("title") || a.textContent, a);
+}
+for(const el of doc.querySelectorAll("[data-video-external-id]")){
+const ext = el.getAttribute("data-video-external-id") || "";
+if(!/\/\d+$/.test(ext)) continue;
+const u = videoUrlFromSrc(ext, base);
+if(u) add(u, "", el);
+}
+return out;
+}
+
+async function albumFill(job, acc){
+let albumPath = null;
+for(const u of job.have){ albumPath = albumPathOf(u); if(albumPath) break; }
+if(!albumPath) return { items: [], via: null };
+const known = [...job.have].map(videoIdOf).filter(v => v != null);
+if(!known.length) return { items: [], via: null };
+const albumUrl = "https://my.mail.ru" + albumPath;
+let r;
+try{ r = await grabResilient(albumUrl, EXPAND_TIMEOUT, { noOrigin: true }); }
+catch(err){ diagNote("album fetch fail " + albumUrl + ": " + classifyRoute(err)); return { items: [], via: null }; }
+if(isShell(r.text)){ diagNote("album shell " + albumUrl + " (" + r.text.length + "b)"); return { items: [], via: null }; }
+const map = albumItems(r.text, albumPath, albumUrl);
+if(!map.size){ diagNote("album parse 0 on " + albumUrl + " (" + r.text.length + "b)"); return { items: [], via: null }; }
+const min = Math.min(...known), max = Math.max(...known);
+const need = Math.max(0, job.total - job.have.size);
+const ids = [...map.keys()].map(Number).sort((a,b) => a-b);
+const pick = [];
+for(const id of ids){ if(id >= min && id <= max && !job.have.has(map.get(String(id)).url)) pick.push(id); }
+if(pick.length < need) for(const id of ids){ if(id > max && pick.length < need && !job.have.has(map.get(String(id)).url)) pick.push(id); }
+if(pick.length < need) for(const id of [...ids].reverse()){ if(id < min && pick.length < need && !job.have.has(map.get(String(id)).url)) pick.push(id); }
+const out = [];
+for(const id of pick){
+const k = map.get(String(id));
+if(!k || job.have.has(k.url)) continue;
+job.have.add(k.url);
+const it = collageItem({ url: k.url, title: k.title, thumb: k.thumb, src: k.src, metaUrl: k.metaUrl }, acc, albumUrl, job.likeTs, { sig: job.sig, total: job.total, found: job.have.size });
+const ts = sanitizeTs(k.ts, job.likeTs);
+if(ts){ it.ts = ts; it.datePrecise = true; it.dateResolved = "ok"; dateCache.set(it.url, { ts, precise: true, kind: "album", via: r.via, at: Date.now() }); }
+out.push(it);
+}
+for(const it of out) it.collageFound = job.have.size;
+diagEvent("album", { album: albumPath, picked: out.length, need, via: r.via });
+return { items: out, via: r.via };
+}
+
 function expandCandidates(job){
 const q = new URLSearchParams({ event: job.id, userid: job.userid, juser: job.juser,
 offset: String(job.offset), limit: String(job.limit), total: String(job.total), page: job.page || "main" });
-return [
+const out = [
 "https://my.mail.ru/+/history/expand?" + q,
-"https://my.mail.ru/+/history/event?" + q,
-"https://my.mail.ru/+/" + job.accPath + "?" + q + "&ajax=1"
+"https://my.mail.ru/+/history/event?" + q
 ];
+if(job.path) out.push("https://my.mail.ru/+/" + job.path.replace(/^\//, "") + "?" + q);
+return out;
 }
-async function expandCollage(job, acc){
+async function expandRoutes(job, acc){
 if(!job.id) return { items: [], via: null };
 for(const u of expandCandidates(job)){
 if(state.abort) return { items: [], via: null };
 let r;
-try{ r = await grabResilient(u, EXPAND_TIMEOUT); }
-catch(err){ diagNote("expand fail " + u.split("?")[0] + ": " + classify(err)); continue; }
-if(!/videoevent-item/.test(r.text)){ diagNote("expand returned no items on " + u.split("?")[0]); continue; }
+try{ r = await grabResilient(u, EXPAND_TIMEOUT, { noOrigin: true }); }
+catch(err){ diagNote("expand " + classifyRoute(err) + " on " + u.split("?")[0]); continue; }
+if(isShell(r.text)){ diagNote("expand shell on " + u.split("?")[0] + " (" + r.text.length + "b)"); continue; }
+if(!/videoevent-item/.test(r.text)){ diagNote("expand no items on " + u.split("?")[0]); continue; }
 const doc = new DOMParser().parseFromString(r.text, "text/html");
 const root = doc.querySelector('[class*="videoevent-collage"]') || doc.body;
 const { kids } = collageKidsFrom(root, job.base);
 const fresh = kids.filter(k => !job.have.has(k.url));
-if(!fresh.length){ diagNote("expand returned only known children on " + u.split("?")[0]); continue; }
+if(!fresh.length){ diagNote("expand only known children on " + u.split("?")[0]); continue; }
 diagEvent("expand", { id: job.id, via: r.via, got: fresh.length, of: job.total });
 const out = [];
 for(const k of fresh){ job.have.add(k.url); out.push(collageItem(k, acc, job.base, job.likeTs, { sig: job.sig, total: job.total, found: job.have.size })); }
@@ -1303,6 +1460,11 @@ for(const it of out) it.collageFound = job.have.size;
 return { items: out, via: r.via };
 }
 return { items: [], via: null };
+}
+async function expandCollage(job, acc){
+const viaAlbum = await albumFill(job, acc);
+if(viaAlbum.items.length) return viaAlbum;
+return expandRoutes(job, acc);
 }
 
 /* ---------- like-event detection ---------- */
@@ -1408,7 +1570,6 @@ for(const card of cands){
 const why0 = rejectReason(card, acc);
 const sig = likeSignal(card, acc);
 
-/* a collage fans out into one item per child instead of collapsing to the first anchor */
 if(sig && !why0){
 const collage = card.querySelector('[class*="videoevent-collage"]');
 if(collage){
@@ -1428,10 +1589,12 @@ splitSkip += skipped;
 if(total > found){
 const missing = total - found;
 splitShort += missing;
+const anyUrl = [...cardUrls][0] || "";
 expands.push({ id: card.getAttribute("data-id") || "", userid: card.getAttribute("data-event-userid") || "",
 juser: card.getAttribute("data-event-juser") || "", offset: found, limit: Math.min(Math.max(total, 5), 20),
-total, page: card.getAttribute("data-event-page") || "main", base, accPath: labelOf(acc) + "/", sig, likeTs, have: cardUrls });
-diagNote("collage " + (card.getAttribute("data-id") || "?") + " short: " + found + " of " + total + " rendered, " + missing + " queued for expand");
+total, page: card.getAttribute("data-event-page") || "main", base, path: anyUrl ? new URL(anyUrl).pathname : "",
+sig, likeTs, have: cardUrls });
+diagNote("collage " + (card.getAttribute("data-id") || "?") + " short: " + found + " of " + total + " rendered, " + missing + " to fill");
 } else if(skipped){
 diagNote("collage " + (card.getAttribute("data-id") || "?") + " skipped " + skipped + " child(ren)");
 }
@@ -1471,7 +1634,7 @@ const likeTs = eventTimeOf(card);
 const ts = sanitizeTs(postDateOf(card), likeTs);
 const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
 diagVerdict({ ...base_rec, kept:true, why: derived ? "kept-derived" : "kept", sig });
-items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts, likeTs, isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, metaUrl: metaUrlOf(card), derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts, datePrecise: !!ts, likeTs, isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
 }
 return { items, rejected, expands, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, splitShort, via: via || "?" };
 }
@@ -1504,8 +1667,6 @@ diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.le
 const meta = scorePage(text, acc);
 const parsed = parseHtml(text, acc, url, true, transport.id);
 
-/* children mail.ru never rendered are pulled from the card's own expand contract before the
-funnel is written, so the numbers describe what was actually reachable, not what was inlined */
 for(const job of parsed.expands){
 if(state.abort) break;
 const res = await expandCollage(job, acc);
@@ -1515,7 +1676,9 @@ parsed.splitKids += res.items.length;
 parsed.likeEvents += res.items.length;
 parsed.urls += res.items.length;
 parsed.splitShort = Math.max(0, parsed.splitShort - res.items.length);
-log(labelOf(acc) + ": expand +" + res.items.length + " collage child(ren) via " + res.via, "s");
+log(labelOf(acc) + ": fill +" + res.items.length + " collage child(ren) via " + res.via, "s");
+} else {
+diagNote("collage fill failed, still " + parsed.splitShort + " short");
 }
 await sleep(250);
 }
@@ -1732,7 +1895,7 @@ if(it.collageTotal && it.collageFound < it.collageTotal){
 const sb = document.createElement("span");
 sb.className = "badge short";
 sb.textContent = it.collageFound + " / " + it.collageTotal;
-sb.title = (it.collageTotal - it.collageFound) + " child(ren) of this collage were never rendered by mail.ru and could not be expanded";
+sb.title = (it.collageTotal - it.collageFound) + " child(ren) of this collage could not be reached from the album or the expand route";
 t.appendChild(sb);
 }
 }
@@ -1759,15 +1922,15 @@ who.textContent = "@" + it.account + (it.community ? " · " + it.community : "")
 m.appendChild(who);
 if(!isRej){
 const w = document.createElement("span");
-w.className = "when " + (it.ts ? glowClass(it.ts) : (it.dateResolved === "none" ? "unres" : ""));
-w.textContent = it.ts ? fmtWhen(it.ts) : (it.dateResolved === "none" ? "date unreadable" : "no post date");
-w.title = it.ts ? stampTitle(it.ts) : (it.dateResolved === "none" ? "the post page was fetched but carried no readable date" : "not resolved yet — run Resolve dates");
+w.className = "when " + (it.ts ? glowClass(it.ts, it.datePrecise) : (it.dateResolved === "none" ? "unres" : "")) + (it.ts && it.datePrecise === false ? " dayonly" : "");
+w.textContent = it.ts ? fmtWhen(it.ts, it.datePrecise) : (it.dateResolved === "none" ? "date unreadable" : "no post date");
+w.title = it.ts ? stampTitle(it.ts, it.datePrecise) : (it.dateResolved === "none" ? "every date route was tried and none carried a readable date — see the diagnostics date failures" : "not resolved yet — run Resolve dates");
 m.appendChild(w);
 if(it.likeTs){
 const l = document.createElement("span");
 l.className = "liked";
 l.textContent = "liked " + fmtAge(it.likeTs);
-l.title = stampTitle(it.likeTs);
+l.title = stampTitle(it.likeTs, true);
 m.appendChild(l);
 }
 }
@@ -1867,8 +2030,6 @@ log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " li
 render();
 if(!r.items.length) break;
 if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
-/* the root ignores ?page=N and re-serves the same 20 cards. one page of grace absorbs a live feed shift,
-the second consecutive page with nothing new means paging is dead here. */
 if(!fresh){
 if(stall === 0){ stall = 1; log(labelOf(acc) + ": page " + page + " had nothing new — one more page to absorb a shift","w"); }
 else { log(labelOf(acc) + ": page " + page + " still nothing new — stopping","w"); diagNote(labelOf(acc) + " paging dead on " + source.id + " at page " + page); break; }
@@ -1911,8 +2072,6 @@ await sleep(200);
 if(!done) log(labelOf(acc) + ": nothing collected","e");
 await sleep(800 + Math.random()*500);
 }
-/* every undated card gets one shot at its own post page before the run closes, so the age
-filters have something real to work with */
 if(!state.abort){
 try{ await resolveDatesPass(state.items); }catch(err){ log("date pass threw: " + err.message, "e"); }
 }
@@ -1948,9 +2107,7 @@ store.set("view", which);
 $("#tabFeed").onclick = () => showView("feed");
 $("#tabCollage").onclick = () => showView("collage");
 
-/* ---------- collage ----------
-entirely local: object URLs only, nothing uploaded. styles are namespaced under #viewCollage
-so the feed's .empty and .badge rules cannot bleed in. */
+/* ---------- collage ---------- */
 const stageEl = $("#stage");
 const gridEl = $("#grid");
 const collageEmpty = $("#collageEmpty");
@@ -2286,13 +2443,18 @@ return;
 }
 log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped, " + parsed.splitShort + " short)","s");
 render();
+for(const job of parsed.expands){
+const res = await expandCollage(job, acc);
+if(res.items.length){ addItems(res.items, null); log(labelOf(acc) + ": fill +" + res.items.length + " via " + res.via, "s"); }
+}
+render();
 await resolveDatesPass(state.items).catch(() => {});
 };
 $("#diagOn").checked = true;
 $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
 $("#diagDl").onclick = () => {
-const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], dates: [...dateCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], dates: [...dateCache], dateFails: [...dateFails], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
 const a = document.createElement("a");
 a.href = URL.createObjectURL(blob);
 a.download = "mailru-diag-" + Date.now() + ".json";

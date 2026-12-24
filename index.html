@@ -46,10 +46,16 @@ details{border:1px solid var(--line);border-radius:6px;padding:8px;background:#0
 summary{cursor:pointer;font-size:12.5px;color:var(--dim);outline:none}
 summary b{color:var(--fg)}
 main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;align-items:center;gap:6px;padding:8px 16px;
+border-bottom:1px solid var(--line);background:var(--panel)}
+.tab{font-size:12px;padding:4px 12px;border-radius:20px;background:#241b21;
+border:1px solid var(--line);color:var(--dim)}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#2a0a1a;font-weight:700}
 header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);
 background:var(--panel);flex-wrap:wrap}
+#feedBar[hidden]{display:none}
 header .stat{font-size:12.5px;color:var(--dim)} header .stat b{color:var(--fg)}
-header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
+header .build,.tabs .build{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
 header .shape{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--dim)}
 header .shape.ok{color:var(--ok);border-color:#1c3a26}
 header .shape.bad{color:var(--bad);border-color:#4a2020}
@@ -58,6 +64,7 @@ border-bottom:1px solid var(--acc);color:#ffc9e4}
 #banner.on{display:block}
 #banner button{font-size:11px;padding:2px 8px;margin-left:10px;border-radius:4px}
 #feed{flex:1;overflow-y:auto;padding:14px 16px}
+#feed[hidden]{display:none}
 .list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
 
 .item{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);
@@ -141,10 +148,87 @@ height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break
 #overlay .close{position:absolute;top:14px;right:20px}
 #overlay .copybtn{position:absolute;top:14px;right:100px;background:var(--acc);border-color:var(--acc);color:#2a0a1a}
 .hint{font-size:11px;color:var(--dim);line-height:1.5;margin:0}
+
+/* ================= collage ================= */
+#viewCollage{
+--host-card:#1a1a1e; --host-input:#232328; --host-muted:#141417;
+--host-border:#2e2e35; --host-border-hover:#4a4a55; --host-primary:#7c6cff;
+--host-secondary:#26262c; --host-secondary-fg:#e8e8ea; --host-fg-muted:#9a9aa2;
+flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:var(--host-muted)}
+#viewCollage[hidden]{display:none}
+#viewCollage .bar{
+display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;
+background:var(--host-card);border-bottom:1px solid var(--host-border)}
+#viewCollage .bar button{font-size:12px;padding:6px 10px;border-radius:7px;
+background:var(--host-secondary);color:var(--host-secondary-fg);border:1px solid var(--host-border)}
+#viewCollage .bar button:hover{border-color:var(--host-border-hover)}
+#viewCollage .bar button.primary{background:var(--host-primary);color:#fff;border-color:transparent;font-weight:600}
+#viewCollage .chk{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--host-fg-muted);text-transform:none;letter-spacing:0}
+#viewCollage .chk input{width:auto}
+#viewCollage .rng{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--host-fg-muted)}
+#viewCollage .rng input{width:62px;accent-color:var(--host-primary)}
+#viewCollage .mono{font-variant-numeric:tabular-nums;min-width:26px}
+#viewCollage .count{margin-left:auto;font-size:11px;color:var(--host-fg-muted);padding-right:4px}
+#viewCollage .stage{
+position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+padding:8px;background:var(--host-muted)}
+#viewCollage .stage.drag{outline:2px dashed var(--host-primary);outline-offset:-6px}
+#viewCollage .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+height:100%;gap:6px;text-align:center;pointer-events:none;margin:0;max-width:none;color:var(--host-fg-muted);padding:0}
+#viewCollage .ico{font-size:34px;opacity:.5}
+#viewCollage .et{font-size:15px;font-weight:600;color:var(--fg)}
+#viewCollage .es{font-size:12px;color:var(--host-fg-muted)}
+#viewCollage .grid{display:grid;gap:8px;align-items:start;
+grid-template-columns:repeat(auto-fill,minmax(var(--tile,240px),1fr))}
+#viewCollage .tile{position:relative;background:#000;border-radius:9px;overflow:hidden;border:1px solid var(--host-border)}
+#viewCollage .tile video{display:block;width:100%;height:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
+#viewCollage .tile.contain video{object-fit:contain}
+#viewCollage .tile.cover video{object-fit:cover}
+#viewCollage .tile.speaking{border-color:var(--host-primary);box-shadow:0 0 0 2px var(--host-primary)}
+#viewCollage .tl{position:absolute;left:0;right:0;bottom:0;height:18px;display:flex;
+align-items:flex-end;cursor:pointer;touch-action:none;z-index:3}
+#viewCollage .tl-track{position:relative;width:100%;height:4px;background:rgba(255,255,255,.22);transition:height .1s}
+#viewCollage .tl:hover .tl-track,#viewCollage .tl.dragging .tl-track{height:8px}
+#viewCollage .tl-buf,#viewCollage .tl-fill{position:absolute;left:0;top:0;bottom:0;width:0}
+#viewCollage .tl-buf{background:rgba(255,255,255,.38)}
+#viewCollage .tl-fill{background:var(--host-primary)}
+#viewCollage .tl-knob{position:absolute;top:50%;left:0;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
+border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.6);opacity:0;transition:opacity .1s}
+#viewCollage .tl:hover .tl-knob,#viewCollage .tl.dragging .tl-knob{opacity:1}
+#viewCollage .tl-hover{position:absolute;bottom:14px;transform:translateX(-50%);font-size:10px;
+font-variant-numeric:tabular-nums;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.8);
+color:#fff;opacity:0;pointer-events:none;white-space:nowrap}
+#viewCollage .tl:hover .tl-hover{opacity:1}
+#viewCollage .hud{position:absolute;inset:auto 0 18px 0;display:flex;align-items:center;gap:4px;
+padding:5px 6px;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,0));
+opacity:0;transition:opacity .12s;z-index:2}
+#viewCollage .tile:hover .hud,#viewCollage .tile:focus-within .hud{opacity:1}
+#viewCollage .hud button{font-size:12px;line-height:1;width:26px;height:26px;padding:0;
+display:grid;place-items:center;border-radius:6px;border:none;cursor:pointer;
+background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(4px);flex:none}
+#viewCollage .hud button:hover{background:rgba(255,255,255,.32)}
+#viewCollage .hud button.on{background:var(--host-primary)}
+#viewCollage .hud .name{flex:1;min-width:0;font-size:11px;color:#fff;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis;padding:0 2px;text-shadow:0 1px 2px #000}
+#viewCollage .hud .time{font-size:10px;font-variant-numeric:tabular-nums;color:#fff;
+text-shadow:0 1px 2px #000;flex:none}
+#viewCollage .hud .x{order:9}
+#viewCollage .badge{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;
+letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff;z-index:2}
+#viewCollage .tile:fullscreen,#viewCollage .tile:-webkit-full-screen{width:100vw;height:100vh;border:none;border-radius:0;background:#000}
+#viewCollage .tile:fullscreen video,#viewCollage .tile:-webkit-full-screen video{width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
+#viewCollage .tile:fullscreen .hud,#viewCollage .tile:-webkit-full-screen .hud{opacity:1;padding:10px 12px;gap:8px;bottom:26px}
+#viewCollage .tile:fullscreen .hud button,#viewCollage .tile:-webkit-full-screen .hud button{width:38px;height:38px;font-size:16px}
+#viewCollage .tile:fullscreen .hud .name,#viewCollage .tile:-webkit-full-screen .hud .name{font-size:13px}
+#viewCollage .tile:fullscreen .hud .time,#viewCollage .tile:-webkit-full-screen .hud .time{font-size:13px}
+#viewCollage .tile:fullscreen .tl,#viewCollage .tile:-webkit-full-screen .tl{height:26px}
+#viewCollage .tile:fullscreen .tl-track,#viewCollage .tile:-webkit-full-screen .tl-track{height:8px}
+
 @media(max-width:820px){
 body{flex-direction:column;height:auto;overflow:auto}
 aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
 main{overflow:visible} #feed{overflow:visible}
+#viewCollage{min-height:70vh}
 .item .t{width:96px;height:64px}
 }
 </style>
@@ -159,7 +243,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v3.6</i>
+<span>loli</span> finder <i>v3.7</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -264,11 +348,16 @@ main{overflow:visible} #feed{overflow:visible}
 </aside>
 <main>
 <div id="banner"></div>
-<header>
+<div class="tabs">
+<button class="tab on" id="tabFeed">feed</button>
+<button class="tab" id="tabCollage">collage</button>
+<span style="flex:1"></span>
+<span class="build" id="buildStamp">build</span>
+</div>
+<header id="feedBar">
 <span class="stat">in feed: <b id="count">0</b></span>
 <span class="stat">like-events: <b id="likeCount">0</b></span>
 <span class="stat">rejected: <b id="rejCount">0</b></span>
-<span class="build" id="buildStamp">build</span>
 <span class="shape" id="shapeStamp">no page yet</span>
 <span style="flex:1"></span>
 <select id="sort" style="width:auto">
@@ -279,10 +368,33 @@ main{overflow:visible} #feed{overflow:visible}
 <select id="typeFilter" style="width:auto">
 <option value="all">all types</option>
 <option value="video">video only</option>
-<option value="photos">photos only</option>
+<option value="photo">photos only</option>
 </select>
 </header>
 <div id="feed"></div>
+<div id="viewCollage" hidden>
+<div class="bar">
+<button class="primary" id="addBtn">+ Add videos</button>
+<input type="file" id="fileInput" accept="video/*" multiple hidden>
+<button id="playAll">Play all</button>
+<button id="pauseAll">Pause all</button>
+<button id="muteAll">Mute all</button>
+<label class="chk"><input type="checkbox" id="loopAll"> Loop</label>
+<label class="rng">Size<input type="range" id="tileSize" min="140" max="420" step="10" value="240"></label>
+<label class="rng">Speed<input type="range" id="rate" min="0.25" max="2" step="0.25" value="1"><span id="rateVal" class="mono">1×</span></label>
+<button id="fitBtn">Fit: contain</button>
+<button id="clearBtn">Clear</button>
+<span class="count" id="clCount"></span>
+</div>
+<div class="stage" id="stage">
+<div class="empty" id="collageEmpty">
+<div class="ico">▶</div>
+<div class="et">Drop video files here</div>
+<div class="es">or click Add videos — nothing is uploaded, everything stays local</div>
+</div>
+<div class="grid" id="grid"></div>
+</div>
+</div>
 </main>
 <div id="overlay">
 <button class="copybtn">copy</button>
@@ -291,9 +403,9 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v3.6 capability: LIKER_HOSTS */
-const VERSION = "3.6";
-const BUILD = "v3.6-postdate";
+/* loli-finder-v3.7 capability: LIKER_HOSTS */
+const VERSION = "3.7";
+const BUILD = "v3.7-collage";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -1516,6 +1628,305 @@ log("script error: " + (e.message || "?") + " @" + (e.lineno || "?"), "e");
 diagNote("error: " + (e.message || "?"));
 });
 
+/* ---------- views ---------- */
+function showView(which){
+const collage = which === "collage";
+$("#viewCollage").hidden = !collage;
+$("#feedBar").hidden = collage;
+$("#feed").hidden = collage;
+$("#tabFeed").classList.toggle("on", !collage);
+$("#tabCollage").classList.toggle("on", collage);
+store.set("view", which);
+}
+$("#tabFeed").onclick = () => showView("feed");
+$("#tabCollage").onclick = () => showView("collage");
+
+/* ---------- collage ----------
+entirely local: object URLs only, nothing uploaded. styles are namespaced under #viewCollage
+so the feed's .empty and .badge rules cannot bleed in. */
+const stageEl = $("#stage");
+const gridEl = $("#grid");
+const collageEmpty = $("#collageEmpty");
+const fileInput = $("#fileInput");
+const clCount = $("#clCount");
+const rateInput = $("#rate");
+const rateVal = $("#rateVal");
+const fitBtn = $("#fitBtn");
+const collageSettings = JSON.parse(localStorage.getItem("collage.v1") || "{}");
+let fit = collageSettings.fit || "contain";
+let rate = collageSettings.rate || 1;
+const tiles = [];
+
+const saveCollage = () => localStorage.setItem("collage.v1", JSON.stringify({ fit, rate, size: $("#tileSize").value }));
+const clFmt = s => {
+if(!isFinite(s) || s < 0) s = 0;
+const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+return m + ":" + String(sec).padStart(2, "0");
+};
+
+function applyFit(){
+fitBtn.textContent = "Fit: " + fit;
+tiles.forEach(t => { t.el.classList.toggle("contain", fit === "contain"); t.el.classList.toggle("cover", fit === "cover"); });
+saveCollage();
+}
+function refreshClCount(){
+clCount.textContent = tiles.length ? tiles.length + (tiles.length === 1 ? " clip" : " clips") : "";
+collageEmpty.style.display = tiles.length ? "none" : "flex";
+}
+function setSpeaking(target){
+tiles.forEach(t => {
+const isT = t === target;
+t.video.muted = target ? !isT : true;
+t.muteBtn.textContent = t.video.muted ? "🔇" : "🔊";
+t.el.classList.toggle("speaking", isT);
+});
+}
+function goFullscreen(el, video){
+if(document.fullscreenElement || document.webkitFullscreenElement){
+(document.exitFullscreen || document.webkitExitFullscreen).call(document);
+return;
+}
+if(el.requestFullscreen) el.requestFullscreen().catch(() => video.webkitEnterFullscreen && video.webkitEnterFullscreen());
+else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+else if(video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+}
+
+function makeTile(file){
+const url = URL.createObjectURL(file);
+const el = document.createElement("div");
+el.className = "tile " + fit;
+
+const video = document.createElement("video");
+video.src = url;
+video.muted = true;
+video.loop = $("#loopAll").checked;
+video.playsInline = true;
+video.preload = "metadata";
+video.playbackRate = rate;
+
+const tl = document.createElement("div");
+tl.className = "tl";
+tl.title = "Click or drag to seek";
+const track = document.createElement("div");
+track.className = "tl-track";
+const buf = document.createElement("div");
+buf.className = "tl-buf";
+const fill = document.createElement("div");
+fill.className = "tl-fill";
+const knob = document.createElement("div");
+knob.className = "tl-knob";
+const hoverTip = document.createElement("div");
+hoverTip.className = "tl-hover";
+track.append(buf, fill, knob);
+tl.append(track, hoverTip);
+
+const hud = document.createElement("div");
+hud.className = "hud";
+
+const playBtn = document.createElement("button");
+playBtn.textContent = "▶";
+playBtn.title = "Play / pause";
+
+const muteBtn = document.createElement("button");
+muteBtn.textContent = "🔇";
+muteBtn.title = "Audio (solo)";
+
+const loopBtn = document.createElement("button");
+loopBtn.textContent = "↻";
+loopBtn.title = "Loop this clip";
+loopBtn.classList.toggle("on", video.loop);
+
+const fsBtn = document.createElement("button");
+fsBtn.textContent = "⛶";
+fsBtn.title = "Fullscreen this clip";
+
+const name = document.createElement("span");
+name.className = "name";
+name.textContent = file.name.replace(/\.[^.]+$/, "");
+
+const time = document.createElement("span");
+time.className = "time";
+time.textContent = "0:00 / 0:00";
+
+const xBtn = document.createElement("button");
+xBtn.className = "x";
+xBtn.textContent = "✕";
+xBtn.title = "Remove";
+
+const badge = document.createElement("span");
+badge.className = "badge";
+badge.textContent = "MUTED";
+
+hud.append(playBtn, muteBtn, loopBtn, fsBtn, name, time, xBtn);
+el.append(video, hud, badge, tl);
+
+const entry = { el, video, muteBtn, playBtn, loopBtn, fsBtn, url, badge };
+tiles.push(entry);
+
+let dragging = false;
+
+function paint(){
+const d = video.duration;
+if(isFinite(d) && d > 0){
+const pct = video.currentTime / d * 100;
+fill.style.width = pct + "%";
+knob.style.left = pct + "%";
+time.textContent = clFmt(video.currentTime) + " / " + clFmt(d);
+if(video.buffered.length){
+let end = 0;
+for(let i = 0; i < video.buffered.length; i++){
+if(video.buffered.start(i) <= video.currentTime + 0.5) end = Math.max(end, video.buffered.end(i));
+}
+buf.style.width = (end / d * 100) + "%";
+}
+}
+}
+function seekTo(clientX){
+const r = track.getBoundingClientRect();
+const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+if(isFinite(video.duration) && video.duration > 0){
+video.currentTime = ratio * video.duration;
+paint();
+}
+return ratio;
+}
+
+tl.addEventListener("pointerdown", e => {
+e.stopPropagation();
+e.preventDefault();
+dragging = true;
+tl.classList.add("dragging");
+tl.setPointerCapture(e.pointerId);
+seekTo(e.clientX);
+});
+tl.addEventListener("pointermove", e => {
+const r = track.getBoundingClientRect();
+const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+if(isFinite(video.duration)){
+hoverTip.textContent = clFmt(ratio * video.duration);
+hoverTip.style.left = (ratio * r.width) + "px";
+}
+if(dragging) seekTo(e.clientX);
+});
+tl.addEventListener("pointerup", e => {
+dragging = false;
+tl.classList.remove("dragging");
+try{ tl.releasePointerCapture(e.pointerId); }catch(_){}
+});
+tl.addEventListener("pointercancel", () => { dragging = false; tl.classList.remove("dragging"); });
+tl.addEventListener("click", e => e.stopPropagation());
+
+video.addEventListener("timeupdate", paint);
+video.addEventListener("seeking", paint);
+video.addEventListener("progress", paint);
+video.addEventListener("loadedmetadata", paint);
+video.addEventListener("durationchange", paint);
+
+const syncPlay = () => { playBtn.textContent = video.paused ? "▶" : "❚❚"; };
+video.addEventListener("play", syncPlay);
+video.addEventListener("pause", syncPlay);
+video.addEventListener("ended", syncPlay);
+video.addEventListener("volumechange", () => { badge.style.display = video.muted ? "" : "none"; });
+
+const onFsChange = () => {
+const active = document.fullscreenElement === el || document.webkitFullscreenElement === el;
+fsBtn.textContent = active ? "⤡" : "⛶";
+fsBtn.title = active ? "Exit fullscreen" : "Fullscreen this clip";
+};
+document.addEventListener("fullscreenchange", onFsChange);
+document.addEventListener("webkitfullscreenchange", onFsChange);
+
+video.addEventListener("click", () => { video.paused ? video.play() : video.pause(); });
+video.addEventListener("dblclick", () => goFullscreen(el, video));
+playBtn.addEventListener("click", e => { e.stopPropagation(); video.paused ? video.play() : video.pause(); });
+muteBtn.addEventListener("click", e => {
+e.stopPropagation();
+if(video.muted) setSpeaking(entry); else setSpeaking(null);
+});
+loopBtn.addEventListener("click", e => {
+e.stopPropagation();
+video.loop = !video.loop;
+loopBtn.classList.toggle("on", video.loop);
+});
+fsBtn.addEventListener("click", e => { e.stopPropagation(); goFullscreen(el, video); });
+xBtn.addEventListener("click", e => {
+e.stopPropagation();
+URL.revokeObjectURL(url);
+video.pause();
+el.remove();
+tiles.splice(tiles.indexOf(entry), 1);
+refreshClCount();
+});
+
+gridEl.append(el);
+video.play().catch(() => {});
+refreshClCount();
+}
+
+function addFiles(list){
+[...list]
+.filter(f => f.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|mkv)$/i.test(f.name))
+.forEach(makeTile);
+}
+
+$("#addBtn").onclick = () => fileInput.click();
+fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ""; };
+$("#playAll").onclick = () => tiles.forEach(t => t.video.play().catch(() => {}));
+$("#pauseAll").onclick = () => tiles.forEach(t => t.video.pause());
+$("#muteAll").onclick = () => setSpeaking(null);
+$("#loopAll").onchange = e => tiles.forEach(t => { t.video.loop = e.target.checked; t.loopBtn.classList.toggle("on", e.target.checked); });
+$("#clearBtn").onclick = () => {
+[...tiles].forEach(t => { URL.revokeObjectURL(t.url); t.video.pause(); t.el.remove(); });
+tiles.length = 0;
+refreshClCount();
+};
+$("#tileSize").oninput = e => { gridEl.style.setProperty("--tile", e.target.value + "px"); saveCollage(); };
+rateInput.oninput = e => {
+rate = parseFloat(e.target.value);
+rateVal.textContent = rate + "×";
+tiles.forEach(t => { t.video.playbackRate = rate; });
+saveCollage();
+};
+fitBtn.onclick = () => { fit = fit === "contain" ? "cover" : "contain"; applyFit(); };
+
+["dragenter", "dragover"].forEach(ev => stageEl.addEventListener(ev, e => { e.preventDefault(); stageEl.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => stageEl.addEventListener(ev, e => {
+e.preventDefault();
+if(ev === "drop" || e.relatedTarget === null) stageEl.classList.remove("drag");
+}));
+stageEl.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => {
+e.preventDefault();
+if(e.dataTransfer && e.dataTransfer.files.length){
+showView("collage");
+addFiles(e.dataTransfer.files);
+}
+});
+
+document.addEventListener("keydown", e => {
+if($("#viewCollage").hidden) return;
+if(e.target.matches("input, textarea")) return;
+if(e.code === "Space"){
+e.preventDefault();
+tiles.length && tiles.every(t => !t.video.paused)
+? tiles.forEach(t => t.video.pause())
+: tiles.forEach(t => t.video.play().catch(() => {}));
+}
+if(e.key === "m" || e.key === "M") setSpeaking(null);
+if(e.key === "f" || e.key === "F"){
+const t = tiles.find(t => t.el.matches(":hover"));
+if(t) goFullscreen(t.el, t.video);
+}
+});
+
+if(collageSettings.size) $("#tileSize").value = collageSettings.size;
+gridEl.style.setProperty("--tile", (collageSettings.size || 240) + "px");
+rateInput.value = rate;
+rateVal.textContent = rate + "×";
+applyFit();
+refreshClCount();
+
 /* ---------- wiring ---------- */
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
 $("#showRejected").checked = store.get("showRejected", false);
@@ -1622,6 +2033,7 @@ location.replace(location.pathname + "?fresh=" + Date.now());
 captureEnv();
 diagEvent("boot", { version: VERSION, build: BUILD });
 $("#buildStamp").textContent = BUILD;
+showView(store.get("view", "feed"));
 identify().catch(() => {});
 render();
 log("build " + BUILD + " ready");

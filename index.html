@@ -89,11 +89,12 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:
 .item .u{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#6d5f68;
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* post date — gold under 8h, silver under 24h, pink under 48h */
+/* post date — 12h local clock, gold under 8h, silver under 24h, pink under 48h */
 .item .when{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dim);white-space:nowrap}
 .item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
 .item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
 .item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
+.item .liked{font-size:11px;color:#6d5f68;white-space:nowrap}
 @keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
 @keyframes glowPink{0%,100%{opacity:.95}50%{opacity:.6}}
@@ -158,7 +159,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v3.5</i>
+<span>loli</span> finder <i>v3.6</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -202,7 +203,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. The post date is printed on every card — gold under 8h, silver under 24h, pink under 48h.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Cards with no readable post date stay unlit.</p>
 <div class="check" style="margin-top:7px">
 <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
 </div>
@@ -278,7 +279,7 @@ main{overflow:visible} #feed{overflow:visible}
 <select id="typeFilter" style="width:auto">
 <option value="all">all types</option>
 <option value="video">video only</option>
-<option value="photo">photos only</option>
+<option value="photos">photos only</option>
 </select>
 </header>
 <div id="feed"></div>
@@ -290,9 +291,9 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v3.5 capability: LIKER_HOSTS */
-const VERSION = "3.5";
-const BUILD = "v3.5-dates";
+/* loli-finder-v3.6 capability: LIKER_HOSTS */
+const VERSION = "3.6";
+const BUILD = "v3.6-postdate";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -393,7 +394,12 @@ L.push("");
 L.push("-- newest 30 kept --");
 const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
 if(!own.length) L.push("(none)");
-for(const i of own) L.push(new Date(i.ts).toISOString() + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+L.push("");
+L.push("-- undated kept --");
+const undated = state.items.filter(i => !i.ts).slice(0, 30);
+if(!undated.length) L.push("(none)");
+for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- events --");
 if(!diag.events.length) L.push("(none)");
@@ -810,35 +816,34 @@ if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
 if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
 return false;
 }
-function parseDate(card){
-const now = Date.now();
+
+/* the event div's own time attr is WHEN IT WAS LIKED, not when the post was made.
+they are different values and the feed is recent, so the event time makes every card look fresh. */
+function eventTimeOf(card){
 const attrTs = card.getAttribute && card.getAttribute("time");
 if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
 const idAttr = card.getAttribute && card.getAttribute("data-id");
 if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 1000; }
-const t = card.querySelector("time[datetime]");
-if(t){ const v = Date.parse(t.getAttribute("datetime")); if(!isNaN(v)) return v; }
-for(const attr of ["data-date","data-ts","data-created","data-published"]){
-const el = card.querySelector("["+attr+"]");
-if(!el) continue;
-const raw = el.getAttribute(attr);
-let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
-if(v && v < 1e12) v *= 1000;
-if(!isNaN(v) && v > 0) return v;
+return null;
 }
-const txt = card.textContent || "";
+
+/* absolute (2026-12-24, 24.12.2026, 24 декабря 2026) or relative (3 дня назад) — local time */
+function parseDateText(txt){
+const now = Date.now();
+const s = String(txt || "");
+if(/^\d{1,2}(:\d{2}){1,2}$/.test(s.trim())) return null;
 let m;
-if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(txt))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
-if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(txt))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
-if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(txt))){
+if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
+if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(s))){
 const y = m[3] ? +m[3] : new Date().getFullYear();
 const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
 return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
 }
-if(/позавчера/i.test(txt)) return now - 2*DAY;
-if(/вчера/i.test(txt)) return now - DAY;
-if(/сегодня|только что/i.test(txt)) return now;
-if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(txt))){
+if(/позавчера/i.test(s)) return now - 2*DAY;
+if(/вчера/i.test(s)) return now - DAY;
+if(/сегодня|только что|недавно/i.test(s)) return now;
+if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(s))){
 const n = +m[1], u = m[2].toLowerCase();
 if(u.startsWith("мин")) return now - n*60000;
 if(u.startsWith("час")) return now - n*3600000;
@@ -849,11 +854,53 @@ if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
 }
 return null;
 }
+
+/* the post date lives inside the liked-object block, never in the event head */
+function postDateOf(card){
+const objectSel = '[class*="history-event__object"], [class*="history-event_object"], [class*="history_event__object"], [class*="event__object"]';
+const scope = card.querySelector(objectSel) || card;
+const inHead = el => !!el.closest('[class*="history-event_head"], [class*="event_head"], [class*="event-head"]');
+for(const el of scope.querySelectorAll("time[datetime], [datetime], [data-date], [data-ts], [data-created], [data-published]")){
+if(inHead(el)) continue;
+const raw = el.getAttribute("datetime") || el.getAttribute("data-date") || el.getAttribute("data-ts") || el.getAttribute("data-created") || el.getAttribute("data-published") || "";
+let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
+if(v && v < 1e12) v *= 1000;
+if(!isNaN(v) && v > 0) return v;
+}
+for(const el of scope.querySelectorAll('[class*="date"], [class*="time"], [class*="ago"], [class*="meta"], [class*="info"]')){
+if(inHead(el)) continue;
+const t = (el.textContent || "").trim();
+if(!t || t.length > 60) continue;
+const v = parseDateText(t);
+if(v) return v;
+}
+if(scope !== card){
+const v = parseDateText((scope.textContent || "").trim().slice(0, 300));
+if(v) return v;
+}
+return null;
+}
+
+function h12(d, utc){
+let h = utc ? d.getUTCHours() : d.getHours();
+const ap = h < 12 ? "AM" : "PM";
+h = h % 12;
+if(h === 0) h = 12;
+const m = String(utc ? d.getUTCMinutes() : d.getMinutes()).padStart(2, "0");
+return h + ":" + m + " " + ap;
+}
 function fmtWhen(ts){
-if(!ts) return "no date";
+if(!ts) return "no post date";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
-return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + h12(d, false);
+}
+/* local first, then UTC and ISO so the exact instant is never ambiguous */
+function stampTitle(ts){
+if(!ts) return "no post date on this card";
+const d = new Date(ts);
+const p = n => String(n).padStart(2,"0");
+return "posted " + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
 }
 function glowClass(ts){
 if(!ts) return "";
@@ -1040,7 +1087,7 @@ const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
 const thumb = pickThumb(card);
 const isVideo = VIDEO_LINK.test(rawHref || "") || VIDEO_LINK.test(src);
 diagVerdict({ ...base_rec, kept:true, why:"kept", sig });
-items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null, playerPath: src || null, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: parseDate(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: VIDEO_LINK.test(src) && !/_groupvideo|_myvideo|_videonow/.test(src) ? absolutize(src, base) : null, playerPath: src || null, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
 }
 return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, via: via || "?" };
 }
@@ -1300,9 +1347,16 @@ m.appendChild(who);
 if(!isRej){
 const w = document.createElement("span");
 w.className = "when " + glowClass(it.ts);
-w.textContent = fmtWhen(it.ts);
-w.title = it.ts ? new Date(it.ts).toISOString() : "no date on this card";
+w.textContent = it.ts ? fmtWhen(it.ts) : "no post date";
+w.title = stampTitle(it.ts);
 m.appendChild(w);
+if(it.likeTs){
+const l = document.createElement("span");
+l.className = "liked";
+l.textContent = "liked " + fmtAge(it.likeTs);
+l.title = stampTitle(it.likeTs);
+m.appendChild(l);
+}
 }
 if(it.likes != null){ const s = document.createElement("span"); s.textContent = "♥ " + it.likes; m.appendChild(s); }
 if(it.comments != null){ const s = document.createElement("span"); s.textContent = "💬 " + it.comments; m.appendChild(s); }

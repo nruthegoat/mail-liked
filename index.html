@@ -4,238 +4,362 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>loli finder</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 62'><g fill='%23ff77b9'><circle cx='20' cy='9.2' r='6.1'/><path d='M12.9 9.4c-1.3 6 .8 10.6 3.1 12.4l1-3.2h6l1 3.2c2.3-1.8 4.4-6.4 3.1-12.4C25.9 4.9 22.7 3.7 20 3.7s-5.9 1.2-7.1 5.7z'/><path d='M16 18.6h8l3.6 12.2-5 1.4-2.6-8.4-2.6 8.4-5-1.4z'/><path d='M16.4 31h7.2L27 44H13z'/><path d='M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z'/></g></svg>">
 <style>
-*{box-sizing:border-box}
 :root{
---bg:#0e0b0f; --panel:#171319; --panel2:#1f1922; --line:#2c2431; --txt:#e8e2ec;
---dim:#9a8fa4; --acc:#d2699b; --good:#59b98a; --warn:#d8a44a; --bad:#d9636f;
+--bg:#120e12; --panel:#1a1419; --line:#2c2229; --fg:#f3e9ef; --dim:#a08d99;
+--acc:#ff77b9; --acc2:#ff9ccd; --ok:#2ea043; --warn:#d29922; --bad:#f85149;
+--gold:#ffd76a; --silver:#e3e9f0; --coll:#7c6cff;
 }
-html,body{margin:0;height:100%}
-body{
-background:var(--bg); color:var(--txt); font:13px/1.45 ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif;
-display:grid; grid-template-columns:352px 1fr; height:100vh; overflow:hidden;
-}
-button,select,input,textarea{font:inherit;color:inherit}
-button{
-background:var(--panel2); border:1px solid var(--line); border-radius:6px;
-padding:5px 9px; cursor:pointer;
-}
-button:hover:not(:disabled){border-color:var(--acc); color:#fff}
-button:disabled{opacity:.45; cursor:default}
-select,input[type=text],input[type=password],textarea{
-background:#120f14; border:1px solid var(--line); border-radius:6px; padding:5px 7px; width:100%;
-}
-textarea{resize:vertical; font:12px/1.4 ui-monospace,Menlo,monospace}
-.mono{font-family:ui-monospace,Menlo,monospace}
-/* ---------- sidebar ---------- */
-aside{
-background:var(--panel); border-right:1px solid var(--line);
-display:flex; flex-direction:column; overflow:hidden;
-}
-aside .head{
-padding:10px 12px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px;
-}
-aside .head b{font-size:14px; letter-spacing:.02em}
-aside .head .ver{margin-left:auto; color:var(--dim); font-size:11px}
-aside .body{padding:10px 12px; overflow-y:auto; flex:1}
-fieldset{border:1px solid var(--line); border-radius:8px; margin:0 0 10px; padding:8px 10px 10px}
-legend{color:var(--dim); font-size:11px; letter-spacing:.06em; text-transform:uppercase; padding:0 4px}
-.row{display:flex; gap:6px; align-items:center; margin:0 0 7px}
-.row:last-child{margin-bottom:0}
-.row label{color:var(--dim); white-space:nowrap; min-width:62px}
-.row.wrap{flex-wrap:wrap}
-.chk{display:flex; gap:6px; align-items:center; color:var(--dim); margin:0 0 6px}
-.chk input{width:auto}
-.rng{display:flex; gap:6px; align-items:center; color:var(--dim); margin:0 0 6px}
-.rng input[type=range]{flex:1; width:auto}
-.presets{display:flex; gap:5px; flex-wrap:wrap; margin:0 0 8px}
-.presets button.on{border-color:var(--acc); color:#fff; background:#2a1b24}
-#ident{font:11px/1.5 ui-monospace,Menlo,monospace; color:var(--dim); word-break:break-all}
-#ident .stale{color:var(--bad)}
-#ident .clean{color:var(--good)}
-#diag{max-height:210px; overflow-y:auto; font:11px/1.45 ui-monospace,Menlo,monospace}
-#diag .d{display:flex; gap:6px; align-items:center; border-bottom:1px solid #221b27; padding:2px 0}
-#diag .d .lbl{flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--dim)}
-#diag .d .sc{font-weight:700}
-#diag .pos{color:var(--good)} #diag .mid{color:var(--warn)} #diag .neg{color:var(--bad)}
-#probeFor{color:var(--dim)}
-/* ---------- main ---------- */
-main{display:flex; flex-direction:column; overflow:hidden}
-header{
-display:flex; gap:10px; align-items:center; padding:8px 12px; border-bottom:1px solid var(--line);
-background:var(--panel); flex-wrap:wrap;
-}
-.stat{color:var(--dim)}
-.stat b{color:var(--txt)}
-.build{color:var(--dim); font:11px ui-monospace,Menlo,monospace}
-.shape{font:11px ui-monospace,Menlo,monospace; color:var(--dim)}
-.shape.good{color:var(--good)} .shape.bad{color:var(--bad)} .shape.warn{color:var(--warn)}
-#banner{display:none; padding:6px 12px; background:#3a1b1f; color:#f0c9cd; border-bottom:1px solid #5a2a30}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+background:var(--bg);color:var(--fg);display:flex;height:100vh;overflow:hidden}
+aside{width:392px;min-width:392px;background:var(--panel);border-right:1px solid var(--line);
+padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+h1{font-size:15px;margin:0;letter-spacing:.3px;display:flex;align-items:center;gap:8px}
+h1 span{color:var(--acc)} h1 .girl{width:19px;height:29px;flex:0 0 auto;display:block}
+h1 i{font-style:normal;font-size:10.5px;color:var(--dim);border:1px solid var(--line);
+border-radius:10px;padding:1px 6px;margin-left:auto;align-self:flex-start}
+label{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--dim);display:block;margin-bottom:4px}
+textarea,select,input[type=number],input[type=text]{
+width:100%;background:#0c090d;border:1px solid var(--line);color:var(--fg);
+border-radius:6px;padding:7px 8px;font:inherit;font-size:13px}
+textarea{resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.row{display:flex;gap:8px} .row>*{flex:1;min-width:0}
+button{background:#241b21;border:1px solid var(--line);color:var(--fg);border-radius:6px;
+padding:8px 10px;font:inherit;font-size:13px;cursor:pointer}
+button:hover{background:#31252c}
+button.primary{background:var(--acc);border-color:var(--acc);color:#2a0a1a;font-weight:700}
+button.primary:hover{background:var(--acc2)}
+button:disabled{opacity:.45;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:4px 8px;font-size:12px;border-radius:20px}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:#2a0a1a}
+.check{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--dim)}
+.check input{width:auto}
+#log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--dim);
+background:#0c090d;border:1px solid var(--line);border-radius:6px;padding:8px;
+height:150px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+#log .e{color:var(--bad)} #log .w{color:var(--warn)} #log .s{color:var(--ok)}
+#log div[data-raw]{cursor:pointer} #log div[data-raw]:hover{color:var(--fg)}
+details{border:1px solid var(--line);border-radius:6px;padding:8px;background:#0c090d}
+summary{cursor:pointer;font-size:12.5px;color:var(--dim);outline:none}
+summary b{color:var(--fg)}
+main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.tabs{display:flex;align-items:center;gap:6px;padding:8px 16px;
+border-bottom:1px solid var(--line);background:var(--panel)}
+.tab{font-size:12px;padding:4px 12px;border-radius:20px;background:#241b21;
+border:1px solid var(--line);color:var(--dim)}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#2a0a1a;font-weight:700}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);
+background:var(--panel);flex-wrap:wrap}
+#feedBar[hidden]{display:none}
+header .stat{font-size:12.5px;color:var(--dim)} header .stat b{color:var(--fg)}
+header .build,.tabs .build{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;padding:1px 7px}
+header .shape{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--dim)}
+header .shape.ok{color:var(--ok);border-color:#1c3a26}
+header .shape.bad{color:var(--bad);border-color:#4a2020}
+#banner{display:none;padding:8px 16px;font-size:12.5px;background:#3a1628;
+border-bottom:1px solid var(--acc);color:#ffc9e4}
 #banner.on{display:block}
-#feed{flex:1; overflow-y:auto; padding:12px}
-.list{display:grid; grid-template-columns:repeat(auto-fill,minmax(215px,1fr)); gap:11px}
-.item{
-background:var(--panel2); border:1px solid var(--line); border-radius:9px; overflow:hidden;
-display:flex; flex-direction:column;
+#banner button{font-size:11px;padding:2px 8px;margin-left:10px;border-radius:4px}
+#feed{flex:1;overflow-y:auto;padding:14px 16px}
+#feed[hidden]{display:none}
+.list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+
+.item{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);
+border-radius:8px;padding:8px;align-items:flex-start}
+.item:hover{border-color:#463440}
+.item.rej{opacity:.62;border-style:dashed;border-color:#3a2222}
+.item .t{width:134px;height:84px;flex:0 0 auto;border-radius:6px;overflow:hidden;
+background:#0c090d center/cover no-repeat;position:relative;display:block}
+.item .t video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
+.item .playmark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+font-size:22px;color:#fff;text-shadow:0 2px 10px #000;pointer-events:none}
+.item .badge{position:absolute;top:5px;left:5px;background:#000b;font-size:10.5px;
+padding:1px 6px;border-radius:20px;color:#fff}
+.item .badge.fresh{background:#2ea043dd}
+.item .badge.mid{background:#d29922dd}
+.item .badge.old{background:#000b}
+.item .badge.sig{top:auto;bottom:5px;background:#ff77b9dd;color:#2a0a1a;font-weight:700;font-size:9.5px}
+.item .badge.rej{top:auto;bottom:5px;background:#f85149dd;color:#fff;font-weight:600;font-size:9.5px}
+.item .badge.collage{left:auto;right:5px;background:#7c6cffdd;color:#fff;font-weight:700;font-size:9.5px;letter-spacing:.04em}
+
+.item .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.item .h{font-size:13.5px;line-height:1.35;overflow:hidden;
+display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.item .h.slug{color:var(--dim);font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.item .m{display:flex;gap:10px;font-size:11.5px;color:var(--dim);flex-wrap:wrap;align-items:center}
+.item .m a{color:var(--acc);text-decoration:none}
+.item .m a:hover{text-decoration:underline}
+.item .m button.mini{font-size:10.5px;padding:1px 6px;border-radius:4px;flex:0 0 auto}
+.item .who{color:#c4b0bc}
+.item .u{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#6d5f68;
+white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* post date — 12h local clock, gold under 8h, silver under 24h, pink under 48h */
+.item .when{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dim);white-space:nowrap}
+.item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
+.item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
+.item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
+.item .liked{font-size:11px;color:#6d5f68;white-space:nowrap}
+@keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
+@keyframes glowPink{0%,100%{opacity:.95}50%{opacity:.6}}
+
+button.mini.lkbtn{background:#241a21;border-color:#3a2a34}
+button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
+button.mini.lkbtn.busy{opacity:.6}
+button.mini.lk-copy{background:#241a21;border-color:#3a2a34;color:var(--dim)}
+button.mini.lk-copy:hover{color:#ffc9e4;border-color:var(--acc)}
+.likers{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.likers[hidden]{display:none}
+.lk{display:inline-block;background:#0c090d;border:1px solid var(--line);
+border-radius:20px;padding:2px 10px;font-size:11.5px;color:var(--fg);
+text-decoration:none;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lk:hover{border-color:var(--acc);background:#1e1219;color:#ffc9e4}
+.lk-note{font-size:11px;color:var(--dim)}
+.lk-note.bad{color:var(--bad)}
+.lk-note.cap{color:var(--warn)}
+.lk-note.partial{color:var(--warn)}
+
+.empty{max-width:800px;margin:40px auto;color:var(--dim);line-height:1.8;padding:0 20px}
+.empty h2{color:var(--fg);font-size:14px;margin:0 0 8px}
+.empty b{color:var(--fg)}
+.empty code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--warn);
+background:#0c090d;border:1px solid var(--line);border-radius:4px;padding:1px 5px;word-break:break-all}
+.empty ul{margin:8px 0;padding-left:18px}
+.empty .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+
+#diag{display:flex;flex-direction:column;gap:5px;font-size:11px;max-height:230px;overflow-y:auto}
+#diag .d{display:flex;gap:6px;align-items:center;background:#0c090d;border:1px solid var(--line);
+border-radius:5px;padding:5px 7px}
+#diag .d.ok{border-color:#1c3a26}
+#diag .d.maybe{border-color:#4a3c1c}
+#diag .d.bad{border-color:#4a2020}
+#diag .d .lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#diag .d .sc{font-weight:700;font-variant-numeric:tabular-nums}
+#diag .d .sc.pos{color:var(--ok)} #diag .d .sc.mid{color:var(--warn)} #diag .d .sc.neg{color:var(--bad)}
+#diag .d button{font-size:10.5px;padding:2px 5px;border-radius:4px}
+
+#overlay{position:fixed;inset:0;background:#000d;display:none;padding:40px;z-index:50}
+#overlay.on{display:block}
+#overlay pre{background:#0c090d;border:1px solid var(--line);border-radius:8px;padding:14px;
+height:100%;overflow:auto;font-size:11.5px;white-space:pre-wrap;word-break:break-all;margin:0}
+#overlay .close{position:absolute;top:14px;right:20px}
+#overlay .copybtn{position:absolute;top:14px;right:100px;background:var(--acc);border-color:var(--acc);color:#2a0a1a}
+.hint{font-size:11px;color:var(--dim);line-height:1.5;margin:0}
+
+/* ================= collage ================= */
+#viewCollage{
+--host-card:#1a1a1e; --host-input:#232328; --host-muted:#141417;
+--host-border:#2e2e35; --host-border-hover:#4a4a55; --host-primary:#7c6cff;
+--host-secondary:#26262c; --host-secondary-fg:#e8e8ea; --host-fg-muted:#9a9aa2;
+flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:var(--host-muted)}
+#viewCollage[hidden]{display:none}
+#viewCollage .bar{
+display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;
+background:var(--host-card);border-bottom:1px solid var(--host-border)}
+#viewCollage .bar button{font-size:12px;padding:6px 10px;border-radius:7px;
+background:var(--host-secondary);color:var(--host-secondary-fg);border:1px solid var(--host-border)}
+#viewCollage .bar button:hover{border-color:var(--host-border-hover)}
+#viewCollage .bar button.primary{background:var(--host-primary);color:#fff;border-color:transparent;font-weight:600}
+#viewCollage .chk{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--host-fg-muted);text-transform:none;letter-spacing:0}
+#viewCollage .chk input{width:auto}
+#viewCollage .rng{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--host-fg-muted)}
+#viewCollage .rng input{width:62px;accent-color:var(--host-primary)}
+#viewCollage .mono{font-variant-numeric:tabular-nums;min-width:26px}
+#viewCollage .count{margin-left:auto;font-size:11px;color:var(--host-fg-muted);padding-right:4px}
+#viewCollage .stage{
+position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+padding:8px;background:var(--host-muted)}
+#viewCollage .stage.drag{outline:2px dashed var(--host-primary);outline-offset:-6px}
+#viewCollage .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+height:100%;gap:6px;text-align:center;pointer-events:none;margin:0;max-width:none;color:var(--host-fg-muted);padding:0}
+#viewCollage .ico{font-size:34px;opacity:.5}
+#viewCollage .et{font-size:15px;font-weight:600;color:var(--fg)}
+#viewCollage .es{font-size:12px;color:var(--host-fg-muted)}
+#viewCollage .grid{display:grid;gap:8px;align-items:start;
+grid-template-columns:repeat(auto-fill,minmax(var(--tile,240px),1fr))}
+#viewCollage .tile{position:relative;background:#000;border-radius:9px;overflow:hidden;border:1px solid var(--host-border)}
+#viewCollage .tile video{display:block;width:100%;height:100%;aspect-ratio:16/9;background:#000;cursor:pointer}
+#viewCollage .tile.contain video{object-fit:contain}
+#viewCollage .tile.cover video{object-fit:cover}
+#viewCollage .tile.speaking{border-color:var(--host-primary);box-shadow:0 0 0 2px var(--host-primary)}
+#viewCollage .tl{position:absolute;left:0;right:0;bottom:0;height:18px;display:flex;
+align-items:flex-end;cursor:pointer;touch-action:none;z-index:3}
+#viewCollage .tl-track{position:relative;width:100%;height:4px;background:rgba(255,255,255,.22);transition:height .1s}
+#viewCollage .tl:hover .tl-track,#viewCollage .tl.dragging .tl-track{height:8px}
+#viewCollage .tl-buf,#viewCollage .tl-fill{position:absolute;left:0;top:0;bottom:0;width:0}
+#viewCollage .tl-buf{background:rgba(255,255,255,.38)}
+#viewCollage .tl-fill{background:var(--host-primary)}
+#viewCollage .tl-knob{position:absolute;top:50%;left:0;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;
+border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.6);opacity:0;transition:opacity .1s}
+#viewCollage .tl:hover .tl-knob,#viewCollage .tl.dragging .tl-knob{opacity:1}
+#viewCollage .tl-hover{position:absolute;bottom:14px;transform:translateX(-50%);font-size:10px;
+font-variant-numeric:tabular-nums;padding:1px 4px;border-radius:4px;background:rgba(0,0,0,.8);
+color:#fff;opacity:0;pointer-events:none;white-space:nowrap}
+#viewCollage .tl:hover .tl-hover{opacity:1}
+#viewCollage .hud{position:absolute;inset:auto 0 18px 0;display:flex;align-items:center;gap:4px;
+padding:5px 6px;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,0));
+opacity:0;transition:opacity .12s;z-index:2}
+#viewCollage .tile:hover .hud,#viewCollage .tile:focus-within .hud{opacity:1}
+#viewCollage .hud button{font-size:12px;line-height:1;width:26px;height:26px;padding:0;
+display:grid;place-items:center;border-radius:6px;border:none;cursor:pointer;
+background:rgba(255,255,255,.16);color:#fff;backdrop-filter:blur(4px);flex:none}
+#viewCollage .hud button:hover{background:rgba(255,255,255,.32)}
+#viewCollage .hud button.on{background:var(--host-primary)}
+#viewCollage .hud .name{flex:1;min-width:0;font-size:11px;color:#fff;white-space:nowrap;
+overflow:hidden;text-overflow:ellipsis;padding:0 2px;text-shadow:0 1px 2px #000}
+#viewCollage .hud .time{font-size:10px;font-variant-numeric:tabular-nums;color:#fff;
+text-shadow:0 1px 2px #000;flex:none}
+#viewCollage .hud .x{order:9}
+#viewCollage .badge{position:absolute;top:6px;left:6px;font-size:10px;font-weight:700;
+letter-spacing:.04em;padding:2px 6px;border-radius:5px;background:rgba(0,0,0,.6);color:#fff;z-index:2}
+#viewCollage .tile:fullscreen,#viewCollage .tile:-webkit-full-screen{width:100vw;height:100vh;border:none;border-radius:0;background:#000}
+#viewCollage .tile:fullscreen video,#viewCollage .tile:-webkit-full-screen video{width:100%;height:100%;aspect-ratio:auto;object-fit:contain}
+#viewCollage .tile:fullscreen .hud,#viewCollage .tile:-webkit-full-screen .hud{opacity:1;padding:10px 12px;gap:8px;bottom:26px}
+#viewCollage .tile:fullscreen .hud button,#viewCollage .tile:-webkit-full-screen .hud button{width:38px;height:38px;font-size:16px}
+#viewCollage .tile:fullscreen .hud .name,#viewCollage .tile:-webkit-full-screen .hud .name{font-size:13px}
+#viewCollage .tile:fullscreen .hud .time,#viewCollage .tile:-webkit-full-screen .hud .time{font-size:13px}
+#viewCollage .tile:fullscreen .tl,#viewCollage .tile:-webkit-full-screen .tl{height:26px}
+#viewCollage .tile:fullscreen .tl-track,#viewCollage .tile:-webkit-full-screen .tl-track{height:8px}
+
+@media(max-width:820px){
+body{flex-direction:column;height:auto;overflow:auto}
+aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
+main{overflow:visible} #feed{overflow:visible}
+#viewCollage{min-height:70vh}
+.item .t{width:96px;height:64px}
 }
-.item.rej{opacity:.62; border-style:dashed}
-.item .t{
-display:block; position:relative; aspect-ratio:4/3; background:#0a080b;
-background-size:cover; background-position:center;
-}
-.item .t video{width:100%; height:100%; object-fit:contain; background:#000; display:block}
-.item .badge{
-position:absolute; top:6px; left:6px; z-index:2; font:10px ui-monospace,Menlo,monospace;
-padding:2px 5px; border-radius:4px; background:#000a; color:var(--dim);
-}
-.item .badge.fresh{color:var(--good)} .item .badge.mid{color:var(--warn)} .item .badge.old{color:var(--dim)}
-.item .tag{
-position:absolute; top:6px; right:6px; z-index:2; font:10px ui-monospace,Menlo,monospace;
-padding:2px 5px; border-radius:4px; background:#000a; color:var(--acc);
-}
-.item .b{padding:7px 8px 8px; display:flex; flex-direction:column; gap:5px}
-.item .ttl{font-size:12px; line-height:1.35; color:var(--txt); text-decoration:none;
-display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
-.item .ttl:hover{color:#fff; text-decoration:underline}
-.item .meta{display:flex; gap:6px; flex-wrap:wrap; font:10px ui-monospace,Menlo,monospace; color:var(--dim)}
-.item .meta a{color:var(--dim); text-decoration:none}
-.item .meta a:hover{color:var(--acc)}
-.item .mini{padding:1px 6px; font:10px ui-monospace,Menlo,monospace; border-radius:4px}
-.item .mini.busy{opacity:.6}
-.lk-panel{display:flex; flex-wrap:wrap; gap:4px; padding-top:4px; border-top:1px solid var(--line)}
-.lk{
-font:10px ui-monospace,Menlo,monospace; color:var(--acc); text-decoration:none;
-border:1px solid var(--line); border-radius:4px; padding:1px 5px;
-}
-.lk:hover{background:#2a1b24}
-.lk-note{font:10px ui-monospace,Menlo,monospace; color:var(--dim)}
-.lk-note.bad{color:var(--bad)} .lk-note.cap,.lk-note.partial{color:var(--warn)}
-/* ---------- collage player ---------- */
-.col{border-top:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; max-height:44vh}
-.col .ctl{display:flex; gap:6px; align-items:center; padding:6px 10px; flex-wrap:wrap; border-bottom:1px solid var(--line)}
-.col .ctl .count{color:var(--dim); font:11px ui-monospace,Menlo,monospace; margin-left:auto}
-.col .stage{overflow-y:auto; padding:10px; flex:1}
-.col .empty{
-text-align:center; color:var(--dim); padding:22px 10px; border:1px dashed var(--line); border-radius:9px;
-}
-.col .empty .ico{font-size:22px}
-.col .empty .et{color:var(--txt); margin-top:4px}
-.col .empty .es{font-size:11px; margin-top:2px}
-.col .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(var(--tile,240px),1fr)); gap:8px}
-.col .grid video{width:100%; border-radius:8px; background:#000; display:block}
-/* ---------- overlay ---------- */
-#overlay{
-display:none; position:fixed; inset:0; z-index:50; background:#08060ad9; backdrop-filter:blur(3px);
-padding:24px;
-}
-#overlay.on{display:flex; flex-direction:column; gap:8px}
-#overlay .bar{display:flex; gap:8px}
-#overlay pre{
-margin:0; flex:1; overflow:auto; background:#0b090e; border:1px solid var(--line); border-radius:8px;
-padding:12px; font:11px/1.5 ui-monospace,Menlo,monospace; white-space:pre-wrap; word-break:break-word;
-}
-#log{height:132px; overflow-y:auto; font:11px/1.5 ui-monospace,Menlo,monospace; color:var(--dim);
-border-top:1px solid var(--line); padding:6px 10px; background:#0b090e}
-#log .s{color:var(--good)} #log .w{color:var(--warn)} #log .e{color:var(--bad)}
-#log [data-raw]{cursor:pointer; text-decoration:underline dotted}
 </style>
 </head>
 <body>
-
 <aside>
-<div class="head"><b>loli finder</b><span class="ver" id="buildStamp">build</span></div>
-<div class="body">
-
-<fieldset>
-<legend>accounts</legend>
-<textarea id="accounts" rows="3" placeholder="https://my.mail.ru/mail/sceownik/&#10;one per line"></textarea>
-<div class="row" style="margin-top:7px">
-<button id="run">Collect</button>
-<button id="stop" disabled>Stop</button>
-<button id="clear">Clear</button>
-<button id="export">Export</button>
+<h1>
+<svg class="girl" viewBox="0 0 40 62" aria-hidden="true"><g fill="#ff77b9">
+<circle cx="20" cy="9.2" r="6.1"/>
+<path d="M12.9 9.4c-1.3 6 .8 10.6 3.1 12.4l1-3.2h6l1 3.2c2.3-1.8 4.4-6.4 3.1-12.4C25.9 4.9 22.7 3.7 20 3.7s-5.9 1.2-7.1 5.7z"/>
+<path d="M16 18.6h8l3.6 12.2-5 1.4-2.6-8.4-2.6 8.4-5-1.4z"/>
+<path d="M16.4 31h7.2L27 44H13z"/>
+<path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
+</g></svg>
+<span>loli</span> finder <i>v4.0</i>
+</h1>
+<div>
+<label for="accounts">Accounts (one per line)</label>
+<textarea id="accounts" rows="4" placeholder="https://my.mail.ru/mail/loli71/&#10;natali258"></textarea>
 </div>
-</fieldset>
-
-<fieldset>
-<legend>source</legend>
-<div class="row"><select id="source"></select></div>
-<div class="row">
+<div>
+<label for="source">Source endpoint</label>
+<select id="source"></select>
+<div class="row" style="margin-top:7px">
 <button id="probe">Probe sources</button>
 <button id="stopProbe" disabled>Stop</button>
 </div>
-<span id="probeFor" class="mono"></span>
-<div id="diag"></div>
-</fieldset>
-
-<fieldset>
-<legend>transport</legend>
-<div class="row"><select id="proxy"></select></div>
-<div class="row"><input type="text" id="customProxy" placeholder="https://proxy/?url={url}"></div>
-<label class="chk"><input type="checkbox" id="autoAll"> try every transport in turn</label>
-<div class="row"><button id="diagnose">Diagnose transports</button></div>
-</fieldset>
-
-<fieldset>
-<legend>cookie</legend>
-<textarea id="cookie" rows="2" placeholder="mrcu=…; …"></textarea>
-<div class="row" style="margin-top:7px"><button id="cookieSave">Save cookie</button></div>
-</fieldset>
-
-<fieldset>
-<legend>paste html</legend>
-<div class="row"><input type="text" id="pasteName" placeholder="mail/nick"></div>
-<textarea id="pasteHtml" rows="3" placeholder="paste a saved page here"></textarea>
-<div class="row" style="margin-top:7px"><button id="pasteGo">Parse paste</button></div>
-</fieldset>
-
-<fieldset>
-<legend>filters</legend>
-<div class="presets" id="presets">
-<button data-min="0" data-max="1">today</button>
-<button data-min="0" data-max="7">week</button>
-<button data-min="0" data-max="30">month</button>
-<button data-min="0" data-max="0">any</button>
+<p class="hint" style="margin-top:6px">Likes live on the profile root as history events. Every other endpoint is a shell or a 404.</p>
 </div>
-<div class="row"><label>min h</label><input type="text" id="minAgeH" placeholder="0"></div>
-<div class="row"><label>max h</label><input type="text" id="maxAgeH" placeholder="0"></div>
-<label class="chk"><input type="checkbox" id="hideUndated"> hide undated</label>
-<label class="chk"><input type="checkbox" id="showRejected"> show rejected</label>
-</fieldset>
-
-<fieldset>
-<legend>diagnostics</legend>
-<div class="row wrap">
-<button id="diagCopy">Copy bundle</button>
-<button id="diagDl">Download</button>
-<button id="diagClear">Reset</button>
+<div>
+<label for="proxy">Transport</label>
+<select id="proxy"></select>
+<input id="customProxy" type="text" placeholder="http://localhost:8787/?url={url}" style="margin-top:6px;display:none">
+<div class="check" style="margin-top:7px">
+<input id="autoAll" type="checkbox"><label for="autoAll" style="margin:0">try every transport on collect</label>
 </div>
-<label class="chk"><input type="checkbox" id="diagOn" checked> record</label>
-<div id="ident">…</div>
+</div>
+<details id="cookiePanel">
+<summary>Session cookie</summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<p class="hint">Likes are public. A cookie only helps if you hit a login wall or a throttled response.</p>
+<textarea id="cookie" rows="2" placeholder="mra=…; Mpopup=…"></textarea>
+<button id="cookieSave">Store cookie</button>
+</div>
+</details>
+<div>
+<label>Post age</label>
+<div class="chips" id="presets">
+<button data-max="8">8h</button>
+<button data-max="24">24h</button>
+<button data-max="48">48h</button>
+<button data-max="168">7d</button>
+<button data-max="0">all</button>
+</div>
 <div class="row" style="margin-top:7px">
-<button id="identCopy">Copy identity</button>
-<button id="identPurge">Purge caches</button>
+<div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
+<div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-</fieldset>
-
-<fieldset>
-<legend>log</legend>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Cards with no readable post date stay unlit. Collage posts are split into their individual videos.</p>
+<div class="check" style="margin-top:7px">
+<input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
+</div>
+<div class="check" style="margin-top:7px">
+<input id="showRejected" type="checkbox"><label for="showRejected" style="margin:0">show rejected cards</label>
+</div>
+</div>
+<div class="row">
+<button class="primary" id="run">Collect</button>
+<button id="stop" disabled>Stop</button>
+</div>
+<div class="row">
+<button id="diagnose">Diagnose</button>
+<button id="clear">Clear feed</button>
+<button id="export">JSON</button>
+</div>
+<div>
+<label>Accounts status <span id="probeFor" style="text-transform:none;letter-spacing:0"></span></label>
+<div id="diag"></div>
+</div>
+<details id="diagPanel">
+<summary>Diagnostics bundle <b id="diagCount">0</b></summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<div class="check">
+<input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
+</div>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split, and the funnel carries split= and skip= counts.</p>
+<div class="row">
+<button id="diagCopy">Copy bundle</button>
+<button id="diagDl">.json</button>
+</div>
+<button id="diagClear">Reset buffer</button>
+</div>
+</details>
+<details id="identPanel">
+<summary>Which build am I actually running?</summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<div id="ident">measuring…</div>
+<div class="row">
+<button id="identCopy">Copy</button>
+<button id="identPurge">Purge &amp; reload</button>
+</div>
+</div>
+</details>
+<details>
+<summary>Paste HTML manually (bypasses the proxy)</summary>
+<div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
+<input id="pasteName" type="text" placeholder="account name or URL">
+<textarea id="pasteHtml" rows="5" placeholder="Ctrl+U on the profile → copy the source → paste here"></textarea>
+<button id="pasteGo">Parse pasted HTML</button>
+</div>
+</details>
 <div class="row">
 <button id="logCopy">Copy all log + diagnostics</button>
 <button id="logClear">Clear log</button>
 </div>
-</fieldset>
-
-</div>
+<div id="log"></div>
 </aside>
-
 <main>
 <div id="banner"></div>
-<header>
+<div class="tabs">
+<button class="tab on" id="tabFeed">feed</button>
+<button class="tab" id="tabCollage">collage</button>
+<span style="flex:1"></span>
+<span class="build" id="buildStamp">build</span>
+</div>
+<header id="feedBar">
 <span class="stat">in feed: <b id="count">0</b></span>
 <span class="stat">like-events: <b id="likeCount">0</b></span>
 <span class="stat">rejected: <b id="rejCount">0</b></span>
-<span class="build" id="shapeStamp">no page yet</span>
+<span class="shape" id="shapeStamp">no page yet</span>
 <span style="flex:1"></span>
 <select id="sort" style="width:auto">
 <option value="new">newest first</option>
@@ -249,16 +373,16 @@ border-top:1px solid var(--line); padding:6px 10px; background:#0b090e}
 </select>
 </header>
 <div id="feed"></div>
-
-<section class="col">
-<div class="ctl">
-<button id="colAdd">Add videos</button>
+<div id="viewCollage" hidden>
+<div class="bar">
+<button class="primary" id="addBtn">+ Add videos</button>
+<input type="file" id="fileInput" accept="video/*" multiple hidden>
 <button id="playAll">Play all</button>
 <button id="pauseAll">Pause all</button>
 <button id="muteAll">Mute all</button>
-<label class="chk" style="margin:0"><input type="checkbox" id="loopAll"> Loop</label>
-<label class="rng" style="margin:0">Size<input type="range" id="tileSize" min="140" max="420" step="10" value="240"></label>
-<label class="rng" style="margin:0">Speed<input type="range" id="rate" min="0.25" max="2" step="0.25" value="1"><span id="rateVal" class="mono">1×</span></label>
+<label class="chk"><input type="checkbox" id="loopAll"> Loop</label>
+<label class="rng">Size<input type="range" id="tileSize" min="140" max="420" step="10" value="240"></label>
+<label class="rng">Speed<input type="range" id="rate" min="0.25" max="2" step="0.25" value="1"><span id="rateVal" class="mono">1×</span></label>
 <button id="fitBtn">Fit: contain</button>
 <button id="clearBtn">Clear</button>
 <span class="count" id="clCount"></span>
@@ -271,22 +395,18 @@ border-top:1px solid var(--line); padding:6px 10px; background:#0b090e}
 </div>
 <div class="grid" id="grid"></div>
 </div>
-</section>
+</div>
 </main>
-
 <div id="overlay">
-<div class="bar"><button class="copybtn">copy</button><button class="close">close</button></div>
+<button class="copybtn">copy</button>
+<button class="close">close</button>
 <pre></pre>
 </div>
-
-<input type="file" id="colInput" accept="video/*" multiple hidden>
-<div id="log"></div>
-
 <script>
 "use strict";
-/* loli-finder-v4.1 capability: LIKER_HOSTS */
-const VERSION = "4.1";
-const BUILD = "v4.1-photocollage";
+/* loli-finder-v4.0 capability: LIKER_HOSTS */
+const VERSION = "4.0";
+const BUILD = "v4.0-album";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -307,14 +427,18 @@ const SECTIONS = ["video","old-video","community","photo","music","audio","games
 "help","api","cgi-bin","my","blog","stream","news","horo","afisha"];
 const MONTHS = { январ:0, феврал:1, марта:2, апреля:3, мая:4, июн:5, июл:6, августа:7, сентября:8, октября:9, ноября:10, декабря:11 };
 const DAY = 86400000;
-const MAX_PAGES = 15;
+const HOUR = 3600000;
+const MAX_PAGES = 4;
 
-/* ---------- post-ish shapes ---------- */
+/* ---------- post-ish shapes ----------
+album video pages look like /<project>/<nick>/video/<album>/<item>.html. they are real posts and
+were the one shape the gate rejected outright, because the older _myvideo/_groupvideo forms never
+covered them. the album branch is anchored on /video/ plus a digit run so a bare section link
+(/video/) still does not match. */
+const ALBUM_VIDEO = /\/video\/[^/]+\/\d+/i;
 const POST_LINK = /\/multipost\/|\/micropost\/|\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/photo\/|\/_myphoto\/|\/video\/[^/]+\/\d+/i;
-const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\.(mp4|webm)(\?|$)/i;
+const VIDEO_LINK = /\/_groupvideo\/|\/_myvideo\/|\/_videonow\/|\/video\/[^/]+\/\d+|\.(mp4|webm)(\?|$)/i;
 const PHOTO_LINK = /\/photo\/|\/_myphoto\//i;
-/* album form: /<p>/<n>/video/<album>/<item> — a child of a video collage resolves to this */
-const ALBUM_VIDEO = /\/video\/[^/]+\/\d+$/i;
 const COMM_IN_URL = /\/community\/([^/?#]+)\//i;
 
 /* ---------- containers ---------- */
@@ -327,125 +451,161 @@ const AD_TEXT = /Скопировать ERID|О рекламодателе|Ре�
 /* ---------- like-event verb ---------- */
 const LIKE_VERB = /понравил(?:ось|ась|ся)|(?:^|\W)liked(?:\W|$)/i;
 const LIKE_ASTAT = /-Like:/i;
-const HEAD_SEL = '[class*="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"],[class*="ownername"],[class*="history-event__action"]';
-const HEAD_BLOCK = '[class*="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"]';
-
+const HEAD_SEL = '[class*="history-event_head"],[class*="history-event__head"],[class*="event_head"],[class*="event-head"],[class*="ownername"],[class*="_time"]';
+const HEAD_BLOCK = '[class*="history-event_head"],[class*="event_head"],[class*="_time"],[class*="ownername"]';
+const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
 const $ = s => document.querySelector(s);
-const $$ = s => [...document.querySelectorAll(s)];
-
-/* ---------- local store ---------- */
-const store = {
-get(k, d){ try{ const v = localStorage.getItem("lf:" + k); return v === null ? d : JSON.parse(v); }catch{ return d; } },
-set(k, v){ try{ localStorage.setItem("lf:" + k, JSON.stringify(v)); }catch{} }
-};
-
-/* ---------- state ---------- */
-const state = {
-items: [], rejected: [], seen: new Set(), accounts: [], best: new Map(),
-probeLog: [], running: false, probing: false, abort: false, shape: "-", lastFailures: []
-};
+const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
 const likersCache = new Map();
-const seenUrlsGlobal = state.seen;
+const store = {
+get(k, d){ try{ const v = localStorage.getItem("lf."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
+set(k, v){ try{ localStorage.setItem("lf."+k, JSON.stringify(v)); }catch{} }
+};
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+/* ---------- identity ---------- */
+function fnv(str){ let h = 0x811c9dc5; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); }
+const SELF_HASH = fnv(document.querySelector("script").textContent);
 
 /* ---------- diagnostics ---------- */
-const diag = {
-on: true, t0: Date.now(), events: [], verdicts: [], probe: [], funnel: [], notes: [], liker: [],
-env: {}
-};
-function stamp(){ return Date.now() - diag.t0; }
-function bumpDiagCount(){
-const el = $("#diagCount");
-if(el) el.textContent = diag.events.length;
+const diag = { on:true, t0:Date.now(), env:null, events:[], verdicts:[], probe:[], funnel:[], notes:[], liker:[] };
+const MAX_EVENTS = 1200, MAX_VERDICTS = 260, MAX_FUNNEL = 240, MAX_LIKER = 200;
+function diagEvent(kind, data){ if(!diag.on || diag.events.length >= MAX_EVENTS) return; diag.events.push({ t: Date.now()-diag.t0, kind, ...data }); bumpDiagCount(); }
+function diagVerdict(rec){ if(!diag.on || diag.verdicts.length >= MAX_VERDICTS) return; diag.verdicts.push(rec); bumpDiagCount(); }
+function diagFunnel(rec){ if(diag.funnel.length >= MAX_FUNNEL) return; diag.funnel.push(rec); bumpDiagCount(); }
+function diagNote(msg){ diag.notes.push({ t: Date.now()-diag.t0, msg }); bumpDiagCount(); }
+function diagLiker(rec){ if(diag.liker.length >= MAX_LIKER) return; diag.liker.push({ t: Date.now()-diag.t0, ...rec }); bumpDiagCount(); }
+function bumpDiagCount(){ const el = $("#diagCount"); if(el) el.textContent = diag.events.length + diag.verdicts.length + diag.probe.length + diag.funnel.length + diag.liker.length; }
+function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent, lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone, screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
+function buildBundle(){
+const L = [];
+L.push("=== loli finder diagnostics ===");
+L.push("generated: " + new Date().toISOString() + " version: " + VERSION + " build: " + BUILD);
+L.push("originDown: " + state.originDown);
+L.push("");
+L.push("-- env --");
+L.push(JSON.stringify(diag.env, null, 2));
+L.push("");
+L.push("-- settings --");
+L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
+L.push("");
+L.push("-- funnel per fetch --");
+if(!diag.funnel.length) L.push("(none)");
+for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"skip="+(f.splitSkip||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
+L.push("");
+L.push("-- probe matrix --");
+if(!diag.probe.length) L.push("(none)");
+for(const p of diag.probe){ L.push(["source="+p.id,"transport="+p.via,"score="+p.score,"cands="+p.cands, "likeEvents="+p.likeEvents,"kept="+p.kept,"rejected="+p.rejected,"shape="+p.shape, "bytes="+p.bytes,"err="+(p.err||"-")].join(" ")); }
+L.push("");
+L.push("-- card verdicts --");
+if(!diag.verdicts.length) L.push("(none)");
+for(const v of diag.verdicts){ L.push((v.kept ? "KEEP" : "REJ ") + " sig=" + (v.sig || "-") + " why=" + v.why + " href=" + (v.href || "-") + " title=" + (v.title || "").slice(0, 60)); if(!v.kept && v.html) L.push(" " + v.html.replace(/\s+/g, " ").slice(0, 420)); }
+L.push("");
+L.push("-- liker attempts --");
+if(!diag.liker.length) L.push("(none)");
+for(const r of diag.liker){ L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") + " status=" + (r.status || "-") + " class=" + (r.cls || "-") + " bytes=" + (r.bytes || 0) + " shape=" + (r.shape || "-") + " anchors=" + (r.anchors || 0) + " matched=" + (r.matched || 0) + " tid=" + (r.tid || "-") + (r.err ? " err=" + r.err : "")); if(r.samples && r.samples.length) L.push(" hrefs: " + r.samples.join(" ")); }
+L.push("");
+L.push("-- likers cache --");
+if(!likersCache.size) L.push("(none)");
+for(const [url, rec] of likersCache){ const list = rec.list || []; L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220)); }
+L.push("");
+L.push("-- newest 30 kept --");
+const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
+if(!own.length) L.push("(none)");
+for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+L.push("");
+L.push("-- undated kept --");
+const undated = state.items.filter(i => !i.ts).slice(0, 40);
+if(!undated.length) L.push("(none)");
+for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split" : "") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+L.push("");
+L.push("-- events --");
+if(!diag.events.length) L.push("(none)");
+for(const e of diag.events){ const { t, kind, ...rest } = e; L.push("+"+t+"ms ["+kind+"] "+JSON.stringify(rest)); }
+L.push("");
+L.push("-- notes --");
+if(!diag.notes.length) L.push("(none)");
+for(const n of diag.notes) L.push("+"+n.t+"ms "+n.msg);
+L.push("");
+L.push("=== end ===");
+return L.join("\n").slice(0, 300000);
 }
-function diagEvent(kind, data){
-if(!diag.on) return;
-diag.events.push({ t: stamp(), kind, ...(data||{}) });
-if(diag.events.length > 500) diag.events.splice(0, diag.events.length - 500);
-bumpDiagCount();
-}
-function diagVerdict(v){
-if(!diag.on) return;
-diag.verdicts.push({ t: stamp(), ...v });
-if(diag.verdicts.length > 400) diag.verdicts.splice(0, diag.verdicts.length - 400);
-}
-function diagNote(msg){
-diag.notes.push({ t: stamp(), msg });
-if(diag.notes.length > 200) diag.notes.splice(0, diag.notes.length - 200);
-}
-function diagFunnel(f){
-diag.funnel.push(f);
-if(diag.funnel.length > 200) diag.funnel.splice(0, diag.funnel.length - 200);
-}
-function diagLiker(r){
-diag.liker.push({ t: stamp(), ...r });
-if(diag.liker.length > 200) diag.liker.splice(0, diag.liker.length - 200);
-}
+async function copyBundle(){ const text = buildBundle(); try{ await navigator.clipboard.writeText(text); log("diagnostics copied ("+text.length+" bytes)","s"); diagNote("bundle copied"); } catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); } }
+function showBundle(text, selectAll){ $("#overlay pre").textContent = text; $("#overlay").classList.add("on"); if(selectAll){ const r = document.createRange(); r.selectNodeContents($("#overlay pre")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); } }
 
-/* ---------- misc helpers ---------- */
-function escapeHtml(s){
-return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-}
-function fnv(str){
-let h = 0x811c9dc5;
-for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-return (h >>> 0).toString(16).padStart(8, "0");
-}
-const SELF_HASH = fnv((document.currentScript && document.currentScript.textContent) || "");
+/* ---------- logging ---------- */
+function log(msg, cls="", raw){ const el = document.createElement("div"); if(cls) el.className = cls; el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg; if(raw){ el.dataset.raw = "1"; el.title = "click to inspect the raw response"; el.onclick = () => showRaw(raw); } $("#log").appendChild(el); $("#log").scrollTop = 1e9; }
+function showRaw(text){ $("#overlay pre").textContent = String(text).slice(0,400000); $("#overlay").classList.add("on"); }
+$("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
+$("#overlay .copybtn").onclick = copyBundle;
+$("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
 
+/* ---------- error classification ---------- */
+/* a 401 or 404 WITH a body is mail.ru talking (login wall / real 404). With zero bytes
+the body never arrived, which is the dev origin dying — that is what the banner is for. */
 function classify(err){
-const msg = String((err && err.message) || "");
-const st = err && err.status;
-if(err && err.name === "AbortError") return "timeout";
-if(/timed out/i.test(msg)) return "timeout";
-if(st === 401 || st === 403 || /login|Вход/i.test(msg)) return "auth";
-if(st === 429) return "throttle";
-if(st && st >= 400) return "http";
-if(/Failed to fetch|NetworkError|load failed/i.test(msg)) return "dead-origin";
-return "network";
-}
-function noteOriginDown(){
-const b = $("#banner");
-b.textContent = "origin looks down or blocked — retrying on the next transport";
-b.classList.add("on");
-diagEvent("origin-down", {});
-}
-function clearOriginDown(){
-const b = $("#banner");
-if(b.classList.contains("on")){ b.classList.remove("on"); log("origin back", "s"); }
-}
-
-function pageShape(text){
-const t = String(text || "");
-if(t.length < 500) return "short";
-if(/<title>[^<]*(404|не найдена|not found)/i.test(t)) return "404";
-if(/b-history-event|data-astat/.test(t)) return "history-events";
-if(/multipost|photoevent|videoevent/.test(t)) return "post";
-if(/login|Вход|sign in/i.test(t.slice(0, 4000))) return "login-wall";
+if(!err) return "unknown";
+if(err.name === "AbortError") return "timeout";
+const blen = (err.body || "").length;
+if(err.status === 401 || err.status === 403) return blen > 400 ? "loginwall" : "dead-origin";
+if(err.status === 404) return blen > 400 ? "http" : "dead-origin";
+if(err.status === 429) return "throttle";
+if(err.status >= 500) return "http";
+if(err.status) return "http";
+if(/Failed to fetch|NetworkError|load failed/i.test(err.message || "")) return "network";
+if(/CORS|opaque/i.test(err.message || "")) return "cors";
 return "other";
 }
-function shapeIsGood(s){ return s === "history-events" || s === "post"; }
-function verdictOf(r){
-if(r.items.length) return "ok";
-if(r.shape === "login-wall" || r.shape === "404") return "bad";
-if(r.likeEvents) return "maybe";
-return "bad";
+const CLS_TEXT = {
+loginwall: "the page answered a login wall — this post type wants a session",
+deadorigin: "the origin stopped answering",
+"dead-origin": "the origin stopped answering",
+throttle: "origin is throttling — wait a minute",
+http: "origin returned an error",
+timeout: "timed out",
+network: "network failed",
+cors: "blocked by CORS — try another transport",
+other: "failed",
+unknown: "failed"
+};
+
+let bannerTimer = null;
+function noteOriginDown(){
+if(!state.originDown){
+state.originDown = true;
+const b = $("#banner");
+b.innerHTML = "The dev origin is not answering. The Codespaces port session has probably lapsed — <b>reload the tab</b>. Retrying on its own every 10s.";
+const btn = document.createElement("button");
+btn.textContent = "reload";
+btn.onclick = () => location.reload();
+b.appendChild(btn);
+b.classList.add("on");
+log("origin down — watching","e");
+diagNote("originDown raised");
 }
-function scoreText(text, acc){
-const low = String(text || "").toLowerCase();
-const nick = acc.n.toLowerCase();
-const nickHits = nick ? (low.split(nick).length - 1) : 0;
-const events = (text.match(/понравил/gi) || []).length;
-const likeMarks = (text.match(/-Like:/g) || []).length;
-let score = nickHits * 4 + Math.min(events, 30) * 2 + Math.min(likeMarks, 30) * 3;
-if(/Применяются рекомендательные технологии/i.test(text)) score -= 5;
-return { score, nickHits, events, likeMarks };
+if(!bannerTimer){
+bannerTimer = setInterval(async () => {
+try{
+const r = await fetch(location.pathname + "?hb=" + Date.now(), { cache:"no-store" });
+if(r.ok) clearOriginDown();
+}catch{}
+}, 10000);
+}
+}
+function clearOriginDown(){
+if(!state.originDown) return;
+state.originDown = false;
+$("#banner").classList.remove("on");
+if(bannerTimer){ clearInterval(bannerTimer); bannerTimer = null; }
+log("origin back","s");
+diagNote("originDown cleared");
 }
 
 /* ---------- account normalising ---------- */
 function normalizeAccount(raw){
-let s = String(raw || "").trim();
+let s = String(raw||"").trim();
 if(!s) return null;
-s = s.replace(/[?#].*$/, "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+s = s.replace(/[?#].*$/,"").replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/\/+$/,"");
 let p, n, m;
 if((m = /^my\.mail\.ru\/([^/]+)\/([^/]+)/i.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
 else if((m = /^([^/]+)\/([^/]+)$/.exec(s))){ p = m[1].toLowerCase(); n = m[2]; }
@@ -479,10 +639,7 @@ proxySel.value = store.get("proxy", "same");
 $("#customProxy").value = store.get("customProxy", "");
 $("#customProxy").style.display = proxySel.value === "custom" ? "block" : "none";
 $("#autoAll").checked = store.get("autoAll", false);
-proxySel.onchange = () => {
-store.set("proxy", proxySel.value);
-$("#customProxy").style.display = proxySel.value === "custom" ? "block" : "none";
-};
+proxySel.onchange = () => { store.set("proxy", proxySel.value); $("#customProxy").style.display = proxySel.value === "custom" ? "block" : "none"; };
 $("#customProxy").oninput = e => store.set("customProxy", e.target.value);
 $("#autoAll").onchange = e => store.set("autoAll", e.target.checked);
 
@@ -496,13 +653,9 @@ srcSel.onchange = () => store.set("source", srcSel.value);
 function buildChain(){
 const first = PROXIES.find(p => p.id === proxySel.value);
 const chain = [];
-if(first && first.id === "custom"){
-const t = $("#customProxy").value.trim();
-if(t) chain.push({ id:"custom", tpl:t, raw:true });
-} else if(first) chain.push(first);
-if($("#autoAll").checked){
-for(const p of PROXIES){ if(p.id === "custom" || p.id === first?.id) continue; chain.push(p); }
-}
+if(first && first.id === "custom"){ const t = $("#customProxy").value.trim(); if(t) chain.push({ id:"custom", tpl:t, raw:true }); }
+else if(first) chain.push(first);
+if($("#autoAll").checked){ for(const p of PROXIES){ if(p.id === "custom" || p.id === first?.id) continue; chain.push(p); } }
 return chain;
 }
 
@@ -511,7 +664,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function grab(p, url, extra, timeout){
 let target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
 const cookie = ($("#cookie")?.value || "").trim();
-const headers = { ...(p.headers || {}), ...(extra || {}) };
+const headers = { ...(p.headers||{}), ...(extra||{}) };
 if(cookie && (p.id === "same" || p.id === "local" || p.id === "custom")) headers["X-Mr-Cookie"] = cookie;
 if(p.id === "same" || p.id === "local") target += (target.includes("?") ? "&" : "?") + "_cb=" + Date.now().toString(36);
 const tries = 1 + (p.retry || 0);
@@ -522,23 +675,14 @@ const timer = setTimeout(() => ctl.abort(), timeout || 30000);
 try{
 const res = await fetch(target, { signal: ctl.signal, redirect:"follow", credentials:"include", headers });
 const body = await res.text();
-if(!res.ok){
-const err = new Error("HTTP " + res.status + (body ? " — " + body.slice(0, 240).replace(/\s+/g, " ").trim() : ""));
-err.status = res.status;
-err.body = body;
-throw err;
-}
+if(!res.ok){ const err = new Error("HTTP " + res.status + (body ? " — " + body.slice(0,240).replace(/\s+/g," ").trim() : "")); err.status = res.status; err.body = body; throw err; }
 let text = body;
-if(p.json){
-let j;
-try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); }
-text = j.contents || j.body || j.data || "";
-}
+if(p.json){ let j; try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); } text = j.contents || j.body || j.data || ""; }
 return text;
 }catch(err){
 lastErr = err;
-if(err.name === "AbortError") err.message = "timed out";
-if(i < tries - 1) await sleep(900);
+if(err.name === "AbortError"){ err.message = "timed out"; }
+if(i < tries-1) await sleep(900);
 }finally{ clearTimeout(timer); }
 }
 throw lastErr;
@@ -555,510 +699,26 @@ catch(err){
 lastErr = err;
 if(classify(err) !== "dead-origin") throw err;
 noteOriginDown();
-if(i < attempts.length - 1) await sleep(1500);
+if(i < attempts.length-1) await sleep(1500);
 }
 }
 throw lastErr;
 }
 
-/* ---------- date parsing ---------- */
-function looksLikeDate(t){
-const s = String(t || "").trim();
-if(!s) return false;
-if(/^\d+\s*(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
-if(/^(вчера|сегодня|позавчера|только что)(\s|$)/i.test(s)) return true;
-if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(\s|$)/i.test(s)) return true;
-if(/^\d{1,2}[.:]\d{2}(\s|$)/.test(s)) return true;
-if(/^\d{1,2}\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/i.test(s)) return true;
-if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
-if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
-return false;
-}
-function parseTextDate(txt){
-const now = Date.now();
-let m;
-if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(txt)))
-return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0)).getTime();
-if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(txt)))
-return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 12), +(m[5] || 0)).getTime();
-if((m = /(\d{1,2})\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(txt))){
-const y = m[3] ? +m[3] : new Date().getFullYear();
-const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4] || 12), +(m[5] || 0)).getTime();
-return ts > now + DAY ? new Date(y - 1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
-}
-if(/позавчера/i.test(txt)) return now - 2 * DAY;
-if(/вчера/i.test(txt)) return now - DAY;
-if(/сегодня|только что/i.test(txt)) return now;
-if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(txt))){
-const n = +m[1], u = m[2].toLowerCase();
-if(u.startsWith("мин")) return now - n * 60000;
-if(u.startsWith("час")) return now - n * 3600000;
-if(u.startsWith("дн") || u.startsWith("день") || u.startsWith("дня")) return now - n * DAY;
-if(u.startsWith("недел")) return now - n * 7 * DAY;
-if(u.startsWith("месяц")) return now - n * 30 * DAY;
-if(u.startsWith("год") || u.startsWith("лет")) return now - n * 365 * DAY;
-}
-return null;
-}
-/* the post's own date: card time attr, then the id epoch, then body text */
-function postDateOf(card){
-const attrTs = card.getAttribute && card.getAttribute("time");
-if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
-const idAttr = card.getAttribute && card.getAttribute("data-id");
-if(idAttr){
-const m = /:(\d{10})$/.exec(idAttr);
-if(m) return Number(m[1]) * 1000;
-}
-const t = card.querySelector("time[datetime]");
-if(t){
-const v = Date.parse(t.getAttribute("datetime"));
-if(!isNaN(v)) return v;
-}
-for(const attr of ["data-date","data-ts","data-created","data-published"]){
-const el = card.querySelector("[" + attr + "]");
-if(!el) continue;
-const raw = el.getAttribute(attr);
-let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
-if(v && v < 1e12) v *= 1000;
-if(!isNaN(v) && v > 0) return v;
-}
-return parseTextDate(card.textContent || "");
-}
-/* when the like happened: the head line, e.g. "yesterday at 10:12" */
-function eventTimeOf(card){
-const head = card.querySelector(HEAD_SEL);
-const cands = [];
-if(head){
-for(const el of [head, ...head.querySelectorAll("a,span,div,time")]){
-const t = (el.textContent || "").trim();
-if(t && t.length < 60 && looksLikeDate(t)) cands.push(t);
-}
-}
-if(cands.length) return parseTextDate(cands[0]);
-const body = (card.textContent || "").slice(0, 400);
-return parseTextDate(body);
-}
-
-/* ---------- url canonicalising ---------- */
-function absolutize(href, base){
-if(!href) return null;
-if(/^(#|javascript:)/i.test(href)) return null;
-try{ return new URL(href, base).href; }catch{ return null; }
-}
-function bgUrl(el){
-if(!el) return "";
-const m = /url\((['"]?)(.*?)\1\)/i.exec(el.getAttribute("style") || "");
-return m ? m[2] : "";
-}
-function canonicalPostUrl(href, base){
-const abs = absolutize(href, base);
-if(!abs) return null;
-let u;
-try{ u = new URL(abs); }catch{ return null; }
-if(/foto\.mail\.ru$/i.test(u.hostname)){
-if(!PHOTO_LINK.test(u.pathname) && !/\/photo\//.test(u.pathname)) return null;
-u.hash = "";
-return u.href;
-}
-const inner = u.searchParams.get("page");
-if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
-const parent = u.searchParams.get("parent");
-let p = u.pathname.replace(/\.html?$/i, "");
-if(/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
-p = p.replace(/\/(_myvideo|_videonow|_groupvideo)\//, "/video/$1/") + ".html";
-} else if(POST_LINK.test(p)){
-p = p + ".html";
-} else return null;
-u.pathname = p;
-u.search = parent ? "?parent=" + parent : "";
-u.hash = "";
-return u.href;
-}
-/* the moviesrc attribute is a bare path with no scheme, so a relative href
-cannot inject a bogus url. album forms are already canonical and return as-is. */
-function videoUrlFromSrc(src, base){
-const abs = absolutize(src, base);
-if(!abs) return null;
-let u;
-try{ u = new URL(abs); }catch{ return null; }
-if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname)) return null;
-let p = u.pathname.replace(/\.html?$/i, "");
-if(ALBUM_VIDEO.test(p)) return null;
-if(!/\/video\//.test(p)){
-const m = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(\d+)$/.exec(p);
-if(!m) return null;
-p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4];
-}
-if(!/\/video\/[^/]+\/\d+$/.test(p)) return null;
-u.pathname = p + ".html";
-u.search = "";
-u.hash = "";
-return u.href;
-}
-
-/* ---------- collage cards ----------
-a collage card holds several children and only the first anchor used to survive.
-video collages put .videoevent-item children under .videoevent-collage.
-photo collages put .photoevent-item children under .b-history-event__photoevent with the
-_shift-double modifier. both fan out. every url still goes through canonicalPostUrl, which is what
-keeps photos and videos apart and drops junk. children whose anchor is missing fall back to
-data-video-external-id, then data-videoplayer-moviesrc. a child that still resolves to nothing is
-counted as a skip so the shortfall is visible in the bundle. */
-function collageBox(card){
-const vid = card.querySelector('[class*="videoevent-collage"]');
-if(vid) return vid;
-const ph = card.querySelector(".b-history-event__photoevent");
-if(!ph) return null;
-if(ph.querySelectorAll(".b-history-event__photoevent-item").length > 1) return ph;
-if(/shift-double/.test(card.className || "") || /shift-double/.test(ph.className || "")) return ph;
-return null;
-}
-function collageKids(card, base){
-const kids = [], seen = new Set();
-let found = 0, skipped = 0;
-const ownA = card.querySelector('[class*="ownername"]');
-const ownT = cleanTitle((ownA && ownA.textContent) || "");
-const items = card.querySelectorAll('[class*="videoevent-item"], .b-history-event__photoevent-item');
-for(const item of items){
-found++;
-const nameA = item.querySelector('[class*="videoevent-name__text"][href]') || item.querySelector("a[href]");
-const obj = item.querySelector('[class*="videoevent-object"]');
-const href = (nameA && nameA.getAttribute("href")) || (obj && obj.getAttribute("href")) || "";
-let url = href ? canonicalPostUrl(href, base) : null;
-if(!url){
-const ext = (obj && obj.getAttribute("data-video-external-id")) || "";
-const mSrc = (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "";
-url = (ext && videoUrlFromSrc(ext, base)) || (mSrc && videoUrlFromSrc(mSrc, base)) || null;
-}
-if(!url || seen.has(url)){ skipped++; continue; }
-seen.add(url);
-let title = cleanTitle((nameA && (nameA.getAttribute("title") || nameA.textContent)) || "");
-if(!title) title = ownT;
-if(!title){
-const tail = decodeURIComponent((url.split("/").pop() || "").replace(/\.html?$/i, ""));
-title = tail.slice(0, 120);
-}
-const thumbEl = obj || nameA;
-kids.push({ url, title, thumb: thumbEl ? bgUrl(thumbEl) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
-}
-return { kids, found, skipped };
-}
-
-/* ---------- like-event detection ---------- */
-function headOf(card){
-const h = card.querySelector(HEAD_SEL);
-if(h) return (h.textContent || "").trim();
-return (card.textContent || "").slice(0, 260).trim();
-}
-function likeSignal(card, acc){
-const astat = (card.getAttribute && card.getAttribute("data-astat")) || "";
-if(LIKE_ASTAT.test(astat)) return "astat";
-if(card.querySelector("[data-astat*='Like']")) return "astat-child";
-const nick = acc.n.toLowerCase();
-const du = ((card.getAttribute && card.getAttribute("data-user-name")) || "").toLowerCase();
-if(du && du === nick) return "data-user-name";
-const sp = selfPath(acc);
-const anchors = [...card.querySelectorAll("a[href]")];
-if(anchors.some(a => (a.getAttribute("href") || "").toLowerCase().includes(sp))) return "self-link";
-const head = headOf(card);
-if(LIKE_VERB.test(head)) return "verb-head";
-const ot = (card.querySelector('[class*="ownername"]')?.textContent || "").trim().toLowerCase();
-if(ot && ot === nick) return "ownername";
-return null;
-}
-
-/* ---------- rec rejection ---------- */
-function rejectReason(card){
-if(card.closest(CHROME_SEL)) return "chrome";
-if(card.closest(REC_SEL)) return "rec-container";
-if(card.closest(AD_SEL)) return "ad-container";
-const txt = card.textContent || "";
-if(LEGAL_TEXT.test(txt)) return "legal-block";
-if(AD_TEXT.test(txt)) return "ad-text";
-if(/\/apps\//.test(card.innerHTML) && !card.querySelector("a[href*='/multipost/'],a[href*='/photo/'],a[href*='_groupvideo'],a[href*='_myvideo']")) return "game-promo";
-return null;
-}
-
-/* ---------- card discovery ---------- */
-function findCandidates(doc){
-const raw = [...doc.querySelectorAll('[class*="b-history-event"], [data-astat], [data-view-type="groupmultipost"]')];
-const set = new Set(raw);
-const out = [];
-for(const el of raw){
-let p = el.parentElement, nested = false;
-while(p){
-if(set.has(p)){ nested = true; break; }
-p = p.parentElement;
-}
-if(!nested) out.push(el);
-}
-return out;
-}
-function cleanTitle(t){
-return String(t || "").replace(/^.{0,46}?\s+понравил(?:ось|ась|ся)\s*/i, "").replace(/\s+/g, " ").trim();
-}
-function pickTitle(card, postHref, comm){
-const cands = [
-card.querySelector('[class*="videoevent-name__text"]'),
-card.querySelector('[class*="event-text"]'),
-card.querySelector('[class*="title"]'),
-card.querySelector("h2, h3, h4"),
-...(postHref ? [...card.querySelectorAll("a[href]")].filter(a => a.getAttribute("href") === postHref) : []),
-...[...card.querySelectorAll("a[href]")].filter(a => !a.closest(HEAD_BLOCK)).sort((a, b) => b.textContent.length - a.textContent.length)
-];
-for(const c of cands){
-if(!c) continue;
-const t = cleanTitle(c.getAttribute?.("title") || c.textContent || "");
-if(t && t.length > 1 && !looksLikeDate(t)) return t;
-}
-return comm || "";
-}
-function pickThumb(card){
-let t = bgUrl(card.querySelector('[class*="videoevent-object"]'));
-if(t) return t;
-const img = card.querySelector("img[src]");
-if(img) return img.getAttribute("src");
-const first = card.querySelector('[style*="background-image"]');
-if(first) return bgUrl(first);
-const v = card.querySelector("video[poster]");
-if(v) return v.getAttribute("poster");
-return "";
-}
-function countIn(card, sel){
-const root = card.querySelector('[class*="' + sel + '"]');
-if(!root) return null;
-const n = root.querySelector(".b-like__ico-counter__number") || root.querySelector('[data-type="counter"]');
-const m = /^\D*(\d{1,6})(?!\d)/.exec((n?.textContent || "").trim());
-return m ? +m[1] : null;
-}
-
-/* ---------- parse ---------- */
-function parseHtml(html, acc, base, silent, via){
-const doc = new DOMParser().parseFromString(html, "text/html");
-const cands = findCandidates(doc);
-if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
-const items = [], rejected = [];
-const seenUrls = new Set();
-let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0;
-for(const card of cands){
-const why0 = rejectReason(card, acc);
-const sig = likeSignal(card, acc);
-
-/* a collage fans out into one item per child instead of collapsing to the first anchor */
-if(sig && !why0){
-const collage = collageBox(card);
-if(collage){
-const { kids, found, skipped } = collageKids(card, base);
-let emitted = 0;
-if(kids.length){
-const likeTs = eventTimeOf(card);
-for(const kid of kids){
-if(seenUrls.has(kid.url)) continue;
-seenUrls.add(kid.url);
-urls++; likeEvents++; splitKids++; emitted++;
-diagVerdict({ href: kid.url, title: kid.title.slice(0, 90), kept: true, why: "kept-split", sig });
-items.push({ account: labelOf(acc), own: true, sig, title: kid.title, titleIsSlug: !kid.title,
-url: kid.url, community: "", communityUrl: null, collage: true,
-thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
-video: /\.(mp4|webm)(\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
-playerPath: kid.src || null, derived: false, likes: null, comments: null,
-ts: null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url),
-isPhoto: PHOTO_LINK.test(kid.url) });
-}
-splitSkip += skipped;
-const totalAttr = card.querySelector("[data-event-total]");
-const total = totalAttr ? Number(totalAttr.getAttribute("data-event-total") || 0) : 0;
-if(skipped || (total && kids.length < total)){
-diagNote("collage " + (card.getAttribute("data-id") || "?") + " found " + found + " emitted " + kids.length + " skipped " + skipped + (total ? " total " + total : ""));
-}
-}
-if(emitted) continue;
-}
-}
-
-const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
-const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
-const rawHref = (() => {
-const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
-const notOwner = posts.filter(a => !/\/community\/[^/]+\/?(\\?|$)/.test(a.getAttribute("href") || ""));
-return (notOwner[0] || posts[0])?.getAttribute("href") || null;
-})();
-let url = rawHref ? canonicalPostUrl(rawHref, base) : null;
-let derived = false;
-if(!url && src){ url = videoUrlFromSrc(src, base); derived = !!url; }
-if(why0 === "rec-container") recCont++;
-if(why0 === "ad-container") adCont++;
-if(url) urls++;
-const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
-const title = cleanTitle(pickTitle(card, rawHref, comm));
-const slug = !title;
-const base_rec = { account: labelOf(acc), sig, title: title || "", url: null, href: rawHref };
-const reject = why => {
-const snippet = (card.outerHTML || "").replace(/\s+/g, " ").slice(0, 700);
-rejected.push({ account: labelOf(acc), sig, why, title: title || "", url: null, href: rawHref, snippet });
-diagVerdict({ ...base_rec, kept: false, why, sig, html: snippet });
-};
-if(why0){ reject(why0); continue; }
-if(!sig){ reject("no-like-signal"); continue; }
-if(!url){ reject("no-url"); continue; }
-likeEvents++;
-if(seenUrls.has(url)) continue;
-seenUrls.add(url);
-const thumb = pickThumb(card);
-const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
-diagVerdict({ ...base_rec, kept: true, why: derived ? "kept-derived" : "kept", sig });
-items.push({ account: labelOf(acc), own: true, sig, title: title || (comm || ""), titleIsSlug: slug,
-url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null,
-thumb: thumb ? absolutize(thumb, base) : null,
-video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null,
-playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"),
-ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo,
-isPhoto: PHOTO_LINK.test(rawHref || "") });
-}
-return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, via: via || "?" };
-}
-
-/* ---------- one source, one transport, one page ---------- */
-async function fetchSource(acc, source, transport, pageNum){
-const page = pageNum || 1;
-let url = source.build(acc);
-if(page > 1) url += (url.includes("?") ? "&" : "?") + "page=" + page;
-diagEvent("fetch-start", { acc: labelOf(acc), source: source.id, via: transport.id, url, page });
-let text;
-try{ text = await grab(transport, url, source.headers); }
-catch(err){
-if(classify(err) === "dead-origin") noteOriginDown();
-diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: err.message.slice(0, 160) });
-throw err;
-}
-if(!text || text.length < 500){
-const msg = "only " + (text || "").length + " bytes";
-diagEvent("fetch-short", { source: source.id, via: transport.id, bytes: (text || "").length });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: (text || "").length, status: null, shape:"short", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: msg });
-throw new Error(msg);
-}
-const shape = pageShape(text);
-state.shape = shape;
-const stamp = $("#shapeStamp");
-stamp.textContent = shape;
-stamp.className = "shape " + (shapeIsGood(shape) ? "good" : shape === "login-wall" || shape === "404" ? "bad" : "warn");
-diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
-const meta = scoreText(text, acc);
-const parsed = parseHtml(text, acc, url, false, transport.id);
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status: 200,
-shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length,
-rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids,
-splitSkip: parsed.splitSkip, recCont: parsed.recCont, adCont: parsed.adCont, err: "-" });
-return { ...parsed, text, shape, meta, via: transport.id };
-}
-
-/* ---------- collect ---------- */
-async function collectAll(acc, source, transport){
-let total = 0, page = 1, stall = 0;
-while(page <= MAX_PAGES){
-if(state.abort) break;
-let r;
-try{ r = await fetchSource(acc, source, transport, page); }
-catch(err){
-if(page === 1) throw err;
-log(labelOf(acc) + ": page " + page + " failed — " + err.message, "w");
-break;
-}
-const fresh = r.items.filter(i => i.url && !state.seen.has(i.url)).length;
-const n = addItems(r.items, r.rejected);
-total += n;
-log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
-render();
-if(!r.items.length) break;
-if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed", "s"); break; }
-/* the root ignores ?page=N and re-serves the same cards. one page of grace absorbs a live feed
-shift, the second consecutive page with nothing new means paging is dead here. */
-if(!fresh){
-if(stall === 0){ stall = 1; log(labelOf(acc) + ": page " + page + " had nothing new — one more page to absorb a shift", "w"); }
-else {
-log(labelOf(acc) + ": page " + page + " still nothing new — stopping", "w");
-diagNote(labelOf(acc) + " paging dead on " + source.id + " at page " + page);
-break;
-}
-} else stall = 0;
-page++;
-await sleep(700 + Math.random() * 500);
-}
-return total;
-}
-
-/* ---------- run ---------- */
-async function run(){
-if(state.running || state.probing) return;
-const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-const uniq = [...new Map(raw.map(a => [labelOf(a), a])).values()];
-if(!uniq.length){ log("no valid accounts", "e"); return; }
-state.accounts = uniq;
-state.lastFailures = [];
-state.rejected = [];
-store.set("accounts", $("#accounts").value);
-state.running = true;
-state.abort = false;
-$("#run").disabled = true;
-$("#stop").disabled = false;
-log("start: " + uniq.length + " account(s)");
-diagEvent("run-start", { accounts: uniq.map(labelOf), chain: buildChain().map(p => p.id) });
-for(const acc of uniq){
-if(state.abort){ log("stopped", "w"); break; }
-const chosen = srcSel.value;
-const best = state.best.get(labelOf(acc));
-const sourceId = best && chosen === DEFAULT_SOURCE ? best.source : chosen;
-const source = sourceById(sourceId) || sourceById(DEFAULT_SOURCE);
-let done = false;
-for(const p of buildChain()){
-if(state.abort) break;
-try{
-const added = await collectAll(acc, source, p);
-log(labelOf(acc) + ": " + added + " total via " + p.id, added ? "s" : "w");
-done = true;
-break;
-}catch(err){
-const cls = classify(err);
-log(labelOf(acc) + " via " + p.id + ": " + cls + " — " + err.message, "e");
-state.lastFailures.push({ acc: labelOf(acc), via: p.id, cls, msg: err.message });
-if(cls !== "dead-origin") break;
-}
-}
-if(!done) log(labelOf(acc) + ": every transport failed", "e");
-render();
-}
-state.running = false;
-$("#run").disabled = false;
-$("#stop").disabled = true;
-render();
-log("done — " + state.items.length + " item(s) in feed", "s");
-diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
-}
-
 /* ---------- likers ----------
-the mobile post page renders the liker block inline under .likesList__people, capped at 10 by
-mail.ru. likers live under the same path as the post, on m.my.mail.ru. every href is resolved
-against the page first, then checked against a short host allowlist, and r.mail.ru redirect
-wrappers are unwrapped to the host they point at. the author is NOT excluded: on a video the
-author is genuinely one of the likers. */
+the mobile post page renders the liker block inline under .likesList__people, capped at 10 by mail.ru.
+likers live under the same path as the post, on m.my.mail.ru.
+v3.3 resolves relative hrefs against the page and checks a short host allowlist. v3.4 isolates every
+request behind a slot, a controller and a timeout. v3.5 stops the wapi call unless the page matched
+nothing, retries once when the origin looks dead, and adds a copy-all button on the panel.
+photos have no anonymous liker route, and a post with 0 likes has nothing to fetch, so neither gets a button.
+bk / list / inbox / vk are project prefixes, not sections, so they are allowed liker hrefs. */
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
-"search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video","v",
+"search","help","api","cgi-bin","hashtag","stream","news","horo","afisha","old-video",
 "topclips","grstat","img","login","registration","stay_here","signup","redir","multipost",
-"micropost","bk","inbox","list","mailru","cgi"]);
+"micropost","mailru","cgi"]);
 
-let likerInflight = 0;
-const likerWaiters = [];
-function acquireSlot(){
-if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); }
-return new Promise(res => likerWaiters.push(res));
-}
-function releaseSlot(){
-const w = likerWaiters.shift();
-if(w) w();
-else likerInflight = Math.max(0, likerInflight - 1);
-}
 function mobileUrl(postUrl){
 let u;
 try{ u = new URL(postUrl); }catch{ return null; }
@@ -1095,23 +755,27 @@ const block = doc.querySelector(".likesList__people, [class*='likesList__people'
 const scoped = block ? [...block.querySelectorAll("a[href]")] : [];
 const all = [...doc.querySelectorAll("a[href]")];
 const out = [], seen = new Set(), samples = [];
-const take = a => {
-const raw = a.getAttribute("href") || "";
-const l = resolveLikerHref(raw, base);
-if(!l || seen.has(l.path)) return;
-seen.add(l.path);
-out.push(l);
-};
+const take = a => { const raw = a.getAttribute("href") || ""; const l = resolveLikerHref(raw, base); if(!l) return; if(seen.has(l.path)) return; seen.add(l.path); out.push(l); };
 for(const a of scoped) take(a);
 if(out.length < LIKER_CAP) for(const a of all) take(a);
-for(const a of (scoped.length ? scoped : all)){
-if(samples.length >= 8) break;
-const raw = a.getAttribute("href") || "";
-if(!raw) continue;
-samples.push((raw.length > 80 ? raw.slice(0, 80) + "…" : raw) + (resolveLikerHref(raw, base) ? " ✓" : " ✗"));
-}
+for(const a of (scoped.length ? scoped : all)){ if(samples.length >= 8) break; const raw = a.getAttribute("href") || ""; if(!raw) continue; samples.push((raw.length > 80 ? raw.slice(0, 80) + "…" : raw) + (resolveLikerHref(raw, base) ? " ✓" : " ✗")); }
 return { list: out.slice(0, LIKER_CAP), samples, anchors: all.length, hasBlock: !!block };
 }
+function likerShape(parsed, text, tid){
+const shape = pageShape(text);
+if(shape === "login-wall" || shape === "404") return shape;
+if(parsed.hasBlock) return parsed.list.length ? "likers-block" : "likers-empty";
+if(parsed.list.length) return "page-wide";
+if(tid) return "no-block-with-thread";
+return "no-likers-block";
+}
+
+/* ---------- liker slots ---------- */
+let likerInflight = 0;
+const likerQueue = [];
+function acquireSlot(){ if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); } return new Promise(res => likerQueue.push(res)); }
+function releaseSlot(){ likerInflight--; const next = likerQueue.shift(); if(next) next(); }
+
 function likerReason(it){
 if(!it.url) return "no-url";
 if(it.isPhoto) return "photo";
@@ -1119,14 +783,12 @@ if(it.likes === 0) return "zero-likes";
 if(!mobileUrl(it.url)) return "no-mobile-form";
 return null;
 }
+
 function paintLikers(panel, rec){
 const list = rec.list || [];
 panel.hidden = false;
 panel.innerHTML = "";
-if(!list.length){
-panel.innerHTML = '<span class="lk-note">no likers returned</span>';
-return;
-}
+if(!list.length){ panel.innerHTML = '<span class="lk-note">no likers returned</span>'; return; }
 for(const p of list){
 const a = document.createElement("a");
 a.className = "lk";
@@ -1150,34 +812,25 @@ cap.className = "lk-note";
 cap.textContent = list.length + (total != null ? " of " + total : "");
 }
 panel.appendChild(cap);
+
 const cp = document.createElement("button");
 cp.className = "mini lk-copy";
 cp.textContent = "copy all";
+cp.title = "copy all " + list.length + " account url(s), comma separated";
 cp.onclick = async e => {
 e.preventDefault();
-try{ await navigator.clipboard.writeText(list.map(p => p.url).join(",")); cp.textContent = "copied " + list.length; }
-catch{ cp.textContent = "blocked"; }
+const payload = list.map(p => p.url).join(",");
+try{
+await navigator.clipboard.writeText(payload);
+cp.textContent = "copied " + list.length;
+}catch{
+cp.textContent = "blocked";
+}
 setTimeout(() => cp.textContent = "copy all", 1400);
 };
 panel.appendChild(cp);
 }
-async function wapiLikers(it, transport){
-const u = new URL(it.url);
-const m = /(\d+)\.html$/.exec(u.pathname);
-if(!m) return [];
-const type = it.isVideo ? "video" : "photo";
-const path = "https://m.my.mail.ru/+/api/likes/show?item=" + m[1] + "&type=" + type + "&limit=" + LIKER_CAP;
-const text = await grab(transport, path, null, LIKER_TIMEOUT);
-const doc = new DOMParser().parseFromString(text, "text/html");
-const list = [], seen = new Set();
-for(const a of doc.querySelectorAll("a[href]")){
-const l = resolveLikerHref(a.getAttribute("href") || "", "https://m.my.mail.ru/");
-if(!l || seen.has(l.path)) continue;
-seen.add(l.path);
-list.push(l);
-}
-return list.slice(0, LIKER_CAP);
-}
+
 async function toggleLikers(it, panel, btn){
 if(!panel.hidden){ panel.hidden = true; return; }
 if(likersCache.has(it.url)){ paintLikers(panel, likersCache.get(it.url)); return; }
@@ -1187,61 +840,574 @@ panel.hidden = false;
 panel.innerHTML = '<span class="lk-note">' + escapeHtml({ "photo": "photos have no anonymous liker route", "zero-likes": "no likes yet", "no-url": "no url", "no-mobile-form": "no mobile form for this host" }[reason] || reason) + '</span>';
 return;
 }
-const transport = buildChain()[0];
-if(!transport){
-panel.hidden = false;
-panel.innerHTML = '<span class="lk-note bad">no transport configured</span>';
-return;
-}
 const mUrl = mobileUrl(it.url);
 panel.hidden = false;
 panel.innerHTML = '<span class="lk-note">loading likers…</span>';
 btn.disabled = true;
 btn.classList.add("busy");
 const started = Date.now();
-let text = "", parsed = null, lastShape = "-";
-const collected = [], seen = new Set();
-let failCls = null;
+let text = "", parsed = null, tid = null, lastShape = "-";
+let collected = [], seen = new Set();
 try{
 await acquireSlot();
-diagEvent("likers-start", { url: it.url, m: mUrl, via: transport.id });
+diagEvent("likers-start", { url: it.url, m: mUrl });
 try{ const r = await grabResilient(mUrl, LIKER_TIMEOUT); text = r.text; }
 catch(err){
-failCls = classify(err);
-lastShape = "page-fail";
-diagLiker({ kind: "page-fail", url: mUrl, status: err.status || null, bytes: (err.body || "").length, shape: lastShape, err: err.message.slice(0, 140) });
+const cls = classify(err);
+diagLiker({ kind:"page-fail", url: mUrl, status: err.status || null, cls, bytes: (err.body||"").length, shape:"page-fail", err: (err.message||"").slice(0,120) });
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(CLS_TEXT[cls] || "failed") + (err.status ? " (HTTP " + err.status + ")" : "") + '</span>';
+return;
 }
-if(text){
-lastShape = pageShape(text);
 parsed = parseLikers(text, mUrl);
+tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || [])[1] || null;
+lastShape = likerShape(parsed, text, tid);
+diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape, anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
 for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-diagLiker({ kind: "page", url: mUrl, status: 200, bytes: text.length, shape: lastShape, found: parsed.list.length, anchors: parsed.anchors, hasBlock: parsed.hasBlock, samples: parsed.samples });
-if(!collected.length && parsed.hasBlock === false){
+/* the like thread only earns its request when the page matched nothing — it returns 0 matched otherwise */
+if(!collected.length && tid){
+const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid + "&limit=" + LIKER_CAP + "&offset=0";
 try{
-for(const p of await wapiLikers(it, transport)){
-if(seen.has(p.path)) continue;
-seen.add(p.path);
-collected.push(p);
-}
-diagLiker({ kind: "wapi", url: mUrl, found: collected.length });
+const frag = (await grabResilient(wapi, LIKER_TIMEOUT)).text;
+const p2 = parseLikers(frag, wapi);
+diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, shape:"thread", anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
+for(const p of p2.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
 }catch(err){
-diagLiker({ kind: "wapi-fail", url: mUrl, err: err.message.slice(0, 140) });
+const c2 = classify(err);
+diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, cls: c2, bytes: (err.body||"").length, shape:"thread-fail", tid, err: (err.message||"").slice(0,120) });
 }
 }
-}
-const rec = { list: collected.slice(0, LIKER_CAP), total: it.likes == null ? null : it.likes };
-likersCache.set(it.url, rec);
-paintLikers(panel, rec);
-log(labelOf({ p: "", n: "" }) + "likers " + it.url + ": " + collected.length + " in " + (Date.now() - started) + "ms · shape " + lastShape + (failCls ? " · " + failCls : ""), collected.length ? "s" : "w");
 }catch(err){
-panel.hidden = false;
-panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(err.message || "failed") + '</span>';
-log("liker handler rejected: " + err.message, "e");
+diagNote("liker handler threw " + it.url + ": " + (err && err.message));
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
 }finally{
 releaseSlot();
 btn.disabled = false;
 btn.classList.remove("busy");
 }
+const list = collected.slice(0, LIKER_CAP);
+if(list.length){
+const rec = { list, total: it.likes != null ? it.likes : null, at: Date.now() };
+likersCache.set(it.url, rec);
+it.likers = rec;
+paintLikers(panel, rec);
+btn.classList.add("has");
+btn.textContent = "♥ " + list.length + " likers";
+diagEvent("likers-ok", { url: it.url, n: list.length, of: it.likes, shape: lastShape, ms: Date.now()-started });
+return;
+}
+const note = lastShape === "login-wall" ? "page hit a login wall" : lastShape === "404" ? "post page is a 404" : lastShape === "likers-empty" ? "liker block present but empty" : "no liker block on the page";
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(note) + '</span>';
+diagNote("0 likers " + it.url + " (" + lastShape + ": " + note + ")");
+log("likers ← " + it.url + " " + lastShape, "w");
+}
+
+/* ---------- page shape ---------- */
+function pageShape(text){
+if(/name=["']?password|id=["']?loginForm/i.test(text)) return "login-wall";
+if(/Page not found|Страница не найдена/i.test(text)) return "404";
+if(/b-history-event/.test(text)) return "history-events";
+if(/multipost|_groupvideo|_myvideo/.test(text)) return "post-links-no-events";
+if(/Применяются рекомендательные технологии/i.test(text)) return "rec-feed-only";
+return "unknown";
+}
+function shapeIsGood(s){ return s === "history-events" || s === "post-links-no-events"; }
+function scorePage(text, acc){
+const nick = acc.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const nickHits = Math.min((text.match(new RegExp(nick,"gi")) || []).length, 8);
+const events = (text.match(/понравил/gi) || []).length;
+const likeMarks = (text.match(/-Like:/g) || []).length;
+let score = nickHits * 4 + Math.min(events, 30) * 2 + Math.min(likeMarks, 30) * 3;
+if(/Применяются рекомендательные технологии/i.test(text)) score -= 5;
+return { score, nickHits, events, likeMarks };
+}
+
+/* ---------- date parsing ---------- */
+function looksLikeDate(t){
+const s = String(t||"").trim();
+if(!s) return false;
+if(/^\d+\s*(м|мин|ч|час|д|дн|сут|нед|мес|год|лет)/i.test(s)) return true;
+if(/^(вчера|сегодня|позавчера|только что)(\s|$)/i.test(s)) return true;
+if(/^(пн|вт|ср|чт|пт|сб|вс|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье)(\s|$)/i.test(s)) return true;
+if(/^\d{1,2}[.:]\d{2}(\s|$)/.test(s)) return true;
+if(/^\d{1,2}\s+(январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)/i.test(s)) return true;
+if(/^\d{1,2}\.\d{1,2}\.\d{2,4}/.test(s)) return true;
+if(/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+return false;
+}
+
+/* the event div's own time attr is WHEN IT WAS LIKED, not when the post was made.
+they are different values and the feed is recent, so the event time makes every card look fresh. */
+function eventTimeOf(card){
+const attrTs = card.getAttribute && card.getAttribute("time");
+if(attrTs && /^\d{10}$/.test(attrTs)) return Number(attrTs) * 1000;
+const idAttr = card.getAttribute && card.getAttribute("data-id");
+if(idAttr){ const m2 = /:(\d{10})$/.exec(idAttr); if(m2) return Number(m2[1]) * 1000; }
+return null;
+}
+
+/* absolute (2026-12-24, 24.12.2026, 24 декабря 2026) or relative (3 дня назад) — local time */
+function parseDateText(txt){
+const now = Date.now();
+const s = String(txt || "");
+if(/^\d{1,2}(:\d{2}){1,2}$/.test(s.trim())) return null;
+let m;
+if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
+if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+if((m = /(\d{1,2})\s+(январ|феврал|марта|апреля|мая|июн|июл|августа|сентября|октября|ноября|декабря)[а-я]*\s*(\d{4})?(?:\s+(\d{1,2}):(\d{2}))?/i.exec(s))){
+const y = m[3] ? +m[3] : new Date().getFullYear();
+const ts = new Date(y, MONTHS[m[2].toLowerCase()], +m[1], +(m[4]||12), +(m[5]||0)).getTime();
+return ts > now + DAY ? new Date(y-1, MONTHS[m[2].toLowerCase()], +m[1]).getTime() : ts;
+}
+if(/позавчера/i.test(s)) return now - 2*DAY;
+if(/вчера/i.test(s)) return now - DAY;
+if(/сегодня|только что|недавно/i.test(s)) return now;
+if((m = /(\d+)\s*(мин|час|дн|день|дня|дней|недел|месяц|год|лет)/i.exec(s))){
+const n = +m[1], u = m[2].toLowerCase();
+if(u.startsWith("мин")) return now - n*60000;
+if(u.startsWith("час")) return now - n*3600000;
+if(u.startsWith("дн") || u.startsWith("день") || u.startsWith("дня")) return now - n*DAY;
+if(u.startsWith("недел")) return now - n*7*DAY;
+if(u.startsWith("месяц")) return now - n*30*DAY;
+if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
+}
+return null;
+}
+
+/* the post date lives inside the liked-object block, never in the event head */
+function postDateOf(card){
+const objectSel = '[class*="history-event__object"], [class*="history-event_object"], [class*="history_event__object"], [class*="event__object"]';
+const scope = card.querySelector(objectSel) || card;
+const inHead = el => !!el.closest('[class*="history-event_head"], [class*="event_head"], [class*="event-head"]');
+for(const el of scope.querySelectorAll("time[datetime], [datetime], [data-date], [data-ts], [data-created], [data-published]")){
+if(inHead(el)) continue;
+const raw = el.getAttribute("datetime") || el.getAttribute("data-date") || el.getAttribute("data-ts") || el.getAttribute("data-created") || el.getAttribute("data-published") || "";
+let v = /^\d{10,13}$/.test(raw) ? Number(raw) : Date.parse(raw);
+if(v && v < 1e12) v *= 1000;
+if(!isNaN(v) && v > 0) return v;
+}
+for(const el of scope.querySelectorAll('[class*="date"], [class*="time"], [class*="ago"], [class*="meta"], [class*="info"]')){
+if(inHead(el)) continue;
+const t = (el.textContent || "").trim();
+if(!t || t.length > 60) continue;
+const v = parseDateText(t);
+if(v) return v;
+}
+if(scope !== card){
+const v = parseDateText((scope.textContent || "").trim().slice(0, 300));
+if(v) return v;
+}
+return null;
+}
+
+function h12(d, utc){
+let h = utc ? d.getUTCHours() : d.getHours();
+const ap = h < 12 ? "AM" : "PM";
+h = h % 12;
+if(h === 0) h = 12;
+const m = String(utc ? d.getUTCMinutes() : d.getMinutes()).padStart(2, "0");
+return h + ":" + m + " " + ap;
+}
+function fmtWhen(ts){
+if(!ts) return "no post date";
+const d = new Date(ts);
+const p = n => String(n).padStart(2,"0");
+return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + h12(d, false);
+}
+/* local first, then UTC and ISO so the exact instant is never ambiguous */
+function stampTitle(ts){
+if(!ts) return "no post date on this card";
+const d = new Date(ts);
+const p = n => String(n).padStart(2,"0");
+return "posted " + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
+}
+function glowClass(ts){
+if(!ts) return "";
+const h = (Date.now() - ts) / HOUR;
+if(h < 8) return "g8";
+if(h < 24) return "g24";
+if(h < 48) return "g48";
+return "";
+}
+function fmtAge(ts){
+if(!ts) return "no date";
+const a = (Date.now() - ts) / DAY;
+if(a < 1/24) return Math.max(1, Math.round(a*1440)) + "m";
+if(a < 1) return Math.round(a*24) + "h";
+if(a < 45) return Math.round(a) + "d";
+if(a < 730) return Math.round(a/30) + "mo";
+return Math.round(a/365) + "y";
+}
+function ageHours(it){ return it.ts ? (Date.now() - it.ts) / HOUR : null; }
+
+/* ---------- url canonicalising ---------- */
+function absolutize(href, base){
+if(!href) return null;
+if(/^(#|javascript:)/i.test(href)) return null;
+try{ return new URL(href, base).href; }catch{ return null; }
+}
+function bgUrl(el){
+if(!el) return "";
+const m = /url\((['"]?)(.*?)\1\)/i.exec(el.getAttribute("style") || "");
+return m ? m[2] : "";
+}
+function canonicalPostUrl(href, base){
+const abs = absolutize(href, base);
+if(!abs) return null;
+let u;
+try{ u = new URL(abs); }catch{ return null; }
+if(/foto\.mail\.ru$/i.test(u.hostname)){
+if(!PHOTO_LINK.test(u.pathname) && !/\/photo\//.test(u.pathname)) return null;
+u.hash = "";
+return u.href;
+}
+const inner = u.searchParams.get("page");
+if(inner && POST_LINK.test(inner)) return canonicalPostUrl(inner, base);
+const parent = u.searchParams.get("parent");
+let p = u.pathname.replace(/\.html?$/i, "");
+if(/(_myvideo|_videonow|_groupvideo)\//.test(p) && !/\/video\//.test(p)){
+p = p.replace(/\/(_myvideo|_videonow|_groupvideo)\//, "/video/$1/") + ".html";
+} else if(ALBUM_VIDEO.test(p) || POST_LINK.test(p)){
+p = p + ".html";
+} else return null;
+u.pathname = p;
+u.search = parent ? "?parent=" + parent : "";
+u.hash = "";
+return u.href;
+}
+
+/* ---------- anchorless video cards ----------
+some liked videos ship no anchor at all: the object is a span with data-history-action="playVideo"
+and the only location is data-videoplayer-moviesrc (e.g. /mail/ury9/191/20859), i.e.
+/<project>/<nick>/<album>/<item>. the real page is /<project>/<nick>/video/<album>/<item>.html.
+refuse anything that does not reduce to a /video/<album>/<digits> path so a stray moviesrc
+cannot inject a bogus url. */
+function videoUrlFromSrc(src, base){
+const abs = absolutize(src, base);
+if(!abs) return null;
+let u;
+try{ u = new URL(abs); }catch{ return null; }
+if(!/^(www\.)?my\.mail\.ru$/i.test(u.hostname)) return null;
+let p = u.pathname.replace(/\.html?$/i, "");
+if(ALBUM_VIDEO.test(p)) return null;
+if(!/\/video\//.test(p)){
+const m = /^\/([^/]+)\/([^/]+)\/([^/]+)\/(\d+)$/.exec(p);
+if(!m) return null;
+p = "/" + m[1] + "/" + m[2] + "/video/" + m[3] + "/" + m[4];
+}
+if(!/\/video\/[^/]+\/\d+$/.test(p)) return null;
+u.pathname = p + ".html";
+u.search = "";
+u.hash = "";
+return u.href;
+}
+
+/* ---------- collage cards ----------
+a collage card holds several .videoevent-item children and only the first anchor used to survive.
+each child carries its own name anchor and object span, so take them all. every url still goes
+through canonicalPostUrl, which is what keeps photos and videos apart and drops junk.
+children whose anchor is missing fall back to data-video-external-id, then data-videoplayer-moviesrc.
+a child that still resolves to nothing is counted as a skip so the shortfall is visible. */
+function collageKids(card, base){
+const kids = [], seen = new Set();
+let found = 0, skipped = 0;
+for(const item of card.querySelectorAll('[class*="videoevent-item"]')){
+found++;
+const nameA = item.querySelector('[class*="videoevent-name__text"][href]');
+const obj = item.querySelector('[class*="videoevent-object"]');
+const href = (nameA && nameA.getAttribute("href")) || (obj && obj.getAttribute("href")) || "";
+let url = href ? canonicalPostUrl(href, base) : null;
+if(!url){
+const ext = (obj && obj.getAttribute("data-video-external-id")) || "";
+const mSrc = (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "";
+url = (ext && videoUrlFromSrc(ext, base)) || (mSrc && videoUrlFromSrc(mSrc, base)) || null;
+}
+if(!url || seen.has(url)){ skipped++; continue; }
+seen.add(url);
+let title = cleanTitle((nameA && (nameA.getAttribute("title") || nameA.textContent)) || "");
+if(!title){
+const tail = decodeURIComponent((url.split("/").pop() || "").replace(/\.html?$/i, ""));
+title = tail.slice(0, 120);
+}
+kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
+}
+return { kids, found, skipped };
+}
+
+/* ---------- like-event detection ---------- */
+function headOf(card){
+const h = card.querySelector(HEAD_SEL);
+if(h) return (h.textContent || "").trim();
+return (card.textContent || "").slice(0, 260).trim();
+}
+function likeSignal(card, acc){
+const astat = (card.getAttribute && card.getAttribute("data-astat")) || "";
+if(LIKE_ASTAT.test(astat)) return "astat";
+if(card.querySelector("[data-astat*='Like']")) return "astat-child";
+const nick = acc.n.toLowerCase();
+const du = ((card.getAttribute && card.getAttribute("data-user-name")) || "").toLowerCase();
+if(du && du === nick) return "data-user-name";
+const sp = selfPath(acc);
+const anchors = [...card.querySelectorAll("a[href]")];
+if(anchors.some(a => (a.getAttribute("href") || "").toLowerCase().includes(sp))) return "self-link";
+const head = headOf(card);
+if(LIKE_VERB.test(head)) return "verb-head";
+const ot = (card.querySelector('[class*="ownername"]')?.textContent || "").trim().toLowerCase();
+if(ot && ot === nick) return "ownername";
+return null;
+}
+
+/* ---------- rec rejection ---------- */
+function rejectReason(card, acc){
+if(card.closest(CHROME_SEL)) return "chrome";
+if(card.closest(REC_SEL)) return "rec-container";
+if(card.closest(AD_SEL)) return "ad-container";
+const txt = card.textContent || "";
+if(LEGAL_TEXT.test(txt)) return "legal-block";
+if(AD_TEXT.test(txt)) return "ad-text";
+if(/\/apps\//.test(card.innerHTML) && !card.querySelector("a[href*='/multipost/'],a[href*='/photo/'],a[href*='_groupvideo'],a[href*='_myvideo']")) return "game-promo";
+return null;
+}
+
+/* ---------- card discovery ---------- */
+function findCandidates(doc){
+const raw = [...doc.querySelectorAll('[class*="b-history-event"], [data-astat], [data-view-type="groupmultipost"]')];
+const set = new Set(raw);
+const out = [];
+for(const el of raw){
+let p = el.parentElement, nested = false;
+while(p){ if(set.has(p)){ nested = true; break; } p = p.parentElement; }
+if(!nested) out.push(el);
+}
+return out;
+}
+function cleanTitle(t){ return String(t || "").replace(/^.{0,46}?\s+понравил(?:ось|ась|ся)\s*/i, "").replace(/\s+/g, " ").trim(); }
+function pickTitle(card, postHref, comm){
+const cands = [
+card.querySelector('[class*="videoevent-name__text"]'),
+card.querySelector('[class*="event-text"]'),
+card.querySelector('[class*="title"]'),
+card.querySelector("h2, h3, h4"),
+...(postHref ? [...card.querySelectorAll("a[href]")].filter(a => a.getAttribute("href") === postHref) : []),
+...[...card.querySelectorAll("a[href]")].filter(a => !a.closest(HEAD_BLOCK)).sort((a,b) => b.textContent.length - a.textContent.length)
+];
+for(const c of cands){
+if(!c) continue;
+if(c.matches && c.matches(TIMEISH)) continue;
+const t = cleanTitle(c.getAttribute("title") || c.textContent || "");
+if(t.length < 4) continue;
+if(looksLikeDate(t)) continue;
+if(/^https?:/i.test(t)) continue;
+if(comm && t.toLowerCase() === comm.toLowerCase()) continue;
+return { text: t.slice(0,400), slug:false };
+}
+const alt = cleanTitle(card.querySelector("img[alt]")?.getAttribute("alt") || "");
+if(alt.length >= 4 && !looksLikeDate(alt)) return { text: alt.slice(0,400), slug:false };
+const m = /\/([^/?#]+)\.html/.exec(postHref || "");
+if(m) return { text: decodeURIComponent(m[1]).slice(0,120), slug:true };
+return { text:"", slug:true };
+}
+function pickThumb(card){
+const img = card.querySelector("img[src], img[data-src], img[data-original], img[data-lazy]");
+let t = img?.getAttribute("src") || img?.getAttribute("data-src") || img?.getAttribute("data-original") || img?.getAttribute("data-lazy") || "";
+if(!t && img){ const ss = img.getAttribute("srcset") || img.getAttribute("data-srcset") || ""; const first = ss.split(",")[0].trim().split(/\s+/)[0]; if(first) t = first; }
+if(!t){ const v = card.querySelector("video[poster]"); if(v) t = v.getAttribute("poster"); }
+if(!t) t = bgUrl(card.querySelector("[class*='videoevent-object']"));
+if(!t) t = bgUrl(card.querySelector("[style*='background-image']"));
+if(!t) t = bgUrl(card);
+return t;
+}
+function countIn(card, sel){
+const root = card.querySelector('[class*="' + sel + '"]');
+if(!root) return null;
+const n = root.querySelector(".b-like__ico-counter__number") || root.querySelector('[data-type="counter"]');
+const m = /^\D*(\d{1,6})(?!\d)/.exec((n?.textContent || "").trim());
+return m ? +m[1] : null;
+}
+
+/* ---------- parse ---------- */
+function parseHtml(html, acc, base, silent, via){
+const doc = new DOMParser().parseFromString(html, "text/html");
+const cands = findCandidates(doc);
+if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
+const items = [], rejected = [];
+const seenUrls = new Set();
+let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0;
+for(const card of cands){
+const why0 = rejectReason(card, acc);
+const sig = likeSignal(card, acc);
+
+/* a collage fans out into one item per child instead of collapsing to the first anchor */
+if(sig && !why0){
+const collage = card.querySelector('[class*="videoevent-collage"]');
+if(collage){
+const { kids, found, skipped } = collageKids(card, base);
+let emitted = 0;
+if(kids.length){
+const likeTs = eventTimeOf(card);
+for(const kid of kids){
+if(seenUrls.has(kid.url)) continue;
+seenUrls.add(kid.url);
+urls++; likeEvents++; splitKids++; emitted++;
+diagVerdict({ href: kid.url, title: kid.title.slice(0,90), kept:true, why:"kept-split", sig });
+items.push({ account: labelOf(acc), own:true, sig, title: kid.title, titleIsSlug: !kid.title,
+url: kid.url, community:"", communityUrl:null, collage:true,
+thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
+video: /\.(mp4|webm)(\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
+playerPath: kid.src || null, derived:false, likes:null, comments:null,
+ts:null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url),
+isPhoto: PHOTO_LINK.test(kid.url) });
+}
+splitSkip += skipped;
+const total = Number((card.querySelector("[data-event-total]") || {}).getAttribute?.("data-event-total") || 0);
+if(skipped || (total && kids.length < total)){
+diagNote("collage " + (card.getAttribute("data-id") || "?") + " found " + found + " emitted " + kids.length + " skipped " + skipped + (total ? " total " + total : ""));
+}
+}
+if(emitted) continue;
+}
+}
+
+const mediaEl = card.querySelector("[data-videoplayer-moviesrc]");
+const src = mediaEl?.getAttribute("data-videoplayer-moviesrc") || "";
+const rawHref = (() => {
+const posts = [...card.querySelectorAll("a[href]")].filter(a => POST_LINK.test(a.getAttribute("href") || ""));
+const notOwner = posts.filter(a => !/\/community\/[^/]+\/?(\?|$)/.test(a.getAttribute("href") || ""));
+return (notOwner[0] || posts[0])?.getAttribute("href") || null;
+})();
+let url = rawHref ? canonicalPostUrl(rawHref, base) : null;
+let derived = false;
+if(!url && src){ url = videoUrlFromSrc(src, base); derived = !!url; }
+if(why0 === "rec-container") recCont++;
+if(why0 === "ad-container") adCont++;
+if(url) urls++;
+const comm = rawHref ? (COMM_IN_URL.exec(rawHref) || [])[1] || "" : "";
+const { text: title, slug } = pickTitle(card, rawHref, comm);
+const base_rec = { href: rawHref || url || "", title: title.slice(0,90) };
+const snippet = (card.outerHTML || "").slice(0, 700);
+let why = why0;
+if(!why && !sig) why = "no-like-event";
+if(!why && !url) why = "no-url";
+if(why){
+rejected.push({ account: labelOf(acc), reason: why, sig, title: title || "", url: null, href: rawHref, snippet });
+diagVerdict({ ...base_rec, kept:false, why, sig, html: snippet });
+continue;
+}
+likeEvents++;
+if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
+const thumb = pickThumb(card);
+const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
+diagVerdict({ ...base_rec, kept:true, why: derived ? "kept-derived" : "kept", sig });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+}
+return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, via: via || "?" };
+}
+
+/* ---------- one source, one transport, one page ---------- */
+async function fetchSource(acc, source, transport, pageNum){
+const page = pageNum || 1;
+let url = source.build(acc);
+if(page > 1) url += (url.includes("?") ? "&" : "?") + "page=" + page;
+diagEvent("fetch-start", { acc: labelOf(acc), source: source.id, via: transport.id, url, page });
+let text;
+try{ text = await grab(transport, url, source.headers); }
+catch(err){
+if(classify(err) === "dead-origin") noteOriginDown();
+diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
+throw err;
+}
+if(!text || text.length < 500){
+const msg = "only " + (text||"").length + " bytes";
+diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: msg });
+throw new Error(msg);
+}
+const shape = pageShape(text);
+state.shape = shape;
+$("#shapeStamp").textContent = shape;
+$("#shapeStamp").className = "shape " + (shapeIsGood(shape) ? "ok" : "bad");
+diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
+const meta = scorePage(text, acc);
+const parsed = parseHtml(text, acc, url, true, transport.id);
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, splitSkip: parsed.splitSkip, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
+diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, shape, bytes: text.length, err: null });
+if(!parsed.items.length){
+const msg = "0 like-events (shape " + shape + ", " + parsed.cands + " card(s), " + parsed.rejected.length + " rejected)";
+diagEvent("no-like-events", { source: source.id, via: transport.id, shape, cands: parsed.cands });
+diagNote(labelOf(acc) + " " + source.id + " → " + msg);
+}
+return { ...parsed, text, url, via: transport.id, shape, meta };
+}
+
+/* ---------- probe ---------- */
+function verdictOf(r){
+if(r.items.length) return "ok";
+if(r.shape === "login-wall" || r.shape === "404") return "bad";
+if(r.likeEvents) return "maybe";
+return "bad";
+}
+function renderProbe(acc){
+const box = $("#diag");
+box.innerHTML = "";
+$("#probeFor").textContent = acc ? "· " + labelOf(acc) : "";
+for(const r of state.probeLog){
+const row = document.createElement("div");
+row.className = "d " + r.cls;
+const lbl = document.createElement("span");
+lbl.className = "lbl";
+lbl.textContent = r.label + " — " + r.info;
+lbl.title = r.info;
+row.appendChild(lbl);
+const sc = document.createElement("span");
+sc.className = "sc " + (r.score >= 20 ? "pos" : r.score >= 6 ? "mid" : "neg");
+sc.textContent = r.score === null ? "—" : (r.score > 0 ? "+" + r.score : String(r.score));
+row.appendChild(sc);
+if(r.kept > 0){
+const u = document.createElement("button");
+u.textContent = "use";
+u.onclick = () => { srcSel.value = r.id; srcSel.onchange(); log("source set to " + r.label, "s"); };
+row.appendChild(u);
+}
+box.appendChild(row);
+}
+}
+async function probe(){
+if(state.probing || state.running) return;
+const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
+if(!acc){ log("add a valid account first","e"); return; }
+const transport = buildChain()[0];
+if(!transport){ log("no transport configured","e"); return; }
+state.probing = true;
+state.abort = false;
+state.probeLog = [];
+diagEvent("probe-start", { acc: labelOf(acc), via: transport.id, sources: SOURCES.length });
+$("#probe").disabled = true;
+$("#stopProbe").disabled = false;
+log("probing " + labelOf(acc) + " — " + SOURCES.length + " sources");
+for(const source of SOURCES){
+if(state.abort){ log("probe stopped","w"); break; }
+try{
+const r = await fetchSource(acc, source, transport);
+const cls = verdictOf(r);
+state.probeLog.push({ id: source.id, label: source.label, score: r.meta.score, cls, kept: r.items.length, info: r.items.length + " kept · " + r.rejected.length + " rejected · shape " + r.shape });
+log(source.label + " → " + r.items.length + " kept, shape " + r.shape, r.items.length ? "s" : (r.shape === "404" ? "e" : "w"));
+const prev = state.best.get(labelOf(acc));
+if(r.items.length && (!prev || r.items.length > prev.kept)) state.best.set(labelOf(acc), { source: source.id, kept: r.items.length });
+}catch(err){
+state.probeLog.push({ id: source.id, label: source.label, score: null, cls:"bad", kept:0, info: err.message.slice(0,150) });
+log(source.label + " → " + err.message, "e");
+}
+renderProbe(acc);
+await sleep(400);
+}
+state.probing = false;
+$("#probe").disabled = false;
+$("#stopProbe").disabled = true;
+const bestId = state.best.get(labelOf(acc))?.source;
+if(bestId){ srcSel.value = bestId; srcSel.onchange(); log("best: " + sourceById(bestId).label + " — set as source","s"); }
+else { log("no source produced a like-event","w"); log("open the diagnostics bundle — the verdicts name the reason per card","w"); }
+log("probe done");
 }
 
 /* ---------- feed ---------- */
@@ -1264,57 +1430,67 @@ if(state.rejected.length > 400) state.rejected.length = 400;
 }
 return added;
 }
-function ageDays(it){ return it.ts ? (Date.now() - it.ts) / DAY : null; }
 function visible(){
-const min = (parseFloat($("#minAgeH").value) || 0) / 24;
-const max = (parseFloat($("#maxAgeH").value) || 0) / 24;
+const min = parseFloat($("#minAgeH").value) || 0;
+const max = parseFloat($("#maxAgeH").value) || 0;
 const hide = $("#hideUndated").checked;
 const type = $("#typeFilter").value;
 const list = state.items.filter(it => {
 if(type === "video" && !it.isVideo) return false;
 if(type === "photo" && !it.isPhoto) return false;
 if(!it.ts) return !hide;
-const a = ageDays(it);
-if(min && a < min) return false;
-if(max && a > max) return false;
+const h = ageHours(it);
+if(h < min) return false;
+if(max > 0 && h > max) return false;
 return true;
 });
 const sort = $("#sort").value;
-if(sort === "new") list.sort((a, b) => (b.ts || 0) - (a.ts || 0));
-else if(sort === "old") list.sort((a, b) => (a.ts || 9e15) - (b.ts || 9e15));
+if(sort === "new") list.sort((a,b) => (b.ts||0) - (a.ts||0));
+else if(sort === "old") list.sort((a,b) => (a.ts||9e15) - (b.ts||9e15));
 else list.sort(() => Math.random() - .5);
 return list;
 }
-function fmtAge(ts){
-if(!ts) return "no date";
-const a = (Date.now() - ts) / DAY;
-if(a < 1 / 24) return Math.max(1, Math.round(a * 1440)) + "m";
-if(a < 1) return Math.round(a * 24) + "h";
-if(a < 45) return Math.round(a) + "d";
-if(a < 730) return Math.round(a / 30) + "mo";
-return Math.round(a / 365) + "y";
-}
+
 function renderEmpty(){
 const box = document.createElement("div");
 box.className = "empty";
-const h = document.createElement("h3");
-h.textContent = state.items.length ? "Nothing matches the filters" : "Nothing collected yet";
+const h = document.createElement("h2");
+if(state.lastFailures.length){
+h.textContent = "Nothing collected — every attempt failed";
+box.appendChild(h);
+const ul = document.createElement("ul");
+for(const f of state.lastFailures){
+const li = document.createElement("li");
+li.innerHTML = "<b>" + escapeHtml(f.acc) + "</b> via <b>" + escapeHtml(f.via) + "</b> on <b>" + escapeHtml(f.source) + "</b>: ";
+const c = document.createElement("code");
+c.textContent = f.err;
+li.appendChild(c);
+ul.appendChild(li);
+}
+box.appendChild(ul);
+} else if(state.rejected.length && !state.items.length){
+h.textContent = state.rejected.length + " card(s) found, none carried a like-event";
+box.appendChild(h);
+const counts = {};
+for(const r of state.rejected) counts[r.reason] = (counts[r.reason]||0) + 1;
+const ul = document.createElement("ul");
+for(const [k,v] of Object.entries(counts).sort((a,b) => b[1]-a[1])) ul.appendChild(Object.assign(document.createElement("li"), { textContent: v + " × " + k }));
+box.appendChild(ul);
+const p = document.createElement("p");
+p.innerHTML = "Tick <b>show rejected cards</b> to see what was dropped, then open the diagnostics bundle — each verdict carries the markup.";
+box.appendChild(p);
+} else {
+h.textContent = "Nothing collected yet";
 box.appendChild(h);
 const p = document.createElement("p");
 p.innerHTML = "Paste an account and hit <b>Collect</b>. Likes sit on the profile root as <b>понравилось</b> events.";
 box.appendChild(p);
+}
 const acts = document.createElement("div");
 acts.className = "acts";
 const b1 = document.createElement("button");
 b1.textContent = "Show everything";
-b1.onclick = () => {
-$("#minAgeH").value = 0;
-$("#maxAgeH").value = 0;
-$("#hideUndated").checked = false;
-$("#typeFilter").value = "all";
-$$("#presets button").forEach(x => x.classList.remove("on"));
-render();
-};
+b1.onclick = () => { $("#minAgeH").value = 0; $("#maxAgeH").value = 0; $("#hideUndated").checked = false; $("#typeFilter").value = "all"; [...$("#presets").children].forEach(x => x.classList.remove("on")); render(); };
 acts.appendChild(b1);
 const b2 = document.createElement("button");
 b2.textContent = "Show rejected";
@@ -1335,17 +1511,11 @@ const t = it.url ? document.createElement("a") : document.createElement("div");
 t.className = "t";
 if(it.url){ t.href = it.url; t.target = "_blank"; t.rel = "noopener"; }
 if(!isRej){
-const a2 = ageDays(it);
+const a2 = ageHours(it) == null ? null : (Date.now() - it.ts) / DAY;
 const badge = document.createElement("span");
 badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old");
 badge.textContent = fmtAge(it.ts);
 t.appendChild(badge);
-}
-if(it.collage){
-const tag = document.createElement("span");
-tag.className = "tag";
-tag.textContent = "collage";
-t.appendChild(tag);
 }
 if(it.video){
 const v = document.createElement("video");
@@ -1354,63 +1524,92 @@ v.controls = true;
 v.preload = "none";
 v.muted = true;
 if(it.thumb) v.poster = it.thumb;
-v.onclick = e => { e.preventDefault(); v.play().catch(() => {}); };
+v.onclick = e => { e.preventDefault(); v.play().catch(()=>{}); };
 t.appendChild(v);
 } else {
 const bg = it.thumb;
-if(bg) t.style.backgroundImage = 'url("' + bg.replace(/"/g, "%22") + '")';
+if(bg) t.style.backgroundImage = 'url("' + bg.replace(/"/g,"%22") + '")';
 else t.style.background = "linear-gradient(135deg,#2a1b24,#120e12)";
-if(it.isVideo){
-const pm = document.createElement("span");
-pm.className = "tag";
-pm.textContent = "video";
-t.appendChild(pm);
+if(it.isVideo){ const pm = document.createElement("span"); pm.className = "playmark"; pm.textContent = "▶"; t.appendChild(pm); }
 }
+if(isRej){ const g = document.createElement("span"); g.className = "badge rej"; g.textContent = it.reason; t.appendChild(g); }
+else {
+const g = document.createElement("span"); g.className = "badge sig"; g.textContent = it.sig; t.appendChild(g);
+if(it.collage){ const cb = document.createElement("span"); cb.className = "badge collage"; cb.textContent = "collage"; cb.title = "one child of a collage post"; t.appendChild(cb); }
 }
 item.appendChild(t);
 
 const b = document.createElement("div");
 b.className = "b";
-const ttl = it.url ? document.createElement("a") : document.createElement("div");
-ttl.className = "ttl";
-if(it.url){ ttl.href = it.url; ttl.target = "_blank"; ttl.rel = "noopener"; }
-ttl.textContent = it.title || it.url || "(no title)";
-b.appendChild(ttl);
-
-const meta = document.createElement("div");
-meta.className = "meta";
-if(it.account){
-const acc = document.createElement("span");
-acc.textContent = it.account;
-meta.appendChild(acc);
+const h = document.createElement("div");
+h.className = "h" + (it.titleIsSlug || !it.title ? " slug" : "");
+h.textContent = it.title || (it.href ? it.href : "untitled");
+b.appendChild(h);
+if(it.url){
+const u = document.createElement("div");
+u.className = "u";
+u.textContent = it.url.replace(/^https?:\/\/my\.mail\.ru/, "");
+b.appendChild(u);
 }
-if(it.derived){
-const d = document.createElement("span");
-d.textContent = "derived";
-meta.appendChild(d);
-}
+const m = document.createElement("div");
+m.className = "m";
+const who = document.createElement("span");
+who.className = "who";
+who.textContent = "@" + it.account + (it.community ? " · " + it.community : "");
+m.appendChild(who);
+if(!isRej){
+const w = document.createElement("span");
+w.className = "when " + glowClass(it.ts);
+w.textContent = it.ts ? fmtWhen(it.ts) : "no post date";
+w.title = stampTitle(it.ts);
+m.appendChild(w);
 if(it.likeTs){
-const lt = document.createElement("span");
-lt.textContent = "liked " + fmtAge(it.likeTs);
-meta.appendChild(lt);
+const l = document.createElement("span");
+l.className = "liked";
+l.textContent = "liked " + fmtAge(it.likeTs);
+l.title = stampTitle(it.likeTs);
+m.appendChild(l);
 }
-if(it.likes != null){
-const lc = document.createElement("span");
-lc.textContent = it.likes + " ♥";
-meta.appendChild(lc);
 }
-b.appendChild(meta);
+if(it.likes != null){ const s = document.createElement("span"); s.textContent = "♥ " + it.likes; m.appendChild(s); }
+if(it.comments != null){ const s = document.createElement("span"); s.textContent = "💬 " + it.comments; m.appendChild(s); }
+if(it.url){
+const link = document.createElement("a");
+link.href = it.url;
+link.target = "_blank";
+link.rel = "noopener";
+link.textContent = "open";
+m.appendChild(link);
+const cp = document.createElement("button");
+cp.className = "mini";
+cp.textContent = "copy";
+cp.onclick = async e => {
+e.preventDefault();
+try{ await navigator.clipboard.writeText(it.url); cp.textContent = "✓"; setTimeout(() => cp.textContent = "copy", 1200); }
+catch{ log("clipboard blocked","e"); }
+};
+m.appendChild(cp);
+}
+b.appendChild(m);
 
-if(it.url && !isRej && !it.isPhoto){
+if(!isRej && it.url && !likerReason(it)){
 const panel = document.createElement("div");
-panel.className = "lk-panel";
+panel.className = "likers";
 panel.hidden = true;
 const lk = document.createElement("button");
-lk.className = "mini";
-lk.textContent = "likers";
+lk.className = "mini lkbtn" + (it.likers && it.likers.list.length ? " has" : "");
+lk.textContent = it.likers && it.likers.list.length ? "♥ " + it.likers.list.length + " likers" : "likers";
 lk.title = "show up to " + LIKER_CAP + " accounts who liked this post";
-lk.onclick = e => { e.preventDefault(); toggleLikers(it, panel, lk); };
-b.appendChild(lk);
+lk.onclick = e => {
+e.preventDefault();
+toggleLikers(it, panel, lk).catch(err => {
+lk.disabled = false;
+lk.classList.remove("busy");
+panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
+log("liker handler rejected: " + (err && err.message), "e");
+});
+};
+m.appendChild(lk);
 b.appendChild(panel);
 if(it.likers){ paintLikers(panel, it.likers); panel.hidden = true; }
 }
@@ -1436,231 +1635,471 @@ wrapEl.appendChild(frag);
 feed.appendChild(wrapEl);
 }
 
-/* ---------- probe ---------- */
-function renderProbe(acc){
-const box = $("#diag");
-box.innerHTML = "";
-$("#probeFor").textContent = acc ? "· " + labelOf(acc) : "";
-for(const r of state.probeLog){
-const row = document.createElement("div");
-row.className = "d " + r.cls;
-const lbl = document.createElement("span");
-lbl.className = "lbl";
-lbl.textContent = r.label + " — " + r.info;
-lbl.title = r.info;
-row.appendChild(lbl);
-const sc = document.createElement("span");
-sc.className = "sc " + (r.score >= 20 ? "pos" : r.score >= 6 ? "mid" : "neg");
-sc.textContent = r.score == null ? "—" : (r.score > 0 ? "+" + r.score : String(r.score));
-row.appendChild(sc);
-if(r.kept > 0){
-const u = document.createElement("button");
-u.textContent = "use";
-u.onclick = () => { srcSel.value = r.id; srcSel.onchange(); log("source set to " + r.label, "s"); };
-row.appendChild(u);
-}
-box.appendChild(row);
-}
-}
-async function probe(){
-if(state.probing || state.running) return;
-const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
-const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
-if(!acc){ log("add a valid account first", "e"); return; }
-const transport = buildChain()[0];
-if(!transport){ log("no transport configured", "e"); return; }
-state.probing = true;
-state.abort = false;
-state.probeLog = [];
-diagEvent("probe-start", { acc: labelOf(acc), via: transport.id, sources: SOURCES.length });
-$("#probe").disabled = true;
-$("#stopProbe").disabled = false;
-log("probing " + labelOf(acc) + " — " + SOURCES.length + " sources");
-for(const source of SOURCES){
-if(state.abort){ log("probe stopped", "w"); break; }
-try{
-const r = await fetchSource(acc, source, transport);
-const cls = verdictOf(r);
-state.probeLog.push({ id: source.id, label: source.label, score: r.meta.score, cls, kept: r.items.length, info: r.items.length + " kept · " + r.rejected.length + " rejected · shape " + r.shape });
-log(source.label + " → " + r.items.length + " kept, shape " + r.shape, r.items.length ? "s" : (r.shape === "404" ? "e" : "w"));
-const prev = state.best.get(labelOf(acc));
-if(r.items.length && (!prev || r.items.length > prev.kept)) state.best.set(labelOf(acc), { source: source.id, kept: r.items.length });
-}catch(err){
-state.probeLog.push({ id: source.id, label: source.label, score: null, cls: "bad", kept: 0, info: err.message.slice(0, 150) });
-log(source.label + " → " + err.message, "e");
-}
-renderProbe(acc);
-await sleep(400);
-}
-state.probing = false;
-$("#probe").disabled = false;
-$("#stopProbe").disabled = true;
-const bestId = state.best.get(labelOf(acc))?.source;
-if(bestId){
-srcSel.value = bestId;
-srcSel.onchange();
-log("best: " + sourceById(bestId).label + " — set as source", "s");
-} else {
-log("no source produced a like-event", "w");
-log("open the diagnostics bundle — the verdicts name the reason per card", "w");
-}
-log("probe done");
-}
-
 /* ---------- diagnose transports ---------- */
 async function diagnose(){
 const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
 const acc = [...new Map(raw.map(a => [labelOf(a), a])).values()][0];
-if(!acc){ log("add a valid account first", "e"); return; }
+if(!acc){ log("add a valid account first","e"); return; }
 const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
 log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
 for(const p of PROXIES){
 if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
-try{
-const r = await fetchSource(acc, source, p);
-log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · shape " + r.shape, r.items.length ? "s" : "w", r.text);
-}catch(err){ log(p.id + ": " + err.message, "e"); }
+try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · " + r.splitSkip + " skipped · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
+catch(err){ log(p.id + ": " + err.message, "e"); }
 await sleep(350);
 }
 log("diagnose done — click a line to see the body");
 }
 
-/* ---------- logging ---------- */
-function log(msg, cls = "", raw){
-const el = document.createElement("div");
-if(cls) el.className = cls;
-el.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
-if(raw){
-el.dataset.raw = "1";
-el.title = "click to inspect the raw response";
-el.onclick = () => showRaw(raw);
+/* ---------- collect ---------- */
+async function collectAll(acc, source, transport){
+let total = 0, page = 1, stall = 0;
+while(page <= MAX_PAGES){
+if(state.abort) break;
+let r;
+try{ r = await fetchSource(acc, source, transport, page); }
+catch(err){ if(page === 1) throw err; log(labelOf(acc) + ": page " + page + " failed — " + err.message, "w"); break; }
+const fresh = r.items.filter(i => i.url && !state.seen.has(i.url)).length;
+const n = addItems(r.items, r.rejected);
+total += n;
+log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
+render();
+if(!r.items.length) break;
+if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
+/* the root ignores ?page=N and re-serves the same 20 cards. one page of grace absorbs a live feed shift,
+the second consecutive page with nothing new means paging is dead here. */
+if(!fresh){
+if(stall === 0){ stall = 1; log(labelOf(acc) + ": page " + page + " had nothing new — one more page to absorb a shift","w"); }
+else { log(labelOf(acc) + ": page " + page + " still nothing new — stopping","w"); diagNote(labelOf(acc) + " paging dead on " + source.id + " at page " + page); break; }
+} else stall = 0;
+page++;
+await sleep(700 + Math.random()*500);
 }
-$("#log").appendChild(el);
-$("#log").scrollTop = 1e9;
-}
-function showRaw(text){
-$("#overlay pre").textContent = String(text).slice(0, 400000);
-$("#overlay").classList.add("on");
+return total;
 }
 
-/* ---------- bundle ---------- */
-function buildBundle(){
-diag.env = {
-version: VERSION, build: BUILD, hash: SELF_HASH,
-ua: navigator.userAgent, lang: navigator.language,
-tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
-screen: screen.width + "x" + screen.height, dpr: devicePixelRatio,
-origin: location.origin, href: location.href
+/* ---------- run ---------- */
+async function run(){
+if(state.running || state.probing) return;
+const raw = $("#accounts").value.split("\n").map(normalizeAccount).filter(Boolean);
+const uniq = [...new Map(raw.map(a => [labelOf(a), a])).values()];
+if(!uniq.length){ log("no valid accounts","e"); return; }
+state.accounts = uniq;
+state.lastFailures = [];
+state.rejected = [];
+store.set("accounts", $("#accounts").value);
+state.running = true;
+state.abort = false;
+$("#run").disabled = true;
+$("#stop").disabled = false;
+log("start: " + uniq.length + " account(s)");
+diagEvent("run-start", { accounts: uniq.map(labelOf), chain: buildChain().map(p => p.id) });
+for(const acc of uniq){
+if(state.abort){ log("stopped","w"); break; }
+const chosen = srcSel.value;
+const best = state.best.get(labelOf(acc));
+const sourceId = best && chosen === DEFAULT_SOURCE ? best.source : chosen;
+const source = sourceById(sourceId) || sourceById(DEFAULT_SOURCE);
+let done = false;
+for(const p of buildChain()){
+if(state.abort) break;
+try{ const added = await collectAll(acc, source, p); if(added) done = true; break; }
+catch(err){ state.lastFailures.push({ acc: labelOf(acc), via: p.id, source: source.id, err: err.message.slice(0,180) }); log("fail ← " + p.id + ": " + err.message,"w"); }
+await sleep(200);
+}
+if(!done) log(labelOf(acc) + ": nothing collected","e");
+await sleep(800 + Math.random()*500);
+}
+state.running = false;
+$("#run").disabled = false;
+$("#stop").disabled = true;
+render();
+log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected", state.items.length ? "s" : "w");
+diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
+}
+
+/* ---------- app-level guards ---------- */
+window.addEventListener("unhandledrejection", e => {
+const msg = (e.reason && e.reason.message) || String(e.reason);
+log("unhandled rejection: " + msg, "e");
+diagNote("unhandledrejection: " + msg);
+});
+window.addEventListener("error", e => {
+log("script error: " + (e.message || "?") + " @" + (e.lineno || "?"), "e");
+diagNote("error: " + (e.message || "?"));
+});
+
+/* ---------- views ---------- */
+function showView(which){
+const collage = which === "collage";
+$("#viewCollage").hidden = !collage;
+$("#feedBar").hidden = collage;
+$("#feed").hidden = collage;
+$("#tabFeed").classList.toggle("on", !collage);
+$("#tabCollage").classList.toggle("on", collage);
+store.set("view", which);
+}
+$("#tabFeed").onclick = () => showView("feed");
+$("#tabCollage").onclick = () => showView("collage");
+
+/* ---------- collage ----------
+entirely local: object URLs only, nothing uploaded. styles are namespaced under #viewCollage
+so the feed's .empty and .badge rules cannot bleed in. */
+const stageEl = $("#stage");
+const gridEl = $("#grid");
+const collageEmpty = $("#collageEmpty");
+const fileInput = $("#fileInput");
+const clCount = $("#clCount");
+const rateInput = $("#rate");
+const rateVal = $("#rateVal");
+const fitBtn = $("#fitBtn");
+const collageSettings = JSON.parse(localStorage.getItem("collage.v1") || "{}");
+let fit = collageSettings.fit || "contain";
+let rate = collageSettings.rate || 1;
+const tiles = [];
+
+const saveCollage = () => localStorage.setItem("collage.v1", JSON.stringify({ fit, rate, size: $("#tileSize").value }));
+const clFmt = s => {
+if(!isFinite(s) || s < 0) s = 0;
+const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+return m + ":" + String(sec).padStart(2, "0");
 };
-const L = [];
-L.push("=== loli finder diagnostics ===");
-L.push("generated: " + new Date().toISOString() + " version: " + VERSION + " build: " + BUILD);
-L.push("originDown: " + $("#banner").classList.contains("on"));
-L.push("");
-L.push("-- env --");
-L.push(JSON.stringify(diag.env, null, 2));
-L.push("");
-L.push("-- settings --");
-L.push(JSON.stringify({
-accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value,
-source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked,
-minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value,
-hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked,
-cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value,
-feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape
-}, null, 2));
-L.push("");
-L.push("-- funnel per fetch --");
-if(!diag.funnel.length) L.push("(none)");
-for(const f of diag.funnel){
-L.push(["acc=" + f.acc, "source=" + f.source, "via=" + f.via, "page=" + f.page, "bytes=" + f.bytes,
-"status=" + (f.status || "-"), "shape=" + (f.shape || "-"), "cands=" + f.cands,
-"likeEvents=" + f.likeEvents, "kept=" + f.kept, "rejected=" + f.rejected, "urls=" + f.urls,
-"split=" + (f.splitKids || 0), "skip=" + (f.splitSkip || 0), "recCont=" + f.recCont,
-"adCont=" + f.adCont, "err=" + (f.err || "-")].join(" "));
+
+function applyFit(){
+fitBtn.textContent = "Fit: " + fit;
+tiles.forEach(t => { t.el.classList.toggle("contain", fit === "contain"); t.el.classList.toggle("cover", fit === "cover"); });
+saveCollage();
 }
-L.push("");
-L.push("-- probe matrix --");
-if(!diag.probe.length) L.push("(none)");
-for(const p of diag.probe){
-L.push(["source=" + p.id, "transport=" + p.via, "score=" + p.score, "cands=" + p.cands,
-"likeEvents=" + p.likeEvents, "kept=" + p.kept, "rejected=" + p.rejected, "shape=" + p.shape,
-"bytes=" + p.bytes, "err=" + (p.err || "-")].join(" "));
+function refreshClCount(){
+clCount.textContent = tiles.length ? tiles.length + (tiles.length === 1 ? " clip" : " clips") : "";
+collageEmpty.style.display = tiles.length ? "none" : "flex";
 }
-L.push("");
-L.push("-- card verdicts --");
-if(!diag.verdicts.length) L.push("(none)");
-for(const v of diag.verdicts){
-L.push((v.kept ? "KEEP" : "REJ ") + " sig=" + (v.sig || "-") + " why=" + v.why + " href=" + (v.href || "-") + " title=" + (v.title || "").slice(0, 60));
-if(!v.kept && v.html) L.push(" " + v.html.replace(/\s+/g, " ").slice(0, 420));
+function setSpeaking(target){
+tiles.forEach(t => {
+const isT = t === target;
+t.video.muted = target ? !isT : true;
+t.muteBtn.textContent = t.video.muted ? "🔇" : "🔊";
+t.el.classList.toggle("speaking", isT);
+});
 }
-L.push("");
-L.push("-- liker attempts --");
-if(!diag.liker.length) L.push("(none)");
-for(const r of diag.liker){
-L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") + " status=" + (r.status || "-") + " class=" + (r.cls || "-") + " bytes=" + (r.bytes || 0) + " shape=" + (r.shape || "-") + (r.err ? " err=" + r.err : ""));
-if(r.samples && r.samples.length) L.push(" hrefs: " + r.samples.join(" "));
+function goFullscreen(el, video){
+if(document.fullscreenElement || document.webkitFullscreenElement){
+(document.exitFullscreen || document.webkitExitFullscreen).call(document);
+return;
 }
-L.push("");
-L.push("-- likers cache --");
-if(!likersCache.size) L.push("(none)");
-for(const [url, rec] of likersCache){
-const list = rec.list || [];
-L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220));
+if(el.requestFullscreen) el.requestFullscreen().catch(() => video.webkitEnterFullscreen && video.webkitEnterFullscreen());
+else if(el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+else if(video.webkitEnterFullscreen) video.webkitEnterFullscreen();
 }
-L.push("");
-L.push("-- newest 30 kept --");
-const own = state.items.filter(i => i.ts).sort((a, b) => b.ts - a.ts).slice(0, 30);
-if(!own.length) L.push("(none)");
-for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title || "").slice(0, 70));
-L.push("");
-L.push("-- undated kept --");
-const und = state.items.filter(i => !i.ts).slice(0, 40);
-if(!und.length) L.push("(none)");
-for(const i of und) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title || "").slice(0, 70));
-L.push("");
-L.push("-- events --");
-if(!diag.events.length) L.push("(none)");
-for(const e of diag.events){
-const { t, kind, ...rest } = e;
-L.push("+" + t + "ms [" + kind + "] " + JSON.stringify(rest));
+
+function makeTile(file){
+const url = URL.createObjectURL(file);
+const el = document.createElement("div");
+el.className = "tile " + fit;
+
+const video = document.createElement("video");
+video.src = url;
+video.muted = true;
+video.loop = $("#loopAll").checked;
+video.playsInline = true;
+video.preload = "metadata";
+video.playbackRate = rate;
+
+const tl = document.createElement("div");
+tl.className = "tl";
+tl.title = "Click or drag to seek";
+const track = document.createElement("div");
+track.className = "tl-track";
+const buf = document.createElement("div");
+buf.className = "tl-buf";
+const fill = document.createElement("div");
+fill.className = "tl-fill";
+const knob = document.createElement("div");
+knob.className = "tl-knob";
+const hoverTip = document.createElement("div");
+hoverTip.className = "tl-hover";
+track.append(buf, fill, knob);
+tl.append(track, hoverTip);
+
+const hud = document.createElement("div");
+hud.className = "hud";
+
+const playBtn = document.createElement("button");
+playBtn.textContent = "▶";
+playBtn.title = "Play / pause";
+
+const muteBtn = document.createElement("button");
+muteBtn.textContent = "🔇";
+muteBtn.title = "Audio (solo)";
+
+const loopBtn = document.createElement("button");
+loopBtn.textContent = "↻";
+loopBtn.title = "Loop this clip";
+loopBtn.classList.toggle("on", video.loop);
+
+const fsBtn = document.createElement("button");
+fsBtn.textContent = "⛶";
+fsBtn.title = "Fullscreen this clip";
+
+const name = document.createElement("span");
+name.className = "name";
+name.textContent = file.name.replace(/\.[^.]+$/, "");
+
+const time = document.createElement("span");
+time.className = "time";
+time.textContent = "0:00 / 0:00";
+
+const xBtn = document.createElement("button");
+xBtn.className = "x";
+xBtn.textContent = "✕";
+xBtn.title = "Remove";
+
+const badge = document.createElement("span");
+badge.className = "badge";
+badge.textContent = "MUTED";
+
+hud.append(playBtn, muteBtn, loopBtn, fsBtn, name, time, xBtn);
+el.append(video, hud, badge, tl);
+
+const entry = { el, video, muteBtn, playBtn, loopBtn, fsBtn, url, badge };
+tiles.push(entry);
+
+let dragging = false;
+
+function paint(){
+const d = video.duration;
+if(isFinite(d) && d > 0){
+const pct = video.currentTime / d * 100;
+fill.style.width = pct + "%";
+knob.style.left = pct + "%";
+time.textContent = clFmt(video.currentTime) + " / " + clFmt(d);
+if(video.buffered.length){
+let end = 0;
+for(let i = 0; i < video.buffered.length; i++){
+if(video.buffered.start(i) <= video.currentTime + 0.5) end = Math.max(end, video.buffered.end(i));
 }
-L.push("");
-L.push("-- notes --");
-if(!diag.notes.length) L.push("(none)");
-for(const n of diag.notes) L.push("+" + n.t + "ms " + n.msg);
-L.push("");
-L.push("=== end ===");
-return L.join("\n").slice(0, 300000);
-}
-async function copyBundle(){
-const text = buildBundle();
-try{
-await navigator.clipboard.writeText(text);
-log("diagnostics copied (" + text.length + " bytes)", "s");
-diagNote("bundle copied");
-}catch{
-showBundle(text, true);
-log("clipboard blocked — select and copy manually", "w");
+buf.style.width = (end / d * 100) + "%";
 }
 }
-function showBundle(text, selectAll){
-$("#overlay pre").textContent = text;
-$("#overlay").classList.add("on");
-if(selectAll){
-const r = document.createRange();
-r.selectNodeContents($("#overlay pre"));
-const s = getSelection();
-s.removeAllRanges();
-s.addRange(r);
 }
+function seekTo(clientX){
+const r = track.getBoundingClientRect();
+const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+if(isFinite(video.duration) && video.duration > 0){
+video.currentTime = ratio * video.duration;
+paint();
 }
+return ratio;
+}
+
+tl.addEventListener("pointerdown", e => {
+e.stopPropagation();
+e.preventDefault();
+dragging = true;
+tl.classList.add("dragging");
+tl.setPointerCapture(e.pointerId);
+seekTo(e.clientX);
+});
+tl.addEventListener("pointermove", e => {
+const r = track.getBoundingClientRect();
+const ratio = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+if(isFinite(video.duration)){
+hoverTip.textContent = clFmt(ratio * video.duration);
+hoverTip.style.left = (ratio * r.width) + "px";
+}
+if(dragging) seekTo(e.clientX);
+});
+tl.addEventListener("pointerup", e => {
+dragging = false;
+tl.classList.remove("dragging");
+try{ tl.releasePointerCapture(e.pointerId); }catch(_){}
+});
+tl.addEventListener("pointercancel", () => { dragging = false; tl.classList.remove("dragging"); });
+tl.addEventListener("click", e => e.stopPropagation());
+
+video.addEventListener("timeupdate", paint);
+video.addEventListener("seeking", paint);
+video.addEventListener("progress", paint);
+video.addEventListener("loadedmetadata", paint);
+video.addEventListener("durationchange", paint);
+
+const syncPlay = () => { playBtn.textContent = video.paused ? "▶" : "❚❚"; };
+video.addEventListener("play", syncPlay);
+video.addEventListener("pause", syncPlay);
+video.addEventListener("ended", syncPlay);
+video.addEventListener("volumechange", () => { badge.style.display = video.muted ? "" : "none"; });
+
+const onFsChange = () => {
+const active = document.fullscreenElement === el || document.webkitFullscreenElement === el;
+fsBtn.textContent = active ? "⤡" : "⛶";
+fsBtn.title = active ? "Exit fullscreen" : "Fullscreen this clip";
+};
+document.addEventListener("fullscreenchange", onFsChange);
+document.addEventListener("webkitfullscreenchange", onFsChange);
+
+video.addEventListener("click", () => { video.paused ? video.play() : video.pause(); });
+video.addEventListener("dblclick", () => goFullscreen(el, video));
+playBtn.addEventListener("click", e => { e.stopPropagation(); video.paused ? video.play() : video.pause(); });
+muteBtn.addEventListener("click", e => {
+e.stopPropagation();
+if(video.muted) setSpeaking(entry); else setSpeaking(null);
+});
+loopBtn.addEventListener("click", e => {
+e.stopPropagation();
+video.loop = !video.loop;
+loopBtn.classList.toggle("on", video.loop);
+});
+fsBtn.addEventListener("click", e => { e.stopPropagation(); goFullscreen(el, video); });
+xBtn.addEventListener("click", e => {
+e.stopPropagation();
+URL.revokeObjectURL(url);
+video.pause();
+el.remove();
+tiles.splice(tiles.indexOf(entry), 1);
+refreshClCount();
+});
+
+gridEl.append(el);
+video.play().catch(() => {});
+refreshClCount();
+}
+
+function addFiles(list){
+[...list]
+.filter(f => f.type.startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|mkv)$/i.test(f.name))
+.forEach(makeTile);
+}
+
+$("#addBtn").onclick = () => fileInput.click();
+fileInput.onchange = () => { addFiles(fileInput.files); fileInput.value = ""; };
+$("#playAll").onclick = () => tiles.forEach(t => t.video.play().catch(() => {}));
+$("#pauseAll").onclick = () => tiles.forEach(t => t.video.pause());
+$("#muteAll").onclick = () => setSpeaking(null);
+$("#loopAll").onchange = e => tiles.forEach(t => { t.video.loop = e.target.checked; t.loopBtn.classList.toggle("on", e.target.checked); });
+$("#clearBtn").onclick = () => {
+[...tiles].forEach(t => { URL.revokeObjectURL(t.url); t.video.pause(); t.el.remove(); });
+tiles.length = 0;
+refreshClCount();
+};
+$("#tileSize").oninput = e => { gridEl.style.setProperty("--tile", e.target.value + "px"); saveCollage(); };
+rateInput.oninput = e => {
+rate = parseFloat(e.target.value);
+rateVal.textContent = rate + "×";
+tiles.forEach(t => { t.video.playbackRate = rate; });
+saveCollage();
+};
+fitBtn.onclick = () => { fit = fit === "contain" ? "cover" : "contain"; applyFit(); };
+
+["dragenter", "dragover"].forEach(ev => stageEl.addEventListener(ev, e => { e.preventDefault(); stageEl.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev => stageEl.addEventListener(ev, e => {
+e.preventDefault();
+if(ev === "drop" || e.relatedTarget === null) stageEl.classList.remove("drag");
+}));
+stageEl.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+window.addEventListener("dragover", e => e.preventDefault());
+window.addEventListener("drop", e => {
+e.preventDefault();
+if(e.dataTransfer && e.dataTransfer.files.length){
+showView("collage");
+addFiles(e.dataTransfer.files);
+}
+});
+
+document.addEventListener("keydown", e => {
+if($("#viewCollage").hidden) return;
+if(e.target.matches("input, textarea")) return;
+if(e.code === "Space"){
+e.preventDefault();
+tiles.length && tiles.every(t => !t.video.paused)
+? tiles.forEach(t => t.video.pause())
+: tiles.forEach(t => t.video.play().catch(() => {}));
+}
+if(e.key === "m" || e.key === "M") setSpeaking(null);
+if(e.key === "f" || e.key === "F"){
+const t = tiles.find(t => t.el.matches(":hover"));
+if(t) goFullscreen(t.el, t.video);
+}
+});
+
+if(collageSettings.size) $("#tileSize").value = collageSettings.size;
+gridEl.style.setProperty("--tile", (collageSettings.size || 240) + "px");
+rateInput.value = rate;
+rateVal.textContent = rate + "×";
+applyFit();
+refreshClCount();
+
+/* ---------- wiring ---------- */
+$("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
+$("#showRejected").checked = store.get("showRejected", false);
+$("#showRejected").onchange = e => { store.set("showRejected", e.target.checked); render(); };
+$("#cookie").value = store.get("cookie", "");
+$("#cookieSave").onclick = () => { store.set("cookie", $("#cookie").value.trim()); log("cookie stored","s"); };
+$("#cookie").oninput = e => store.set("cookie", e.target.value.trim());
+$("#run").onclick = () => run().catch(err => log("run threw: " + err.message, "e"));
+$("#diagnose").onclick = () => diagnose().catch(err => log("diagnose threw: " + err.message, "e"));
+$("#probe").onclick = () => probe().catch(err => log("probe threw: " + err.message, "e"));
+$("#stop").onclick = () => { state.abort = true; };
+$("#stopProbe").onclick = () => { state.abort = true; };
+$("#clear").onclick = () => { state.items = []; state.rejected = []; state.seen.clear(); state.lastFailures = []; render(); };
+$("#export").onclick = () => {
+const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "liked-" + Date.now() + ".json";
+a.click();
+};
+["#minAgeH","#maxAgeH","#hideUndated","#sort","#typeFilter"].forEach(s => { $(s).oninput = render; $(s).onchange = render; });
+$("#presets").onclick = e => {
+const b = e.target.closest("button");
+if(!b) return;
+$("#minAgeH").value = 0;
+$("#maxAgeH").value = b.dataset.max;
+[...$("#presets").children].forEach(x => x.classList.toggle("on", x === b));
+render();
+};
+$("#logCopy").onclick = async () => {
+const text = [...$("#log").children].map(d => d.textContent).join("\n") + "\n\n" + buildBundle();
+try{ await navigator.clipboard.writeText(text); log("log + diagnostics copied (" + text.length + " bytes)","s"); }
+catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
+};
+$("#logClear").onclick = () => { $("#log").innerHTML = ""; };
+$("#pasteGo").onclick = () => {
+const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
+const html = $("#pasteHtml").value;
+if(html.length < 200){ log("paste the full page source","e"); return; }
+const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
+const parsed = parseHtml(html, acc, source.build(acc), true, "paste");
+if(!parsed.items.length){
+log(labelOf(acc) + ": 0 like-events of " + parsed.cands + " card(s) — " + parsed.rejected.length + " rejected","e");
+state.rejected = parsed.rejected;
+$("#showRejected").checked = true;
+render();
+return;
+}
+log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped)","s");
+render();
+};
+$("#diagOn").checked = true;
+$("#diagOn").onchange = e => { diag.on = e.target.checked; };
+$("#diagCopy").onclick = copyBundle;
+$("#diagDl").onclick = () => {
+const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "mailru-diag-" + Date.now() + ".json";
+a.click();
+};
+$("#diagClear").onclick = () => {
+diag.events = []; diag.verdicts = []; diag.probe = []; diag.funnel = []; diag.notes = []; diag.liker = [];
+bumpDiagCount();
+log("diagnostics buffer reset","s");
+};
 
 /* ---------- identity ---------- */
 async function identify(){
 const box = $("#ident");
 const rows = [];
-const add = (k, v, cls) => rows.push("<b>" + escapeHtml(k) + ":</b> <span class='" + (cls || "") + "'>" + escapeHtml(v) + "</span>");
+const add = (k, v, cls) => rows.push("<b>" + k + ":</b> <span class='" + (cls||"") + "'>" + String(v) + "</span>");
 add("running hash", SELF_HASH);
 add("file last-modified", document.lastModified);
 const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
@@ -1674,168 +2113,31 @@ const sha = m ? fnv(m[1]) : "no-script-tag";
 add("server copy hash", sha);
 verdictText = sha === SELF_HASH ? "<span class='clean'>server copy matches what is running</span>" : "<span class='stale'>STALE — server is serving a different file</span>";
 clearOriginDown();
-}catch{
+}catch(err){
 verdictText = "self-fetch failed — cannot compare";
 noteOriginDown();
 }
 box.innerHTML = rows.join("<br>") + "<br><br>" + verdictText;
 }
-
-/* ---------- collage player ---------- */
-const colRate = () => parseFloat($("#rate").value) || 1;
-function colTiles(){ return $$("#grid video"); }
-function colSync(){
-const n = colTiles().length;
-$("#clCount").textContent = n ? n + " clip(s)" : "";
-$("#collageEmpty").hidden = n > 0;
-for(const v of colTiles()){ v.loop = $("#loopAll").checked; v.playbackRate = colRate(); }
-}
-function colAddFiles(files){
-for(const f of files){
-if(!/^video\//.test(f.type)) continue;
-const v = document.createElement("video");
-v.src = URL.createObjectURL(f);
-v.controls = true;
-v.muted = $("#muteAll").dataset.on === "1";
-v.playsInline = true;
-v.title = f.name;
-v.onloadedmetadata = () => colSync();
-$("#grid").appendChild(v);
-}
-colSync();
-}
-$("#colAdd").onclick = () => $("#colInput").click();
-$("#colInput").onchange = e => { colAddFiles(e.target.files); e.target.value = ""; };
-$("#stage").ondragover = e => { e.preventDefault(); };
-$("#stage").ondrop = e => { e.preventDefault(); if(e.dataTransfer?.files) colAddFiles(e.dataTransfer.files); };
-$("#playAll").onclick = () => { for(const v of colTiles()) v.play().catch(() => {}); };
-$("#pauseAll").onclick = () => { for(const v of colTiles()) v.pause(); };
-$("#muteAll").onclick = () => {
-const on = $("#muteAll").dataset.on === "1";
-$("#muteAll").dataset.on = on ? "0" : "1";
-$("#muteAll").textContent = on ? "Mute all" : "Unmute all";
-for(const v of colTiles()) v.muted = !on;
-};
-$("#loopAll").onchange = colSync;
-$("#tileSize").oninput = e => $("#grid").style.setProperty("--tile", e.target.value + "px");
-$("#rate").oninput = e => { $("#rateVal").textContent = e.target.value + "×"; colSync(); };
-$("#fitBtn").onclick = () => {
-const contain = $("#fitBtn").textContent.includes("contain");
-$("#fitBtn").textContent = "Fit: " + (contain ? "cover" : "contain");
-for(const v of colTiles()) v.style.objectFit = contain ? "cover" : "contain";
-};
-$("#clearBtn").onclick = () => {
-for(const v of colTiles()){ URL.revokeObjectURL(v.src); v.remove(); }
-colSync();
-};
-$("#muteAll").dataset.on = "1";
-
-/* ---------- settings wiring ---------- */
-$("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
-$("#showRejected").checked = store.get("showRejected", false);
-$("#showRejected").onchange = e => { store.set("showRejected", e.target.checked); render(); };
-$("#cookie").value = store.get("cookie", "");
-$("#cookieSave").onclick = () => { store.set("cookie", $("#cookie").value.trim()); log("cookie stored", "s"); };
-$("#cookie").oninput = e => store.set("cookie", e.target.value.trim());
-$("#minAgeH").value = store.get("minAgeH", "0");
-$("#maxAgeH").value = store.get("maxAgeH", "0");
-$("#hideUndated").checked = store.get("hideUndated", false);
-for(const s of ["#minAgeH", "#maxAgeH"]){
-$(s).oninput = e => { store.set(s.slice(1), e.target.value); render(); };
-}
-$("#hideUndated").onchange = e => { store.set("hideUndated", e.target.checked); render(); };
-$("#typeFilter").onchange = e => { store.set("typeFilter", e.target.value); render(); };
-$("#sort").onchange = e => { store.set("sort", e.target.value); render(); };
-$("#sort").value = store.get("sort", "new");
-$("#typeFilter").value = store.get("typeFilter", "all");
-$("#presets").onclick = e => {
-const b = e.target.closest("button");
-if(!b) return;
-$("#minAgeH").value = b.dataset.min;
-$("#maxAgeH").value = b.dataset.max;
-$$("#presets button").forEach(x => x.classList.toggle("on", x === b));
-render();
-};
-$("#run").onclick = run;
-$("#stop").onclick = () => { state.abort = true; };
-$("#diagnose").onclick = diagnose;
-$("#probe").onclick = probe;
-$("#stopProbe").onclick = () => { state.abort = true; };
-$("#clear").onclick = () => {
-state.items = [];
-state.rejected = [];
-state.seen.clear();
-state.lastFailures = [];
-render();
-};
-$("#export").onclick = () => {
-const blob = new Blob([JSON.stringify(state.items, null, 2)], { type:"application/json" });
-const a = document.createElement("a");
-a.href = URL.createObjectURL(blob);
-a.download = "loli-finder-" + Date.now() + ".json";
-a.click();
-};
-$("#logCopy").onclick = async () => {
-const text = [...$("#log").children].map(d => d.textContent).join("\n") + "\n\n" + buildBundle();
-try{ await navigator.clipboard.writeText(text); log("log + bundle copied", "s"); }
-catch{ showBundle(text, true); log("clipboard blocked — select and copy manually", "w"); }
-};
-$("#logClear").onclick = () => { $("#log").innerHTML = ""; };
-$("#pasteGo").onclick = () => {
-const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
-const html = $("#pasteHtml").value;
-if(html.length < 200){ log("paste too short", "e"); return; }
-const parsed = parseHtml(html, acc, profOf(acc), false, "paste");
-state.rejected.push(...parsed.rejected);
-log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s))", "s");
-render();
-};
-$("#diagOn").checked = true;
-$("#diagOn").onchange = e => { diag.on = e.target.checked; };
-$("#diagCopy").onclick = copyBundle;
-$("#diagDl").onclick = () => {
-const blob = new Blob([JSON.stringify({
-env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe,
-funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache],
-feed: state.items.slice(0, 60)
-}, null, 2)], { type:"application/json" });
-const a = document.createElement("a");
-a.href = URL.createObjectURL(blob);
-a.download = "mailru-diag-" + Date.now() + ".json";
-a.click();
-};
-$("#diagClear").onclick = () => {
-diag.events = [];
-diag.verdicts = [];
-diag.probe = [];
-diag.funnel = [];
-diag.notes = [];
-diag.liker = [];
-bumpDiagCount();
-log("diagnostics buffer reset", "s");
-};
 $("#identCopy").onclick = async () => {
-try{ await navigator.clipboard.writeText($("#ident").textContent); log("identity copied", "s"); }
-catch{ log("copy blocked", "e"); }
+const t = $("#ident").textContent;
+try{ await navigator.clipboard.writeText(t); log("identity copied","s"); }
+catch{ log("copy blocked","e"); }
 };
 $("#identPurge").onclick = async () => {
-try{
-for(const r of await caches.keys()) await caches.delete(r);
-if(navigator.serviceWorker){
-for(const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister();
-}
-log("caches + service workers purged — reload", "s");
-}catch(err){ log("purge failed: " + err.message, "e"); }
+try{ for(const r of await serviceWorker.getRegistrations()) await r.unregister(); }catch{}
+try{ for(const k of await caches.keys()) await caches.delete(k); }catch{}
+log("caches cleared — reloading","w");
+location.replace(location.pathname + "?fresh=" + Date.now());
 };
-$("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
-$("#overlay .copybtn").onclick = () => navigator.clipboard.writeText($("#overlay pre").textContent).catch(() => {});
-$("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
 
-/* ---------- boot ---------- */
+captureEnv();
 diagEvent("boot", { version: VERSION, build: BUILD });
 $("#buildStamp").textContent = BUILD;
-identify();
+showView(store.get("view", "feed"));
+identify().catch(() => {});
 render();
+log("build " + BUILD + " ready");
 </script>
 </body>
 </html>

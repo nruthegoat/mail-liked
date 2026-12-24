@@ -84,6 +84,7 @@ padding:1px 6px;border-radius:20px;color:#fff}
 .item .badge.sig{top:auto;bottom:5px;background:#ff77b9dd;color:#2a0a1a;font-weight:700;font-size:9.5px}
 .item .badge.rej{top:auto;bottom:5px;background:#f85149dd;color:#fff;font-weight:600;font-size:9.5px}
 .item .badge.collage{left:auto;right:5px;background:#7c6cffdd;color:#fff;font-weight:700;font-size:9.5px;letter-spacing:.04em}
+.item .badge.short{left:auto;right:5px;top:5px;bottom:auto;background:#d29922dd;color:#2a0a1a;font-weight:700;font-size:9.5px;font-variant-numeric:tabular-nums}
 
 .item .b{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .item .h{font-size:13.5px;line-height:1.35;overflow:hidden;
@@ -102,6 +103,7 @@ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
 .item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
 .item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
+.item .when.unres{color:#6d5f68;font-style:italic}
 .item .liked{font-size:11px;color:#6d5f68;white-space:nowrap}
 @keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
@@ -244,7 +246,7 @@ main{overflow:visible} #feed{overflow:visible}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v4.0</i>
+<span>loli</span> finder <i>v4.1</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -288,7 +290,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Cards with no readable post date stay unlit. Collage posts are split into their individual videos.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Undated cards are resolved from the post page after a run; anything still unreadable stays unlit and counts as undated. Collage posts are split into their individual videos.</p>
 <div class="check" style="margin-top:7px">
 <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
 </div>
@@ -305,6 +307,10 @@ main{overflow:visible} #feed{overflow:visible}
 <button id="clear">Clear feed</button>
 <button id="export">JSON</button>
 </div>
+<div class="row">
+<button id="resolveDates">Resolve dates</button>
+<button id="resolveStop" disabled>Stop dates</button>
+</div>
 <div>
 <label>Accounts status <span id="probeFor" style="text-transform:none;letter-spacing:0"></span></label>
 <div id="diag"></div>
@@ -315,7 +321,7 @@ main{overflow:visible} #feed{overflow:visible}
 <div class="check">
 <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
 </div>
-<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split, and the funnel carries split= and skip= counts.</p>
+<p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class. Cards resolved from a player source read kept-derived; collage children read kept-split, the funnel carries split=, skip= and short= counts, and every date resolution attempt is logged with its route and verdict.</p>
 <div class="row">
 <button id="diagCopy">Copy bundle</button>
 <button id="diagDl">.json</button>
@@ -359,6 +365,7 @@ main{overflow:visible} #feed{overflow:visible}
 <span class="stat">in feed: <b id="count">0</b></span>
 <span class="stat">like-events: <b id="likeCount">0</b></span>
 <span class="stat">rejected: <b id="rejCount">0</b></span>
+<span class="stat">undated: <b id="undatedCount">0</b></span>
 <span class="shape" id="shapeStamp">no page yet</span>
 <span style="flex:1"></span>
 <select id="sort" style="width:auto">
@@ -404,12 +411,23 @@ main{overflow:visible} #feed{overflow:visible}
 </div>
 <script>
 "use strict";
-/* loli-finder-v4.0 capability: LIKER_HOSTS */
-const VERSION = "4.0";
-const BUILD = "v4.0-album";
+/* loli-finder-v4.1 capability: LIKER_HOSTS DATE_RESOLVE COLLAGE_EXPAND */
+const VERSION = "4.1";
+const BUILD = "v4.1-dates";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
+/* dates are resolved from the post page itself, one request per undated card, cached for the
+session. a resolved value is clamped so a duration, a counter or a related-block date cannot
+pass as a post date. */
+const DATE_TIMEOUT = 20000;
+const DATE_MAX_INFLIGHT = 3;
+const DATE_PASS_CAP = 60;
+const DATE_SLACK = 6 * 3600000;
+const EARLIEST_TS = Date.UTC(2004, 0, 1);
+const DURATION_RE = /^\d{1,2}:\d{2}(?::\d{2})?$/;
+const DATE_KEYS = /"?(?:createDate|created|uploadDate|addedDate|publishedDate|pubDate|dateCreate|createTime|date)"?\s*:\s*"?(\d{10,13})/i;
+const EXPAND_TIMEOUT = 20000;
 
 /* ---------- transports ---------- */
 const PROXIES = [
@@ -455,8 +473,9 @@ const HEAD_SEL = '[class*="history-event_head"],[class*="history-event__head"],[
 const HEAD_BLOCK = '[class*="history-event_head"],[class*="event_head"],[class*="_time"],[class*="ownername"]';
 const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
 const $ = s => document.querySelector(s);
-const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
+const state = { items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false, resolving:false, best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false };
 const likersCache = new Map();
+const dateCache = new Map();
 const store = {
 get(k, d){ try{ const v = localStorage.getItem("lf."+k); return v===null?d:JSON.parse(v); }catch{ return d; } },
 set(k, v){ try{ localStorage.setItem("lf."+k, JSON.stringify(v)); }catch{} }
@@ -487,11 +506,11 @@ L.push("-- env --");
 L.push(JSON.stringify(diag.env, null, 2));
 L.push("");
 L.push("-- settings --");
-L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
+L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, undatedSize: state.items.filter(i => !i.ts).length, lastShape: state.shape }, null, 2));
 L.push("");
 L.push("-- funnel per fetch --");
 if(!diag.funnel.length) L.push("(none)");
-for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"skip="+(f.splitSkip||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
+for(const f of diag.funnel){ L.push(["acc="+f.acc,"source="+f.source,"via="+f.via,"page="+f.page,"bytes="+f.bytes, "status="+(f.status||"-"),"shape="+(f.shape||"-"),"cands="+f.cands, "likeEvents="+f.likeEvents,"kept="+f.kept,"rejected="+f.rejected, "urls="+f.urls,"split="+(f.splitKids||0),"skip="+(f.splitSkip||0),"short="+(f.splitShort||0),"recCont="+f.recCont,"adCont="+f.adCont,"err="+(f.err||"-")].join(" ")); }
 L.push("");
 L.push("-- probe matrix --");
 if(!diag.probe.length) L.push("(none)");
@@ -509,6 +528,10 @@ L.push("-- likers cache --");
 if(!likersCache.size) L.push("(none)");
 for(const [url, rec] of likersCache){ const list = rec.list || []; L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220)); }
 L.push("");
+L.push("-- date cache --");
+if(!dateCache.size) L.push("(none)");
+for(const [url, rec] of dateCache){ L.push((rec.ts ? new Date(rec.ts).toISOString() : "none") + (rec.via ? " via=" + rec.via : "") + (rec.cls ? " cls=" + rec.cls : "") + (rec.err ? " err=" + rec.err : "") + " " + url); }
+L.push("");
 L.push("-- newest 30 kept --");
 const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
 if(!own.length) L.push("(none)");
@@ -517,7 +540,7 @@ L.push("");
 L.push("-- undated kept --");
 const undated = state.items.filter(i => !i.ts).slice(0, 40);
 if(!undated.length) L.push("(none)");
-for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split" : "") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split " + (i.collageFound||0) + "/" + (i.collageTotal||0) : "") + " resolved=" + (i.dateResolved || "-") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- events --");
 if(!diag.events.length) L.push("(none)");
@@ -770,11 +793,16 @@ if(tid) return "no-block-with-thread";
 return "no-likers-block";
 }
 
-/* ---------- liker slots ---------- */
+/* ---------- slots ---------- */
 let likerInflight = 0;
 const likerQueue = [];
 function acquireSlot(){ if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); } return new Promise(res => likerQueue.push(res)); }
 function releaseSlot(){ likerInflight--; const next = likerQueue.shift(); if(next) next(); }
+
+let dateInflight = 0;
+const dateQueue = [];
+function acquireDateSlot(){ if(dateInflight < DATE_MAX_INFLIGHT){ dateInflight++; return Promise.resolve(); } return new Promise(res => dateQueue.push(res)); }
+function releaseDateSlot(){ dateInflight--; const next = dateQueue.shift(); if(next) next(); }
 
 function likerReason(it){
 if(!it.url) return "no-url";
@@ -949,7 +977,7 @@ return null;
 function parseDateText(txt){
 const now = Date.now();
 const s = String(txt || "");
-if(/^\d{1,2}(:\d{2}){1,2}$/.test(s.trim())) return null;
+if(DURATION_RE.test(s.trim())) return null;
 let m;
 if((m = /(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s))) return new Date(+m[1], +m[2]-1, +m[3], +(m[4]||12), +(m[5]||0)).getTime();
 if((m = /(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s))) return new Date(+m[3], +m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)).getTime();
@@ -973,6 +1001,17 @@ if(u.startsWith("год") || u.startsWith("лет")) return now - n*365*DAY;
 return null;
 }
 
+/* a candidate is only trusted if it is plausible: after mail.ru existed, not in the future, and
+never later than the like it belongs to (plus slack). the old sweep took any [class*="time"] node,
+which on video pages can be a duration or a counter, and produced posts dated after their own like. */
+function sanitizeTs(ts, likeTs){
+if(!ts || !isFinite(ts)) return null;
+if(ts < EARLIEST_TS) return null;
+if(ts > Date.now() + DAY) return null;
+if(likeTs && ts > likeTs + DATE_SLACK) return null;
+return ts;
+}
+
 /* the post date lives inside the liked-object block, never in the event head */
 function postDateOf(card){
 const objectSel = '[class*="history-event__object"], [class*="history-event_object"], [class*="history_event__object"], [class*="event__object"]';
@@ -987,8 +1026,11 @@ if(!isNaN(v) && v > 0) return v;
 }
 for(const el of scope.querySelectorAll('[class*="date"], [class*="time"], [class*="ago"], [class*="meta"], [class*="info"]')){
 if(inHead(el)) continue;
+const cls = (el.className || "").toString();
+if(/(?:view|counter|like|name|duration)/i.test(cls)) continue;
 const t = (el.textContent || "").trim();
 if(!t || t.length > 60) continue;
+if(DURATION_RE.test(t)) continue;
 const v = parseDateText(t);
 if(v) return v;
 }
@@ -1038,6 +1080,86 @@ if(a < 730) return Math.round(a/30) + "mo";
 return Math.round(a/365) + "y";
 }
 function ageHours(it){ return it.ts ? (Date.now() - it.ts) / HOUR : null; }
+
+/* ---------- date resolution ----------
+video-add history events ship no post date at all: the only time-ish node in the object is the
+duration span, and the card's own time attr is the like. so the date has to come from the post
+page. strict, in order, first plausible value wins, then clamped against the like time. */
+function resolveDateFromPage(html){
+const doc = new DOMParser().parseFromString(html, "text/html");
+for(const m of ["og:published_time","article:published_time","published_time","og:updated_time"]){
+const el = doc.querySelector('meta[property="'+m+'"], meta[name="'+m+'"]');
+if(el){ const v = Date.parse(el.getAttribute("content") || ""); if(v) return v; }
+}
+for(const el of doc.querySelectorAll("time[datetime], [datetime]")){
+const v = Date.parse(el.getAttribute("datetime") || "");
+if(v) return v;
+}
+for(const el of doc.querySelectorAll("[data-created], [data-ts], [data-date], [data-published]")){
+const raw = el.getAttribute("data-created") || el.getAttribute("data-ts") || el.getAttribute("data-date") || el.getAttribute("data-published") || "";
+if(/^\d{10,13}$/.test(raw)){ let v = Number(raw); if(v < 1e12) v *= 1000; return v; }
+}
+const km = DATE_KEYS.exec(html);
+if(km){ let v = Number(km[1]); if(v < 1e12) v *= 1000; return v; }
+for(const el of doc.querySelectorAll('[class*="date"], [class*="added"], [class*="upload"], [class*="create"], [class*="published"]')){
+const t = (el.textContent || "").trim();
+if(!t || t.length > 60 || DURATION_RE.test(t)) continue;
+const v = parseDateText(t);
+if(v) return v;
+}
+return null;
+}
+async function resolveDateFor(it){
+if(!it.url || it.ts) return;
+if(dateCache.has(it.url)){
+const c = dateCache.get(it.url);
+if(c.ts){ it.ts = c.ts; it.dateResolved = "ok"; }
+else it.dateResolved = "none";
+return;
+}
+const target = mobileUrl(it.url) || it.url;
+await acquireDateSlot();
+try{
+const r = await grabResilient(target, DATE_TIMEOUT);
+const ts = sanitizeTs(resolveDateFromPage(r.text), it.likeTs);
+dateCache.set(it.url, { ts, via: r.via, at: Date.now() });
+diagEvent("date", { url: it.url, via: r.via, ts: ts ? new Date(ts).toISOString() : null, bytes: r.text.length });
+if(ts){ it.ts = ts; it.dateResolved = "ok"; }
+else { it.dateResolved = "none"; diagNote("date unresolved " + it.url); }
+}catch(err){
+const cls = classify(err);
+dateCache.set(it.url, { ts: null, cls, err: (err.message || "").slice(0,120), at: Date.now() });
+it.dateResolved = "none";
+diagEvent("date-fail", { url: it.url, cls });
+}finally{ releaseDateSlot(); }
+}
+async function resolveDatesPass(items, force){
+if(state.resolving) return 0;
+const queue = items.filter(i => i.url && !i.ts && (force || i.dateResolved !== "none")).slice(0, DATE_PASS_CAP);
+if(!queue.length){ log("no undated cards to resolve","w"); return 0; }
+if(force) for(const it of queue){ const c = dateCache.get(it.url); if(c && !c.ts) dateCache.delete(it.url); it.dateResolved = undefined; }
+state.resolving = true;
+$("#resolveDates").disabled = true;
+$("#resolveStop").disabled = false;
+log("resolving post dates for " + queue.length + " card(s)");
+let done = 0, got = 0;
+for(const it of queue){
+if(state.abort) break;
+const before = it.ts;
+await resolveDateFor(it);
+if(it.ts && !before) got++;
+done++;
+if(done % 4 === 0){ render(); }
+await sleep(180 + Math.random()*120);
+}
+state.resolving = false;
+$("#resolveDates").disabled = false;
+$("#resolveStop").disabled = true;
+log("date pass: " + got + " resolved of " + done + " checked","w");
+diagEvent("date-pass", { checked: done, resolved: got });
+render();
+return done;
+}
 
 /* ---------- url canonicalising ---------- */
 function absolutize(href, base){
@@ -1106,11 +1228,17 @@ a collage card holds several .videoevent-item children and only the first anchor
 each child carries its own name anchor and object span, so take them all. every url still goes
 through canonicalPostUrl, which is what keeps photos and videos apart and drops junk.
 children whose anchor is missing fall back to data-video-external-id, then data-videoplayer-moviesrc.
-a child that still resolves to nothing is counted as a skip so the shortfall is visible. */
-function collageKids(card, base){
+a child that still resolves to nothing is counted as a skip so the shortfall is visible.
+
+mail.ru only inlines the first three children and puts the rest behind an expandEvent action:
+data-event-id / -userid / -juser / -offset / -limit / -total / -page on the "View all" div, and the
+card carries data-event-total. anything below total is counted as short and queued for expansion —
+the two children that were never rendered cannot be counted as skips, because the skip counter only
+sees children that exist. */
+function collageKidsFrom(root, base){
 const kids = [], seen = new Set();
 let found = 0, skipped = 0;
-for(const item of card.querySelectorAll('[class*="videoevent-item"]')){
+for(const item of root.querySelectorAll('[class*="videoevent-item"]')){
 found++;
 const nameA = item.querySelector('[class*="videoevent-name__text"][href]');
 const obj = item.querySelector('[class*="videoevent-object"]');
@@ -1131,6 +1259,50 @@ title = tail.slice(0, 120);
 kids.push({ url, title, thumb: obj ? bgUrl(obj) : "", src: (obj && obj.getAttribute("data-videoplayer-moviesrc")) || "" });
 }
 return { kids, found, skipped };
+}
+function collageKids(card, base){ return collageKidsFrom(card, base); }
+
+function collageItem(kid, acc, base, likeTs, meta){
+return { account: labelOf(acc), own:true, sig: meta.sig, title: kid.title, titleIsSlug: !kid.title,
+url: kid.url, community:"", communityUrl:null, collage:true,
+collageTotal: meta.total || 0, collageFound: meta.found || 0,
+thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
+video: /\.(mp4|webm)(\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
+playerPath: kid.src || null, derived:false, likes:null, comments:null,
+ts:null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url), isPhoto: PHOTO_LINK.test(kid.url) };
+}
+
+/* the expand route is not documented; three shapes are tried in order and the first that returns
+usable children wins. a failed expansion leaves the card short and the badge visible, never silent. */
+function expandCandidates(job){
+const q = new URLSearchParams({ event: job.id, userid: job.userid, juser: job.juser,
+offset: String(job.offset), limit: String(job.limit), total: String(job.total), page: job.page || "main" });
+return [
+"https://my.mail.ru/+/history/expand?" + q,
+"https://my.mail.ru/+/history/event?" + q,
+"https://my.mail.ru/+/" + job.accPath + "?" + q + "&ajax=1"
+];
+}
+async function expandCollage(job, acc){
+if(!job.id) return { items: [], via: null };
+for(const u of expandCandidates(job)){
+if(state.abort) return { items: [], via: null };
+let r;
+try{ r = await grabResilient(u, EXPAND_TIMEOUT); }
+catch(err){ diagNote("expand fail " + u.split("?")[0] + ": " + classify(err)); continue; }
+if(!/videoevent-item/.test(r.text)){ diagNote("expand returned no items on " + u.split("?")[0]); continue; }
+const doc = new DOMParser().parseFromString(r.text, "text/html");
+const root = doc.querySelector('[class*="videoevent-collage"]') || doc.body;
+const { kids } = collageKidsFrom(root, job.base);
+const fresh = kids.filter(k => !job.have.has(k.url));
+if(!fresh.length){ diagNote("expand returned only known children on " + u.split("?")[0]); continue; }
+diagEvent("expand", { id: job.id, via: r.via, got: fresh.length, of: job.total });
+const out = [];
+for(const k of fresh){ job.have.add(k.url); out.push(collageItem(k, acc, job.base, job.likeTs, { sig: job.sig, total: job.total, found: job.have.size })); }
+for(const it of out) it.collageFound = job.have.size;
+return { items: out, via: r.via };
+}
+return { items: [], via: null };
 }
 
 /* ---------- like-event detection ---------- */
@@ -1229,9 +1401,9 @@ function parseHtml(html, acc, base, silent, via){
 const doc = new DOMParser().parseFromString(html, "text/html");
 const cands = findCandidates(doc);
 if(!silent) log(labelOf(acc) + ": " + cands.length + " candidate card(s)");
-const items = [], rejected = [];
+const items = [], rejected = [], expands = [];
 const seenUrls = new Set();
-let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0;
+let likeEvents = 0, recCont = 0, adCont = 0, urls = 0, splitKids = 0, splitSkip = 0, splitShort = 0;
 for(const card of cands){
 const why0 = rejectReason(card, acc);
 const sig = likeSignal(card, acc);
@@ -1240,28 +1412,28 @@ const sig = likeSignal(card, acc);
 if(sig && !why0){
 const collage = card.querySelector('[class*="videoevent-collage"]');
 if(collage){
-const { kids, found, skipped } = collageKids(card, base);
-let emitted = 0;
-if(kids.length){
+const total = Number((card.querySelector("[data-event-total]") || {}).getAttribute?.("data-event-total") || 0);
 const likeTs = eventTimeOf(card);
+const { kids, found, skipped } = collageKids(card, base);
+const cardUrls = new Set();
+let emitted = 0;
 for(const kid of kids){
-if(seenUrls.has(kid.url)) continue;
-seenUrls.add(kid.url);
+if(seenUrls.has(kid.url) || cardUrls.has(kid.url)) continue;
+seenUrls.add(kid.url); cardUrls.add(kid.url);
 urls++; likeEvents++; splitKids++; emitted++;
 diagVerdict({ href: kid.url, title: kid.title.slice(0,90), kept:true, why:"kept-split", sig });
-items.push({ account: labelOf(acc), own:true, sig, title: kid.title, titleIsSlug: !kid.title,
-url: kid.url, community:"", communityUrl:null, collage:true,
-thumb: kid.thumb ? absolutize(kid.thumb, base) : null,
-video: /\.(mp4|webm)(\?|$)/i.test(kid.src) ? absolutize(kid.src, base) : null,
-playerPath: kid.src || null, derived:false, likes:null, comments:null,
-ts:null, likeTs, isVideo: !!kid.src || VIDEO_LINK.test(kid.url),
-isPhoto: PHOTO_LINK.test(kid.url) });
+items.push(collageItem(kid, acc, base, likeTs, { sig, total, found: kids.length }));
 }
 splitSkip += skipped;
-const total = Number((card.querySelector("[data-event-total]") || {}).getAttribute?.("data-event-total") || 0);
-if(skipped || (total && kids.length < total)){
-diagNote("collage " + (card.getAttribute("data-id") || "?") + " found " + found + " emitted " + kids.length + " skipped " + skipped + (total ? " total " + total : ""));
-}
+if(total > found){
+const missing = total - found;
+splitShort += missing;
+expands.push({ id: card.getAttribute("data-id") || "", userid: card.getAttribute("data-event-userid") || "",
+juser: card.getAttribute("data-event-juser") || "", offset: found, limit: Math.min(Math.max(total, 5), 20),
+total, page: card.getAttribute("data-event-page") || "main", base, accPath: labelOf(acc) + "/", sig, likeTs, have: cardUrls });
+diagNote("collage " + (card.getAttribute("data-id") || "?") + " short: " + found + " of " + total + " rendered, " + missing + " queued for expand");
+} else if(skipped){
+diagNote("collage " + (card.getAttribute("data-id") || "?") + " skipped " + skipped + " child(ren)");
 }
 if(emitted) continue;
 }
@@ -1295,11 +1467,13 @@ continue;
 likeEvents++;
 if(url){ if(seenUrls.has(url)) continue; seenUrls.add(url); }
 const thumb = pickThumb(card);
+const likeTs = eventTimeOf(card);
+const ts = sanitizeTs(postDateOf(card), likeTs);
 const isVideo = !!src || VIDEO_LINK.test(rawHref || "");
 diagVerdict({ ...base_rec, kept:true, why: derived ? "kept-derived" : "kept", sig });
-items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts: postDateOf(card), likeTs: eventTimeOf(card), isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
+items.push({ account: labelOf(acc), own:true, sig, title: title || (comm || ""), titleIsSlug: slug, url, community: comm, communityUrl: comm ? absolutize("/community/" + comm + "/", base) : null, thumb: thumb ? absolutize(thumb, base) : null, video: /\.(mp4|webm)(\?|$)/i.test(src) ? absolutize(src, base) : null, playerPath: src || null, derived, likes: countIn(card, "like"), comments: countIn(card, "comment"), ts, likeTs, isVideo, isPhoto: PHOTO_LINK.test(rawHref || "") });
 }
-return { items, rejected, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, via: via || "?" };
+return { items, rejected, expands, cands: cands.length, likeEvents, urls, recCont, adCont, splitKids, splitSkip, splitShort, via: via || "?" };
 }
 
 /* ---------- one source, one transport, one page ---------- */
@@ -1313,13 +1487,13 @@ try{ text = await grab(transport, url, source.headers); }
 catch(err){
 if(classify(err) === "dead-origin") noteOriginDown();
 diagEvent("fetch-fail", { source: source.id, via: transport.id, err: err.message, status: err.status || null });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:0, status: err.status || null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, splitShort:0, recCont:0, adCont:0, err: err.message.slice(0,160) });
 throw err;
 }
 if(!text || text.length < 500){
 const msg = "only " + (text||"").length + " bytes";
 diagEvent("fetch-short", { source: source.id, via: transport.id, bytes:(text||"").length });
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, recCont:0, adCont:0, err: msg });
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes:(text||"").length, status:null, shape:"-", cands:0, likeEvents:0, kept:0, rejected:0, urls:0, splitKids:0, splitSkip:0, splitShort:0, recCont:0, adCont:0, err: msg });
 throw new Error(msg);
 }
 const shape = pageShape(text);
@@ -1329,7 +1503,24 @@ $("#shapeStamp").className = "shape " + (shapeIsGood(shape) ? "ok" : "bad");
 diagEvent("shape", { source: source.id, via: transport.id, shape, bytes: text.length });
 const meta = scorePage(text, acc);
 const parsed = parseHtml(text, acc, url, true, transport.id);
-diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, splitSkip: parsed.splitSkip, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
+
+/* children mail.ru never rendered are pulled from the card's own expand contract before the
+funnel is written, so the numbers describe what was actually reachable, not what was inlined */
+for(const job of parsed.expands){
+if(state.abort) break;
+const res = await expandCollage(job, acc);
+if(res.items.length){
+parsed.items.push(...res.items);
+parsed.splitKids += res.items.length;
+parsed.likeEvents += res.items.length;
+parsed.urls += res.items.length;
+parsed.splitShort = Math.max(0, parsed.splitShort - res.items.length);
+log(labelOf(acc) + ": expand +" + res.items.length + " collage child(ren) via " + res.via, "s");
+}
+await sleep(250);
+}
+
+diagFunnel({ acc: labelOf(acc), source: source.id, via: transport.id, page, bytes: text.length, status:200, shape, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, urls: parsed.urls, splitKids: parsed.splitKids, splitSkip: parsed.splitSkip, splitShort: parsed.splitShort, recCont: parsed.recCont, adCont: parsed.adCont, err: null });
 diag.probe.push({ id: source.id, via: transport.id, score: meta.score, cands: parsed.cands, likeEvents: parsed.likeEvents, kept: parsed.items.length, rejected: parsed.rejected.length, shape, bytes: text.length, err: null });
 if(!parsed.items.length){
 const msg = "0 like-events (shape " + shape + ", " + parsed.cands + " card(s), " + parsed.rejected.length + " rejected)";
@@ -1535,7 +1726,16 @@ if(it.isVideo){ const pm = document.createElement("span"); pm.className = "playm
 if(isRej){ const g = document.createElement("span"); g.className = "badge rej"; g.textContent = it.reason; t.appendChild(g); }
 else {
 const g = document.createElement("span"); g.className = "badge sig"; g.textContent = it.sig; t.appendChild(g);
-if(it.collage){ const cb = document.createElement("span"); cb.className = "badge collage"; cb.textContent = "collage"; cb.title = "one child of a collage post"; t.appendChild(cb); }
+if(it.collage){
+const cb = document.createElement("span"); cb.className = "badge collage"; cb.textContent = "collage"; cb.title = "one child of a collage post"; t.appendChild(cb);
+if(it.collageTotal && it.collageFound < it.collageTotal){
+const sb = document.createElement("span");
+sb.className = "badge short";
+sb.textContent = it.collageFound + " / " + it.collageTotal;
+sb.title = (it.collageTotal - it.collageFound) + " child(ren) of this collage were never rendered by mail.ru and could not be expanded";
+t.appendChild(sb);
+}
+}
 }
 item.appendChild(t);
 
@@ -1559,9 +1759,9 @@ who.textContent = "@" + it.account + (it.community ? " · " + it.community : "")
 m.appendChild(who);
 if(!isRej){
 const w = document.createElement("span");
-w.className = "when " + glowClass(it.ts);
-w.textContent = it.ts ? fmtWhen(it.ts) : "no post date";
-w.title = stampTitle(it.ts);
+w.className = "when " + (it.ts ? glowClass(it.ts) : (it.dateResolved === "none" ? "unres" : ""));
+w.textContent = it.ts ? fmtWhen(it.ts) : (it.dateResolved === "none" ? "date unreadable" : "no post date");
+w.title = it.ts ? stampTitle(it.ts) : (it.dateResolved === "none" ? "the post page was fetched but carried no readable date" : "not resolved yet — run Resolve dates");
 m.appendChild(w);
 if(it.likeTs){
 const l = document.createElement("span");
@@ -1625,6 +1825,7 @@ feed.innerHTML = "";
 $("#count").textContent = list.length;
 $("#likeCount").textContent = state.items.length;
 $("#rejCount").textContent = state.rejected.length;
+$("#undatedCount").textContent = state.items.filter(i => !i.ts).length;
 if(!list.length && !(showRej && state.rejected.length)){ renderEmpty(); return; }
 const wrapEl = document.createElement("div");
 wrapEl.className = "list";
@@ -1644,7 +1845,7 @@ const source = sourceById(srcSel.value) || sourceById(DEFAULT_SOURCE);
 log("diagnosing transports for " + labelOf(acc) + " on " + source.label);
 for(const p of PROXIES){
 if(p.id === "custom" && !$("#customProxy").value.trim()) continue;
-try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · " + r.splitSkip + " skipped · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
+try{ const r = await fetchSource(acc, source, p); log(p.id + ": " + r.text.length + "b · " + r.items.length + " kept · " + r.rejected.length + " rejected · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.splitShort + " short · shape " + r.shape, r.items.length ? "s" : "w", r.text); }
 catch(err){ log(p.id + ": " + err.message, "e"); }
 await sleep(350);
 }
@@ -1662,7 +1863,7 @@ catch(err){ if(page === 1) throw err; log(labelOf(acc) + ": page " + page + " fa
 const fresh = r.items.filter(i => i.url && !state.seen.has(i.url)).length;
 const n = addItems(r.items, r.rejected);
 total += n;
-log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
+log(labelOf(acc) + (page === 1 ? ": " : ": page " + page + " ") + "+" + n + " like-event(s)" + " · " + fresh + " new url(s) · " + r.splitKids + " split · " + r.splitSkip + " skipped · " + r.splitShort + " short · " + r.cands + " card(s) · shape " + r.shape, n ? "s" : "w");
 render();
 if(!r.items.length) break;
 if(/No more updates in the feed|больше нет обновлений/i.test(r.text)){ log("end of feed","s"); break; }
@@ -1710,12 +1911,17 @@ await sleep(200);
 if(!done) log(labelOf(acc) + ": nothing collected","e");
 await sleep(800 + Math.random()*500);
 }
+/* every undated card gets one shot at its own post page before the run closes, so the age
+filters have something real to work with */
+if(!state.abort){
+try{ await resolveDatesPass(state.items); }catch(err){ log("date pass threw: " + err.message, "e"); }
+}
 state.running = false;
 $("#run").disabled = false;
 $("#stop").disabled = true;
 render();
-log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected", state.items.length ? "s" : "w");
-diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
+log("done — " + state.items.length + " like-event(s), " + state.rejected.length + " rejected, " + state.items.filter(i => !i.ts).length + " undated", state.items.length ? "s" : "w");
+diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length, undated: state.items.filter(i => !i.ts).length });
 }
 
 /* ---------- app-level guards ---------- */
@@ -2040,6 +2246,8 @@ $("#diagnose").onclick = () => diagnose().catch(err => log("diagnose threw: " + 
 $("#probe").onclick = () => probe().catch(err => log("probe threw: " + err.message, "e"));
 $("#stop").onclick = () => { state.abort = true; };
 $("#stopProbe").onclick = () => { state.abort = true; };
+$("#resolveDates").onclick = () => resolveDatesPass(state.items, true).catch(err => log("date pass threw: " + err.message, "e"));
+$("#resolveStop").onclick = () => { state.abort = true; };
 $("#clear").onclick = () => { state.items = []; state.rejected = []; state.seen.clear(); state.lastFailures = []; render(); };
 $("#export").onclick = () => {
 const blob = new Blob([JSON.stringify(visible(), null, 2)], { type:"application/json" });
@@ -2063,7 +2271,7 @@ try{ await navigator.clipboard.writeText(text); log("log + diagnostics copied ("
 catch{ showBundle(text, true); log("clipboard blocked — select and copy manually","w"); }
 };
 $("#logClear").onclick = () => { $("#log").innerHTML = ""; };
-$("#pasteGo").onclick = () => {
+$("#pasteGo").onclick = async () => {
 const acc = normalizeAccount($("#pasteName").value) || { p:"mail", n:"manual" };
 const html = $("#pasteHtml").value;
 if(html.length < 200){ log("paste the full page source","e"); return; }
@@ -2076,14 +2284,15 @@ $("#showRejected").checked = true;
 render();
 return;
 }
-log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped)","s");
+log(labelOf(acc) + ": +" + addItems(parsed.items, parsed.rejected) + " from paste (" + parsed.items.length + " like-event(s), " + parsed.splitKids + " split, " + parsed.splitSkip + " skipped, " + parsed.splitShort + " short)","s");
 render();
+await resolveDatesPass(state.items).catch(() => {});
 };
 $("#diagOn").checked = true;
 $("#diagOn").onchange = e => { diag.on = e.target.checked; };
 $("#diagCopy").onclick = copyBundle;
 $("#diagDl").onclick = () => {
-const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
+const blob = new Blob([JSON.stringify({ env: diag.env, events: diag.events, verdicts: diag.verdicts, probe: diag.probe, funnel: diag.funnel, notes: diag.notes, liker: diag.liker, likers: [...likersCache], dates: [...dateCache], feed: state.items.slice(0,60) }, null, 2)], { type:"application/json" });
 const a = document.createElement("a");
 a.href = URL.createObjectURL(blob);
 a.download = "mailru-diag-" + Date.now() + ".json";

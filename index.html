@@ -56,6 +56,9 @@ header .build{font-size:11px;color:var(--dim);border:1px solid var(--line);borde
 header .shape{font-size:11px;border:1px solid var(--line);border-radius:10px;padding:1px 7px;color:var(--dim)}
 header .shape.ok{color:var(--ok);border-color:#1c3a26}
 header .shape.bad{color:var(--bad);border-color:#4a2020}
+#banner{display:none;padding:8px 16px;font-size:12.5px;background:#3a1628;border-bottom:1px solid var(--acc);color:#ffc9e4}
+#banner.on{display:block}
+#banner button{font-size:11px;padding:2px 8px;margin-left:10px;border-radius:4px}
 
 #feed{flex:1;overflow-y:auto;padding:14px 16px}
 .list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
@@ -91,6 +94,7 @@ header .shape.bad{color:var(--bad);border-color:#4a2020}
 
 button.mini.lkbtn{background:#241a21;border-color:#3a2a34}
 button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
+button.mini.lkbtn.busy{opacity:.6}
 .likers{margin-top:7px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .likers[hidden]{display:none}
 .lk{display:inline-block;background:#0c090d;border:1px solid var(--line);
@@ -100,6 +104,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 .lk-note{font-size:11px;color:var(--dim)}
 .lk-note.bad{color:var(--bad)}
 .lk-note.cap{color:var(--warn)}
+.lk-note.partial{color:var(--warn)}
 
 .empty{max-width:800px;margin:40px auto;color:var(--dim);line-height:1.8;padding:0 20px}
 .empty h2{color:var(--fg);font-size:14px;margin:0 0 8px}
@@ -145,7 +150,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
       <path d="M16.4 31h7.2L27 44H13z"/>
       <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
     </g></svg>
-    <span>loli</span> finder <i>v3.3</i>
+    <span>loli</span> finder <i>v3.4</i>
   </h1>
 
   <div>
@@ -224,7 +229,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
       <div class="check">
         <input id="diagOn" type="checkbox" checked><label for="diagOn" style="margin:0">record while running</label>
       </div>
-      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape.</p>
+      <p class="hint">Per-card verdicts, funnel, rejected markup, page shape, every liker attempt with its shape and error class.</p>
       <div class="row">
         <button id="diagCopy">Copy bundle</button>
         <button id="diagDl">.json</button>
@@ -261,6 +266,7 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 </aside>
 
 <main>
+  <div id="banner"></div>
   <header>
     <span class="stat">in feed: <b id="count">0</b></span>
     <span class="stat">like-events: <b id="likeCount">0</b></span>
@@ -290,10 +296,12 @@ button.mini.lkbtn.has{background:#3a1628;border-color:var(--acc);color:#ffc9e4}
 
 <script>
 "use strict";
-/* loli-finder-v3.3   capability: LIKER_HOSTS */
-const VERSION = "3.3";
-const BUILD = "v3.3-likers2";
+/* loli-finder-v3.4   capability: LIKER_HOSTS */
+const VERSION = "3.4";
+const BUILD = "v3.4-isolate";
 const LIKER_CAP = 10;
+const LIKER_TIMEOUT = 20000;
+const LIKER_MAX_INFLIGHT = 3;
 
 /* ---------- transports ---------- */
 const PROXIES = [
@@ -338,7 +346,7 @@ const TIMEISH = 'time, [class*="date"], [datetime], [class*="ago"]';
 const $ = s => document.querySelector(s);
 const state = {
   items:[], rejected:[], seen:new Set(), accounts:[], running:false, abort:false, probing:false,
-  best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet"
+  best: new Map(), probeLog:[], lastFailures:[], shape:"no page yet", originDown:false
 };
 const likersCache = new Map();
 const store = {
@@ -373,6 +381,7 @@ function buildBundle(){
   const L = [];
   L.push("=== loli finder diagnostics ===");
   L.push("generated: " + new Date().toISOString() + "  version: " + VERSION + " build: " + BUILD);
+  L.push("originDown: " + state.originDown);
   L.push(""); L.push("-- env --"); L.push(JSON.stringify(diag.env, null, 2));
   L.push(""); L.push("-- settings --");
   L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value,
@@ -408,7 +417,7 @@ function buildBundle(){
   if(!diag.liker.length) L.push("(none)");
   for(const r of diag.liker){
     L.push("+" + r.t + "ms " + r.kind + " " + (r.url || "-") +
-      " status=" + (r.status || "-") + " bytes=" + (r.bytes || 0) +
+      " status=" + (r.status || "-") + " class=" + (r.cls || "-") + " bytes=" + (r.bytes || 0) +
       " shape=" + (r.shape || "-") +
       " anchors=" + (r.anchors || 0) + " matched=" + (r.matched || 0) +
       " tid=" + (r.tid || "-") + (r.err ? " err=" + r.err : ""));
@@ -416,8 +425,10 @@ function buildBundle(){
   }
   L.push(""); L.push("-- likers cache --");
   if(!likersCache.size) L.push("(none)");
-  for(const [url, list] of likersCache){
-    L.push(list.length + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220));
+  for(const [url, rec] of likersCache){
+    const list = rec.list || [];
+    L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " +
+      list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220));
   }
   L.push(""); L.push("-- newest 30 kept --");
   const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
@@ -457,6 +468,46 @@ function showRaw(text){ $("#overlay pre").textContent = String(text).slice(0,400
 $("#overlay .close").onclick = () => $("#overlay").classList.remove("on");
 $("#overlay .copybtn").onclick = copyBundle;
 $("#overlay").onclick = e => { if(e.target.id === "overlay") e.currentTarget.classList.remove("on"); };
+
+/* ---------- error classification ---------- */
+function classify(err){
+  if(!err) return "unknown";
+  if(err.name === "AbortError") return "timeout";
+  if(err.status === 401 || err.status === 403) return "auth";
+  if(err.status === 429) return "throttle";
+  if(err.status >= 500) return "http";
+  if(err.status) return "http";
+  if(/Failed to fetch|NetworkError|load failed/i.test(err.message || "")) return "network";
+  if(/CORS|opaque/i.test(err.message || "")) return "cors";
+  return "other";
+}
+const CLS_TEXT = {
+  auth: "origin rejected the request (401/403) — reload the tab",
+  throttle: "origin is throttling — wait a minute",
+  http: "origin returned an error",
+  timeout: "timed out",
+  network: "network failed",
+  cors: "blocked by CORS — try another transport",
+  other: "failed",
+  unknown: "failed"
+};
+function noteOriginDown(status){
+  if((status === 401 || status === 403) && !state.originDown){
+    state.originDown = true;
+    const b = $("#banner");
+    b.innerHTML = "The dev origin is rejecting requests (HTTP " + status + "). The Codespaces port session has lapsed — <b>reload the tab</b>.";
+    const btn = document.createElement("button");
+    btn.textContent = "reload";
+    btn.onclick = () => location.reload();
+    b.appendChild(btn);
+    b.classList.add("on");
+    log("origin 401 — port session likely lapsed","e");
+    diagNote("originDown on " + status);
+  }
+}
+function clearOriginDown(){
+  if(state.originDown){ state.originDown = false; $("#banner").classList.remove("on"); log("origin back","s"); }
+}
 
 /* ---------- account normalising ---------- */
 function normalizeAccount(raw){
@@ -522,7 +573,7 @@ function buildChain(){
 
 /* ---------- fetch ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function grab(p, url, extra){
+async function grab(p, url, extra, timeout){
   let target = p.tpl.replace("{url}", p.raw ? url : encodeURIComponent(url));
   const cookie = ($("#cookie")?.value || "").trim();
   const headers = { ...(p.headers||{}), ...(extra||{}) };
@@ -532,20 +583,26 @@ async function grab(p, url, extra){
   let lastErr;
   for(let i = 0; i < tries; i++){
     const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 30000);
+    const timer = setTimeout(() => ctl.abort(), timeout || 30000);
     try{
       const res = await fetch(target, { signal: ctl.signal, redirect:"follow", credentials:"include", headers });
       const body = await res.text();
       if(!res.ok){
+        noteOriginDown(res.status);
         const err = new Error("HTTP " + res.status + (body ? " — " + body.slice(0,240).replace(/\s+/g," ").trim() : ""));
         err.status = res.status;
         err.body = body;
         throw err;
       }
+      clearOriginDown();
       let text = body;
       if(p.json){ let j; try{ j = JSON.parse(text); }catch{ throw new Error("bad json wrapper"); } text = j.contents || j.body || j.data || ""; }
       return text;
-    }catch(err){ lastErr = err; if(i < tries-1) await sleep(900); }
+    }catch(err){
+      lastErr = err;
+      if(err.name === "AbortError"){ err.message = "timed out"; }
+      if(i < tries-1) await sleep(900);
+    }
     finally{ clearTimeout(timer); }
   }
   throw lastErr;
@@ -555,11 +612,14 @@ async function grab(p, url, extra){
    the mobile post page renders the liker block inline under .likesList__people, capped at 10
    by mail.ru. likers live under the same path as the post, on m.my.mail.ru.
 
-   v3.2 got this wrong twice: it demanded an absolute href (mail.ru emits them relative) and it
-   accepted any *.mail.ru host, so nav chrome like help.mail.ru and r.mail.ru/clr7935/… came back
-   as a liker. now every href is resolved against the page first, then checked against a short
-   host allowlist, and r.mail.ru redirect wrappers are unwrapped to the host they point at.
-   the author is NOT excluded: on a video the author is genuinely one of the likers. */
+   v3.2 resolved nothing and accepted any *.mail.ru host; v3.3 fixed both by resolving relative
+   hrefs against the page and checking a short host allowlist. v3.4 adds isolation: every liker
+   request runs in its own slot with its own controller and timeout, so a failure paints a note
+   and releases the button instead of escaping into the page.
+
+   photos have no anonymous liker route at all — empty block, empty thread_id, and likes.show
+   answers with the login page. v3.4 therefore never builds a liker button for a photo, and
+   never builds one for a post whose like counter is 0. */
 
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
@@ -631,7 +691,31 @@ function likerShape(parsed, text, tid){
   if(tid) return "no-block-with-thread";
   return "no-likers-block";
 }
-function paintLikers(panel, list){
+
+/* ---------- liker slots ---------- */
+let likerInflight = 0;
+const likerQueue = [];
+function acquireSlot(){
+  if(likerInflight < LIKER_MAX_INFLIGHT){ likerInflight++; return Promise.resolve(); }
+  return new Promise(res => likerQueue.push(res));
+}
+function releaseSlot(){
+  likerInflight--;
+  const next = likerQueue.shift();
+  if(next) next();
+}
+
+/* should a card get a liker button at all */
+function likerReason(it){
+  if(!it.url) return "no-url";
+  if(it.isPhoto) return "photo";
+  if(it.likes === 0) return "zero-likes";
+  if(!mobileUrl(it.url)) return "no-mobile-form";
+  return null;
+}
+
+function paintLikers(panel, rec){
+  const list = rec.list || [];
   panel.hidden = false;
   panel.innerHTML = "";
   if(!list.length){
@@ -645,90 +729,114 @@ function paintLikers(panel, list){
     a.textContent = "@" + p.nick;
     panel.appendChild(a);
   }
+  const total = rec.total;
   const cap = document.createElement("span");
-  cap.className = "lk-note cap";
-  cap.textContent = list.length >= LIKER_CAP ? "capped at " + LIKER_CAP : list.length + " of max " + LIKER_CAP;
+  if(total != null && total > list.length){
+    cap.className = "lk-note partial";
+    cap.textContent = list.length + " of " + total + (list.length >= LIKER_CAP ? " (cap " + LIKER_CAP + ")" : "");
+  } else if(list.length >= LIKER_CAP){
+    cap.className = "lk-note cap";
+    cap.textContent = "capped at " + LIKER_CAP;
+  } else {
+    cap.className = "lk-note";
+    cap.textContent = list.length + (total != null ? " of " + total : "");
+  }
   panel.appendChild(cap);
 }
+
 async function toggleLikers(it, panel, btn){
   if(!panel.hidden){ panel.hidden = true; return; }
   if(likersCache.has(it.url)){ paintLikers(panel, likersCache.get(it.url)); return; }
+
+  const reason = likerReason(it);
+  if(reason){
+    panel.hidden = false;
+    panel.innerHTML = '<span class="lk-note">' + escapeHtml({
+      "photo": "photos have no anonymous liker route",
+      "zero-likes": "no likes yet",
+      "no-url": "no url",
+      "no-mobile-form": "no mobile form for this host"
+    }[reason] || reason) + '</span>';
+    return;
+  }
 
   const transport = buildChain()[0];
   if(!transport){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no transport configured</span>'; return; }
 
   const mUrl = mobileUrl(it.url);
-  if(!mUrl){ panel.hidden = false; panel.innerHTML = '<span class="lk-note bad">no mobile form for this host</span>'; return; }
-
   panel.hidden = false;
   panel.innerHTML = '<span class="lk-note">loading likers…</span>';
-  btn.disabled = true;
-  diagEvent("likers-start", { url: it.url, via: transport.id, m: mUrl });
+  btn.disabled = true; btn.classList.add("busy");
 
-  const collected = [];
-  const seen = new Set();
-  let note = "no likers returned";
-  let lastShape = "-";
-  let text = "";
+  const started = Date.now();
+  let text = "", parsed = null, tid = null, lastShape = "-";
+  let collected = [], seen = new Set();
+  let failCls = null;
 
   try{
-    text = await grab(transport, mUrl);
-  }catch(err){
-    lastShape = "page-fail";
-    diagLiker({ kind:"page-fail", url: mUrl, status: err.status || null, bytes: (err.body||"").length, shape: lastShape, err: err.message.slice(0,120) });
-    panel.innerHTML = '<span class="lk-note bad">page ' + (err.status ? "HTTP " + err.status : "failed") + '</span>';
-    btn.disabled = false;
-    return;
-  }
+    await acquireSlot();
+    diagEvent("likers-start", { url: it.url, via: transport.id, m: mUrl });
 
-  const parsed = parseLikers(text, mUrl);
-  const tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || [])[1] || null;
-  lastShape = likerShape(parsed, text, tid);
-  diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape,
-    anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
-
-  for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-  note = lastShape === "likers-block" ? collected.length + " on the page"
-       : lastShape === "login-wall" ? "page hit a login wall"
-       : lastShape === "404" ? "post page is a 404"
-       : lastShape === "likers-empty" ? "liker block is present but empty"
-       : "no liker block on the page";
-
-  /* the page often carries only the first few; the like thread holds the rest. run it whenever we
-     are short of the cap, not only when the page returned nothing. */
-  if(collected.length < LIKER_CAP && tid){
-    const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid +
-      "&limit=" + LIKER_CAP + "&offset=" + collected.length;
     try{
-      const frag = await grab(transport, wapi);
-      const p2 = parseLikers(frag, wapi);
-      diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, shape:"thread",
-        anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
-      for(const p of p2.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
-      if(!p2.list.length && !collected.length) note = "like thread returned 0";
+      text = await grab(transport, mUrl, null, LIKER_TIMEOUT);
     }catch(err){
-      diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, bytes: (err.body||"").length,
-        shape:"thread-fail", tid, err: err.message.slice(0,120) });
-      if(!collected.length) note = "like thread " + (err.status ? "HTTP " + err.status : "failed");
+      failCls = classify(err);
+      diagLiker({ kind:"page-fail", url: mUrl, status: err.status || null, cls: failCls,
+        bytes: (err.body||"").length, shape:"page-fail", err: (err.message||"").slice(0,120) });
+      panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(CLS_TEXT[failCls] || "failed") +
+        (err.status ? " (HTTP " + err.status + ")" : "") + '</span>';
+      return;
     }
-  } else if(!tid && !collected.length){
-    diagLiker({ kind:"no-thread", url: mUrl, status: 200, bytes: text.length, shape: lastShape,
-      anchors: parsed.anchors, matched: 0 });
-    if(/^\/(photo|_myphoto)/.test(new URL(it.url).pathname)) note = "photo page — no like thread when anonymous";
+
+    parsed = parseLikers(text, mUrl);
+    tid = (/(?:[?&"' ]thread_id["']?\s*[:=]\s*["']?)([0-9a-f]{16,})/i.exec(text) || [])[1] || null;
+    lastShape = likerShape(parsed, text, tid);
+    diagLiker({ kind:"page", url: mUrl, status: 200, bytes: text.length, shape: lastShape,
+      anchors: parsed.anchors, matched: parsed.list.length, tid, samples: parsed.samples });
+
+    for(const p of parsed.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+
+    if(collected.length < LIKER_CAP && tid){
+      const wapi = "https://m.my.mail.ru/cgi-bin/my/wapi?method=likes.show&thread_id=" + tid +
+        "&limit=" + LIKER_CAP + "&offset=" + collected.length;
+      try{
+        const frag = await grab(transport, wapi, null, LIKER_TIMEOUT);
+        const p2 = parseLikers(frag, wapi);
+        diagLiker({ kind:"wapi", url: wapi, status: 200, bytes: frag.length, shape:"thread",
+          anchors: p2.anchors, matched: p2.list.length, tid, samples: p2.samples });
+        for(const p of p2.list){ if(!seen.has(p.path)){ seen.add(p.path); collected.push(p); } }
+      }catch(err){
+        const c2 = classify(err);
+        diagLiker({ kind:"wapi-fail", url: wapi, status: err.status || null, cls: c2,
+          bytes: (err.body||"").length, shape:"thread-fail", tid, err: (err.message||"").slice(0,120) });
+      }
+    }
+  }catch(err){
+    /* last-resort guard: nothing above should be able to reach here, but if it does the button
+       still gets released and the panel still gets a line */
+    diagNote("liker handler threw " + it.url + ": " + (err && err.message));
+    panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
+  }finally{
+    releaseSlot();
+    btn.disabled = false; btn.classList.remove("busy");
   }
 
-  btn.disabled = false;
   const list = collected.slice(0, LIKER_CAP);
   if(list.length){
-    likersCache.set(it.url, list);
-    it.likers = list;
-    paintLikers(panel, list);
+    const rec = { list, total: it.likes != null ? it.likes : null, at: Date.now() };
+    likersCache.set(it.url, rec);
+    it.likers = rec;
+    paintLikers(panel, rec);
     btn.classList.add("has");
     btn.textContent = "♥ " + list.length + " likers";
-    diagEvent("likers-ok", { url: it.url, n: list.length, shape: lastShape });
+    diagEvent("likers-ok", { url: it.url, n: list.length, of: it.likes, shape: lastShape, ms: Date.now()-started });
     return;
   }
 
+  const note = lastShape === "login-wall" ? "page hit a login wall"
+    : lastShape === "404" ? "post page is a 404"
+    : lastShape === "likers-empty" ? "liker block present but empty"
+    : "no liker block on the page";
   panel.innerHTML = '<span class="lk-note bad">' + escapeHtml(note) + '</span>';
   diagNote("0 likers " + it.url + " (" + lastShape + ": " + note + ")");
   log("likers ← " + it.url + " " + lastShape, "w");
@@ -1296,18 +1404,22 @@ function cardEl(it, isRej){
   }
   b.appendChild(m);
 
-  if(!isRej && it.url){
+  if(!isRej && it.url && !likerReason(it)){
     const panel = document.createElement("div");
     panel.className = "likers";
     panel.hidden = true;
     const lk = document.createElement("button");
-    lk.className = "mini lkbtn" + (it.likers && it.likers.length ? " has" : "");
-    lk.textContent = it.likers && it.likers.length ? "♥ " + it.likers.length + " likers" : "likers";
+    lk.className = "mini lkbtn" + (it.likers && it.likers.list.length ? " has" : "");
+    lk.textContent = it.likers && it.likers.list.length ? "♥ " + it.likers.list.length + " likers" : "likers";
     lk.title = "show up to " + LIKER_CAP + " accounts who liked this post";
-    lk.onclick = e => { e.preventDefault(); toggleLikers(it, panel, lk); };
+    lk.onclick = e => { e.preventDefault(); toggleLikers(it, panel, lk).catch(err => {
+      lk.disabled = false; lk.classList.remove("busy");
+      panel.innerHTML = '<span class="lk-note bad">' + escapeHtml((err && err.message) || "failed") + '</span>';
+      log("liker handler rejected: " + (err && err.message), "e");
+    }); };
     m.appendChild(lk);
     b.appendChild(panel);
-    if(it.likers) paintLikers(panel, it.likers), panel.hidden = true;
+    if(it.likers){ paintLikers(panel, it.likers); panel.hidden = true; }
   }
 
   item.appendChild(b);
@@ -1433,6 +1545,17 @@ async function run(){
   diagEvent("run-end", { feedSize: state.items.length, rejected: state.rejected.length });
 }
 
+/* ---------- app-level guards ---------- */
+window.addEventListener("unhandledrejection", e => {
+  const msg = (e.reason && e.reason.message) || String(e.reason);
+  log("unhandled rejection: " + msg, "e");
+  diagNote("unhandledrejection: " + msg);
+});
+window.addEventListener("error", e => {
+  log("script error: " + (e.message || "?") + " @" + (e.lineno || "?"), "e");
+  diagNote("error: " + (e.message || "?"));
+});
+
 /* ---------- wiring ---------- */
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
 $("#showRejected").checked = store.get("showRejected", false);
@@ -1441,9 +1564,9 @@ $("#cookie").value = store.get("cookie", "");
 $("#cookieSave").onclick = () => { store.set("cookie", $("#cookie").value.trim()); log("cookie stored","s"); };
 $("#cookie").oninput = e => store.set("cookie", e.target.value.trim());
 
-$("#run").onclick = run;
-$("#diagnose").onclick = diagnose;
-$("#probe").onclick = probe;
+$("#run").onclick = () => run().catch(err => log("run threw: " + err.message, "e"));
+$("#diagnose").onclick = () => diagnose().catch(err => log("diagnose threw: " + err.message, "e"));
+$("#probe").onclick = () => probe().catch(err => log("probe threw: " + err.message, "e"));
 $("#stop").onclick = () => { state.abort = true; };
 $("#stopProbe").onclick = () => { state.abort = true; };
 $("#clear").onclick = () => { state.items = []; state.rejected = []; state.seen.clear(); state.lastFailures = []; render(); };
@@ -1536,7 +1659,7 @@ $("#identPurge").onclick = async () => {
 captureEnv();
 diagEvent("boot", { version: VERSION, build: BUILD });
 $("#buildStamp").textContent = BUILD;
-identify();
+identify().catch(() => {});
 render();
 log("build " + BUILD + " ready");
 </script>

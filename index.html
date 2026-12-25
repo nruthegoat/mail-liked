@@ -67,10 +67,19 @@ border-bottom:1px solid var(--acc);color:#ffc9e4}
 #feed[hidden]{display:none}
 .list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
 
+/* undated section divider */
+.sect{display:flex;align-items:baseline;gap:8px;margin:14px 2px 1px;
+padding-top:12px;border-top:1px dashed #4a3c1c}
+.sectT{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--warn);font-weight:700}
+.sectN{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:10px;
+padding:0 6px;font-variant-numeric:tabular-nums}
+.sectH{font-size:10.5px;color:#6d5f68;margin-left:auto;text-align:right}
+
 .item{display:flex;gap:12px;background:var(--panel);border:1px solid var(--line);
 border-radius:8px;padding:8px;align-items:flex-start}
 .item:hover{border-color:#463440}
 .item.rej{opacity:.62;border-style:dashed;border-color:#3a2222}
+.item.und{border-left:2px solid #4a3c1c}
 .item .t{width:134px;height:84px;flex:0 0 auto;border-radius:6px;overflow:hidden;
 background:#0c090d center/cover no-repeat;position:relative;display:block}
 .item .t video{width:100%;height:100%;object-fit:cover;display:block;background:#000}
@@ -81,6 +90,7 @@ padding:1px 6px;border-radius:20px;color:#fff}
 .item .badge.fresh{background:#2ea043dd}
 .item .badge.mid{background:#d29922dd}
 .item .badge.old{background:#000b}
+.item .badge.und{background:#4a3c1cdd;color:#ffd76a}
 .item .badge.sig{top:auto;bottom:5px;background:#ff77b9dd;color:#2a0a1a;font-weight:700;font-size:9.5px}
 .item .badge.rej{top:auto;bottom:5px;background:#f85149dd;color:#fff;font-weight:600;font-size:9.5px}
 .item .badge.collage{left:auto;right:5px;background:#7c6cffdd;color:#fff;font-weight:700;font-size:9.5px;letter-spacing:.04em}
@@ -102,6 +112,10 @@ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
 .item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
 .item .when.g48{color:var(--acc2);text-shadow:0 0 6px #ff77b999,0 0 15px #ff77b94d;animation:glowPink 2.9s ease-in-out infinite}
+.item .when.und{text-decoration:underline dashed #4a3c1c;text-underline-offset:3px}
+.item .when.und b{color:var(--warn);font-weight:700}
+.item .undtag{font-size:9.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--warn);
+border:1px solid #4a3c1c;border-radius:8px;padding:0 5px;white-space:nowrap}
 .item .liked{font-size:11px;color:#6d5f68;white-space:nowrap}
 @keyframes glowGold{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes glowSilver{0%,100%{opacity:.95}50%{opacity:.55}}
@@ -323,6 +337,7 @@ main{overflow:visible} #feed{overflow:visible}
 max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 #viewVenice .vlog{width:100%;height:70px}
 .item .t{width:96px;height:64px}
+.sect{flex-wrap:wrap} .sectH{margin-left:0;width:100%;text-align:left}
 }
 </style>
 </head>
@@ -336,7 +351,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v5.2</i>
+<span>loli</span> finder <i>v5.4</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -380,9 +395,12 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h, measured from when the post was made. Cards with no readable post date stay unlit. Collage posts are split into their individual videos.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h. Posts with no date are kept in their own section at the bottom, marked <b>&gt;</b> with the age of the like — that is a floor, not the real age, so the range filter only drops them when the like itself is already past the max.</p>
 <div class="check" style="margin-top:7px">
-<input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated</label>
+<input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated posts</label>
+</div>
+<div class="check" style="margin-top:7px">
+<input id="videosOnly" type="checkbox"><label for="videosOnly" style="margin:0">videos only</label>
 </div>
 <div class="check" style="margin-top:7px">
 <input id="showRejected" type="checkbox"><label for="showRejected" style="margin:0">show rejected cards</label>
@@ -460,7 +478,8 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <span class="build" id="buildStamp">build</span>
 </div>
 <header id="feedBar">
-<span class="stat">in feed: <b id="count">0</b></span>
+<span class="stat">dated: <b id="count">0</b></span>
+<span class="stat">undated: <b id="undatedCount">0</b></span>
 <span class="stat">like-events: <b id="likeCount">0</b></span>
 <span class="stat">rejected: <b id="rejCount">0</b></span>
 <span class="shape" id="shapeStamp">no page yet</span>
@@ -553,9 +572,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v5.2 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG */
-const VERSION = "5.2";
-const BUILD = "v5.2-venice-cooloff";
+/* loli-finder-v5.4 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION */
+const VERSION = "5.4";
+const BUILD = "v5.4-undated-section";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -634,7 +653,7 @@ L.push("-- env --");
 L.push(JSON.stringify(diag.env, null, 2));
 L.push("");
 L.push("-- settings --");
-L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
+L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, videosOnly: $("#videosOnly").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, undatedSize: state.items.filter(i => !i.ts).length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
 L.push("");
 L.push("-- venice config --");
 L.push(JSON.stringify({ target: V.target, model: V.model, pinned: V.pinned, streaming: V.streaming,
@@ -682,15 +701,15 @@ L.push("-- likers cache --");
 if(!likersCache.size) L.push("(none)");
 for(const [url, rec] of likersCache){ const list = rec.list || []; L.push(list.length + "/" + (rec.total == null ? "?" : rec.total) + " liker(s) " + url + " → " + list.map(x => x.prefix + "/" + x.nick).join(", ").slice(0, 220)); }
 L.push("");
-L.push("-- newest 30 kept --");
+L.push("-- newest 30 dated --");
 const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30);
 if(!own.length) L.push("(none)");
 for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
-L.push("-- undated kept --");
-const undated = state.items.filter(i => !i.ts).slice(0, 40);
-if(!undated.length) L.push("(none)");
-for(const i of undated) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split" : "") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
+L.push("-- undated kept (oldest like first) --");
+const und = state.items.filter(i => !i.ts).sort((a,b) => (a.likeTs||9e15) - (b.likeTs||9e15)).slice(0, 40);
+if(!und.length) L.push("(none)");
+for(const i of und) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split" : "") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
 L.push("-- events --");
 if(!diag.events.length) L.push("(none)");
@@ -1175,16 +1194,16 @@ const m = String(utc ? d.getUTCMinutes() : d.getMinutes()).padStart(2, "0");
 return h + ":" + m + " " + ap;
 }
 function fmtWhen(ts){
-if(!ts) return "no post date";
+if(!ts) return "no date";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
 return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + " " + h12(d, false);
 }
 function stampTitle(ts){
-if(!ts) return "no post date on this card";
+if(!ts) return "no time on this card";
 const d = new Date(ts);
 const p = n => String(n).padStart(2,"0");
-return "posted " + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
+return "stamped " + d.toString() + "\nUTC " + d.getUTCFullYear() + "-" + p(d.getUTCMonth()+1) + "-" + p(d.getUTCDate()) + " " + h12(d, true) + "\nISO " + d.toISOString();
 }
 function glowClass(ts){
 if(!ts) return "";
@@ -1195,7 +1214,7 @@ if(h < 48) return "g48";
 return "";
 }
 function fmtAge(ts){
-if(!ts) return "no date";
+if(!ts) return "?";
 const a = (Date.now() - ts) / DAY;
 if(a < 1/24) return Math.max(1, Math.round(a*1440)) + "m";
 if(a < 1) return Math.round(a*24) + "h";
@@ -1203,7 +1222,20 @@ if(a < 45) return Math.round(a) + "d";
 if(a < 730) return Math.round(a/30) + "mo";
 return Math.round(a/365) + "y";
 }
-function ageHours(it){ return it.ts ? (Date.now() - it.ts) / HOUR : null; }
+/* the post's own date when we have it; otherwise the like event stands in as a
+   floor on how old the post is. Undated cards live in their own bottom section. */
+function refTs(it){ return it.ts || it.likeTs || null; }
+function ageHours(it){ const r = refTs(it); return r ? (Date.now() - r) / HOUR : null; }
+function whenText(it){
+if(it.ts) return fmtWhen(it.ts);
+if(it.likeTs) return ">" + fmtAge(it.likeTs) + " ago";
+return "no time";
+}
+function whenTitle(it){
+if(it.ts) return stampTitle(it.ts);
+if(it.likeTs) return "undated — no post date on this card. The target user liked it " + fmtAge(it.likeTs) + " ago, so the post is at least that old.\nlike event: " + stampTitle(it.likeTs);
+return "undated — no post date and no like time on this card";
+}
 
 /* ---------- url canonicalising ---------- */
 function absolutize(href, base){
@@ -1583,26 +1615,44 @@ if(state.rejected.length > 400) state.rejected.length = 400;
 }
 return added;
 }
-function visible(){
+
+function passesType(it){
+if($("#videosOnly").checked && !it.isVideo) return false;
+const type = $("#typeFilter").value;
+if(type === "video" && !it.isVideo) return false;
+if(type === "photo" && !it.isPhoto) return false;
+return true;
+}
+/* dated cards honour the sort selector; undated cards are pinned to the bottom
+   and always ordered by like time, earliest like first. */
+function buildFeedLists(){
 const min = parseFloat($("#minAgeH").value) || 0;
 const max = parseFloat($("#maxAgeH").value) || 0;
 const hide = $("#hideUndated").checked;
-const type = $("#typeFilter").value;
-const list = state.items.filter(it => {
-if(type === "video" && !it.isVideo) return false;
-if(type === "photo" && !it.isPhoto) return false;
-if(!it.ts) return !hide;
+const dated = [], undated = [];
+for(const it of state.items){
+if(!passesType(it)) continue;
+if(it.ts){
 const h = ageHours(it);
-if(h < min) return false;
-if(max > 0 && h > max) return false;
-return true;
-});
-const sort = $("#sort").value;
-if(sort === "new") list.sort((a,b) => (b.ts||0) - (a.ts||0));
-else if(sort === "old") list.sort((a,b) => (a.ts||9e15) - (b.ts||9e15));
-else list.sort(() => Math.random() - .5);
-return list;
+if(h < min) continue;
+if(max > 0 && h > max) continue;
+dated.push(it);
+} else {
+if(hide) continue;
+/* the like age is only a floor, so it can never prove a post is too young for
+   min — but it can prove one is past max. */
+if(max > 0 && it.likeTs && ageHours(it) > max) continue;
+undated.push(it);
 }
+}
+const sort = $("#sort").value;
+if(sort === "new") dated.sort((a,b) => b.ts - a.ts);
+else if(sort === "old") dated.sort((a,b) => a.ts - b.ts);
+else dated.sort(() => Math.random() - .5);
+undated.sort((a,b) => (a.likeTs || 9e15) - (b.likeTs || 9e15));
+return { dated, undated };
+}
+function visible(){ const { dated, undated } = buildFeedLists(); return dated.concat(undated); }
 
 function renderEmpty(){
 const box = document.createElement("div");
@@ -1632,6 +1682,12 @@ box.appendChild(ul);
 const p = document.createElement("p");
 p.innerHTML = "Tick <b>show rejected cards</b> to see what was dropped, then open the diagnostics bundle — each verdict carries the markup.";
 box.appendChild(p);
+} else if(state.items.length){
+h.textContent = "Nothing matches these filters";
+box.appendChild(h);
+const p = document.createElement("p");
+p.innerHTML = "Every collected card is filtered out by the age range, the type filter, or <b>hide undated posts</b>.";
+box.appendChild(p);
 } else {
 h.textContent = "Nothing collected yet";
 box.appendChild(h);
@@ -1643,7 +1699,7 @@ const acts = document.createElement("div");
 acts.className = "acts";
 const b1 = document.createElement("button");
 b1.textContent = "Show everything";
-b1.onclick = () => { $("#minAgeH").value = 0; $("#maxAgeH").value = 0; $("#hideUndated").checked = false; $("#typeFilter").value = "all"; [...$("#presets").children].forEach(x => x.classList.remove("on")); render(); };
+b1.onclick = () => { $("#minAgeH").value = 0; $("#maxAgeH").value = 0; $("#hideUndated").checked = false; $("#videosOnly").checked = false; store.set("videosOnly", false); $("#typeFilter").value = "all"; [...$("#presets").children].forEach(x => x.classList.remove("on")); render(); };
 acts.appendChild(b1);
 const b2 = document.createElement("button");
 b2.textContent = "Show rejected";
@@ -1657,17 +1713,36 @@ box.appendChild(acts);
 $("#feed").appendChild(box);
 }
 
+function sectEl(n){
+const d = document.createElement("div");
+d.className = "sect";
+const t = document.createElement("span");
+t.className = "sectT";
+t.textContent = "undated";
+const c = document.createElement("span");
+c.className = "sectN";
+c.textContent = String(n);
+const h = document.createElement("span");
+h.className = "sectH";
+h.textContent = "no post date — oldest like first, age is a floor";
+d.append(t, c, h);
+return d;
+}
+
 function cardEl(it, isRej){
+const und = !isRej && !it.ts;
 const item = document.createElement("div");
-item.className = "item" + (isRej ? " rej" : "");
+item.className = "item" + (isRej ? " rej" : "") + (und ? " und" : "");
 const t = it.url ? document.createElement("a") : document.createElement("div");
 t.className = "t";
 if(it.url){ t.href = it.url; t.target = "_blank"; t.rel = "noopener"; }
 if(!isRej){
-const a2 = ageHours(it) == null ? null : (Date.now() - it.ts) / DAY;
+const r = refTs(it);
+const a2 = r == null ? null : (Date.now() - r) / DAY;
 const badge = document.createElement("span");
-badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old");
-badge.textContent = fmtAge(it.ts);
+badge.className = "badge " + (a2 === null ? "" : a2 < 1 ? "fresh" : a2 < 7 ? "mid" : "old") + (und ? " und" : "");
+badge.textContent = it.ts ? fmtAge(it.ts) : it.likeTs ? ">" + fmtAge(it.likeTs) : "?";
+badge.title = it.ts ? "post age" : "undated — this is the age of the like, a floor on how old the post is";
 t.appendChild(badge);
 }
 if(it.video){
@@ -1711,12 +1786,23 @@ who.className = "who";
 who.textContent = "@" + it.account + (it.community ? " · " + it.community : "");
 m.appendChild(who);
 if(!isRej){
+if(und){
+const tag = document.createElement("span");
+tag.className = "undtag";
+tag.textContent = "undated";
+tag.title = "no post date on this card — sorted by like time";
+m.appendChild(tag);
+}
 const w = document.createElement("span");
-w.className = "when " + glowClass(it.ts);
-w.textContent = it.ts ? fmtWhen(it.ts) : "no post date";
-w.title = stampTitle(it.ts);
+w.className = "when " + glowClass(refTs(it)) + (und ? " und" : "");
+if(und){
+w.innerHTML = "<b>&gt;</b>" + escapeHtml(whenText(it).slice(1));
+} else {
+w.textContent = whenText(it);
+}
+w.title = whenTitle(it);
 m.appendChild(w);
-if(it.likeTs){
+if(it.likeTs && it.ts){
 const l = document.createElement("span");
 l.className = "liked";
 l.textContent = "liked " + fmtAge(it.likeTs);
@@ -1771,18 +1857,23 @@ return item;
 }
 
 function render(){
-const list = visible();
+const { dated, undated } = buildFeedLists();
 const showRej = $("#showRejected").checked;
 const feed = $("#feed");
 feed.innerHTML = "";
-$("#count").textContent = list.length;
+$("#count").textContent = dated.length;
+$("#undatedCount").textContent = undated.length;
 $("#likeCount").textContent = state.items.length;
 $("#rejCount").textContent = state.rejected.length;
-if(!list.length && !(showRej && state.rejected.length)){ renderEmpty(); return; }
+if(!dated.length && !undated.length && !(showRej && state.rejected.length)){ renderEmpty(); return; }
 const wrapEl = document.createElement("div");
 wrapEl.className = "list";
 const frag = document.createDocumentFragment();
-for(const it of list) frag.appendChild(cardEl(it, false));
+for(const it of dated) frag.appendChild(cardEl(it, false));
+if(undated.length){
+frag.appendChild(sectEl(undated.length));
+for(const it of undated) frag.appendChild(cardEl(it, false));
+}
 if(showRej) for(const r of state.rejected.slice(0, 250)) frag.appendChild(cardEl(r, true));
 wrapEl.appendChild(frag);
 feed.appendChild(wrapEl);
@@ -2631,6 +2722,10 @@ vPaintPool();
 $("#accounts").value = store.get("accounts", "https://my.mail.ru/mail/sceownik/");
 $("#showRejected").checked = store.get("showRejected", false);
 $("#showRejected").onchange = e => { store.set("showRejected", e.target.checked); render(); };
+$("#hideUndated").checked = store.get("hideUndated", false);
+$("#hideUndated").onchange = e => { store.set("hideUndated", e.target.checked); render(); };
+$("#videosOnly").checked = store.get("videosOnly", false);
+$("#videosOnly").onchange = e => { store.set("videosOnly", e.target.checked); render(); };
 $("#cookie").value = store.get("cookie", "");
 $("#cookieSave").onclick = () => { store.set("cookie", $("#cookie").value.trim()); log("cookie stored","s"); };
 $("#cookie").oninput = e => store.set("cookie", e.target.value.trim());
@@ -2647,7 +2742,11 @@ a.href = URL.createObjectURL(blob);
 a.download = "liked-" + Date.now() + ".json";
 a.click();
 };
-["#minAgeH","#maxAgeH","#hideUndated","#sort","#typeFilter"].forEach(s => { $(s).oninput = render; $(s).onchange = render; });
+["#minAgeH","#maxAgeH","#sort"].forEach(s => { $(s).oninput = render; $(s).onchange = render; });
+$("#typeFilter").onchange = () => {
+if($("#typeFilter").value !== "video" && $("#videosOnly").checked){ $("#videosOnly").checked = false; store.set("videosOnly", false); }
+render();
+};
 $("#presets").onclick = e => {
 const b = e.target.closest("button");
 if(!b) return;

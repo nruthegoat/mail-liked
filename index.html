@@ -67,7 +67,6 @@ border-bottom:1px solid var(--acc);color:#ffc9e4}
 #feed[hidden]{display:none}
 .list{max-width:960px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
 
-/* undated section divider */
 .sect{display:flex;align-items:baseline;gap:8px;margin:14px 2px 1px;
 padding-top:12px;border-top:1px dashed #4a3c1c}
 .sectT{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--warn);font-weight:700}
@@ -110,7 +109,6 @@ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:
 .item .u{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#6d5f68;
 white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* post date — 12h local clock, gold under 8h, silver under 24h, pink under 48h */
 .item .when{font-variant-numeric:tabular-nums;font-size:11.5px;color:var(--dim);white-space:nowrap}
 .item .when.g8{color:var(--gold);text-shadow:0 0 6px #ffb80099,0 0 15px #ffb8004d;animation:glowGold 1.9s ease-in-out infinite}
 .item .when.g24{color:var(--silver);text-shadow:0 0 6px #cfd8e399,0 0 15px #cfd8e34d;animation:glowSilver 2.4s ease-in-out infinite}
@@ -331,6 +329,46 @@ background:var(--vwell);border-radius:8px;padding:9px 10px;line-height:1.5}
 #viewVenice .vfoot{display:flex;align-items:center;gap:8px;font-size:10px;color:#5f525a}
 #viewVenice .vfoot button{font-size:10px;padding:1px 6px;border-radius:4px}
 
+/* ================= chrome ================= */
+#viewChrome{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:#0b0b0d}
+#viewChrome[hidden]{display:none}
+#viewChrome .cbar{display:flex;align-items:center;gap:6px;padding:7px 10px;
+background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#viewChrome .cbar button{font-size:12px;padding:5px 9px;border-radius:6px}
+#viewChrome .cbar button.primary{background:var(--acc);border-color:var(--acc);color:#2a0a1a;font-weight:700}
+#viewChrome .cbar button.narrow{padding:5px 7px}
+#viewChrome #cUrl{flex:1;min-width:200px;font-size:12.5px}
+#viewChrome .cstat{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;
+padding:1px 8px;white-space:nowrap}
+#viewChrome .cstat.ok{color:var(--ok);border-color:#1c3a26}
+#viewChrome .cstat.bad{color:var(--bad);border-color:#4a2020}
+#viewChrome .cstat.warn{color:var(--warn);border-color:#4a3c1c}
+#viewChrome .cwrap{flex:1;display:flex;min-height:0;overflow:hidden}
+#viewChrome .cstage{flex:1;overflow-y:auto;overflow-x:hidden;background:#08080a;
+position:relative;outline:none;min-width:0}
+#viewChrome .cstage img{display:block;width:100%;height:auto;cursor:default;
+user-select:none;-webkit-user-drag:none}
+#viewChrome .cstage img[hidden]{display:none}
+#viewChrome .chint{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;
+align-items:center;justify-content:center;text-align:center;color:var(--dim);
+font-size:13px;line-height:1.8;padding:24px}
+#viewChrome .chint b{color:var(--fg)}
+#viewChrome .chint[hidden]{display:none}
+#viewChrome .cdl{width:300px;min-width:300px;border-left:1px solid var(--line);
+background:var(--panel);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+#viewChrome .cdl[hidden]{display:none}
+#viewChrome .cdl h3{font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+color:var(--dim);margin:2px 2px 4px;font-weight:600}
+#viewChrome .dlrow{background:#0c090d;border:1px solid var(--line);border-radius:6px;
+padding:6px 8px;font-size:11.5px;display:flex;flex-direction:column;gap:3px}
+#viewChrome .dlrow .nm{word-break:break-all;color:var(--fg)}
+#viewChrome .dlrow .mt{color:var(--dim);font-size:10.5px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#viewChrome .dlrow a{color:var(--acc);font-weight:700;text-decoration:none}
+#viewChrome .dlrow a:hover{text-decoration:underline}
+#viewChrome .dlrow.bad{border-color:#4a2020}
+#viewChrome .dlrow.bad .mt{color:var(--bad)}
+#viewChrome .cdl .none{font-size:11.5px;color:var(--dim);padding:4px 2px}
+
 @media(max-width:820px){
 body{flex-direction:column;height:auto;overflow:auto}
 aside{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--line)}
@@ -340,6 +378,9 @@ main{overflow:visible} #feed{overflow:visible}
 #viewVenice .vrail{width:100%;min-width:0;border-right:0;border-bottom:1px solid var(--vline);
 max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 #viewVenice .vlog{width:100%;height:70px}
+#viewChrome{min-height:78vh}
+#viewChrome .cwrap{flex-direction:column}
+#viewChrome .cdl{width:100%;min-width:0;border-left:0;border-top:1px solid var(--line);max-height:180px}
 .item .t{width:96px;height:64px}
 .sect{flex-wrap:wrap} .sectH{margin-left:0;width:100%;text-align:left}
 }
@@ -355,7 +396,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v5.6</i>
+<span>loli</span> finder <i>v5.7</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -381,7 +422,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <details id="cookiePanel">
 <summary>Session cookie</summary>
 <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-<p class="hint">Likes are public. A cookie only helps if you hit a login wall or a throttled response.</p>
+<p class="hint">Likes are public. A cookie only helps if you hit a login wall or a throttled response. The chrome tab can take this same cookie with one click.</p>
 <textarea id="cookie" rows="2" placeholder="mra=…; Mpopup=…"></textarea>
 <button id="cookieSave">Store cookie</button>
 </div>
@@ -478,6 +519,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <button class="tab on" id="tabFeed">feed</button>
 <button class="tab" id="tabCollage">collage</button>
 <button class="tab" id="tabVenice">venice</button>
+<button class="tab" id="tabChrome">chrome</button>
 <span style="flex:1"></span>
 <span class="build" id="buildStamp">build</span>
 </div>
@@ -496,7 +538,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <select id="typeFilter" style="width:auto">
 <option value="all">all types</option>
 <option value="video">video only</option>
-<option value="photo">photos only</option>
+<option value="photos only">photos only</option>
 </select>
 </header>
 <div id="feed"></div>
@@ -568,6 +610,35 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 </div>
 </div>
+
+<div id="viewChrome" hidden>
+<div class="cbar">
+<button class="primary" id="cStart">start</button>
+<button class="narrow" id="cBack" title="back">◀</button>
+<button class="narrow" id="cFwd" title="forward">▶</button>
+<button class="narrow" id="cReload" title="reload">⟳</button>
+<input id="cUrl" type="text" placeholder="https://my.mail.ru/…  ·  or type a search">
+<button id="cGo">go</button>
+<span class="cstat" id="cStat">idle</span>
+<span style="flex:1"></span>
+<button id="cCookie" title="push the stored session cookie into the browser">push cookie</button>
+<button id="cSave" title="save the current page html into downloads">save html</button>
+<button id="cDlBtn">downloads <b id="cDlN">0</b></button>
+<button id="cOpenExt" title="open the current url in a real tab">open</button>
+<button id="cClose">kill</button>
+</div>
+<div class="cwrap">
+<div class="cstage" id="cStage" tabindex="0">
+<img id="cShot" alt="" hidden>
+<div class="chint" id="cHint">hit <b>start</b> to boot a chromium instance<br>then type an address and press go — clicks, keys and wheel go straight to the page</div>
+</div>
+<div class="cdl" id="cDlPane" hidden>
+<h3>downloads</h3>
+<div id="cDlList"></div>
+<button id="cDlClear">clear list</button>
+</div>
+</div>
+</div>
 </main>
 <div id="overlay">
 <button class="copybtn">copy</button>
@@ -576,9 +647,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v5.6 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION UNDATED_ORDER */
-const VERSION = "5.6";
-const BUILD = "v5.6-undated-newest-first";
+/* loli-finder-v5.7 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_CONTAINER */
+const VERSION = "5.7";
+const BUILD = "v5.7-chrome";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -658,6 +729,9 @@ L.push(JSON.stringify(diag.env, null, 2));
 L.push("");
 L.push("-- settings --");
 L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, undatedOrder: undOrder(), videosOnly: $("#videosOnly").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, undatedSize: state.items.filter(i => !i.ts).length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
+L.push("");
+L.push("-- chrome --");
+L.push(JSON.stringify({ running: CH.ready, url: $("#cUrl").value, downloads: CH.downloads.length }, null, 2));
 L.push("");
 L.push("-- venice config --");
 L.push(JSON.stringify({ target: V.target, model: V.model, pinned: V.pinned, streaming: V.streaming,
@@ -1226,8 +1300,6 @@ if(a < 45) return Math.round(a) + "d";
 if(a < 730) return Math.round(a/30) + "mo";
 return Math.round(a/365) + "y";
 }
-/* the post's own date when we have it; otherwise the like event stands in as a
-   floor on how old the post is. Undated cards live in their own bottom section. */
 function refTs(it){ return it.ts || it.likeTs || null; }
 function ageHours(it){ const r = refTs(it); return r ? (Date.now() - r) / HOUR : null; }
 function whenText(it){
@@ -1240,8 +1312,6 @@ if(it.ts) return stampTitle(it.ts);
 if(it.likeTs) return "undated — no post date on this card. The target user liked it " + fmtAge(it.likeTs) + " ago, so the post is at least that old.\nlike event: " + stampTitle(it.likeTs);
 return "undated — no post date and no like time on this card";
 }
-/* undated section order. default "desc" = freshest like at the top, i.e. the
-   smallest age first. "asc" is the reverse. Cards with no like time always sink. */
 function undOrder(){ return store.get("undSort", "desc"); }
 function sortUndated(list){
 const asc = undOrder() === "asc";
@@ -1639,9 +1709,6 @@ if(type === "video" && !it.isVideo) return false;
 if(type === "photo" && !it.isPhoto) return false;
 return true;
 }
-/* dated cards honour the sort selector. undated cards are pinned to the bottom of
-   the feed and ordered by like time, freshest like first by default — flip with
-   the button in the section header. */
 function buildFeedLists(){
 const min = parseFloat($("#minAgeH").value) || 0;
 const max = parseFloat($("#maxAgeH").value) || 0;
@@ -1656,8 +1723,6 @@ if(max > 0 && h > max) continue;
 dated.push(it);
 } else {
 if(hide) continue;
-/* the like age is only a floor, so it can never prove a post is too young for
-   min — but it can prove one is past max. */
 if(max > 0 && it.likeTs && ageHours(it) > max) continue;
 undated.push(it);
 }
@@ -1996,22 +2061,26 @@ diagNote("error: " + (e.message || "?"));
 
 /* ---------- views ---------- */
 function showView(which){
-const collage = which === "collage", ven = which === "venice";
+const collage = which === "collage", ven = which === "venice", chr = which === "chrome";
 $("#viewCollage").hidden = !collage;
 $("#viewVenice").hidden = !ven;
-$("#feedBar").hidden = collage || ven;
-$("#feed").hidden = collage || ven;
+$("#viewChrome").hidden = !chr;
+$("#feedBar").hidden = collage || ven || chr;
+$("#feed").hidden = collage || ven || chr;
 $("#tabFeed").classList.toggle("on", which === "feed");
 $("#tabCollage").classList.toggle("on", collage);
 $("#tabVenice").classList.toggle("on", ven);
+$("#tabChrome").classList.toggle("on", chr);
 store.set("view", which);
 if(ven) vOnShow();
+if(chr) cOnShow();
 }
 $("#tabFeed").onclick = () => showView("feed");
 $("#tabCollage").onclick = () => showView("collage");
 $("#tabVenice").onclick = () => showView("venice");
+$("#tabChrome").onclick = () => showView("chrome");
 
-/* ---------- collage ---------- */
+/* ================= collage ================= */
 const stageEl = $("#stage");
 const gridEl = $("#grid");
 const collageEmpty = $("#collageEmpty");
@@ -2299,6 +2368,239 @@ rateVal.textContent = rate + "×";
 applyFit();
 refreshClCount();
 
+/* ================= chrome ================= */
+const CH = { es: null, ready: false, downloads: [], shot: $("#cShot"), hint: $("#cHint"), stage: $("#cStage") };
+
+function cStatus(text, cls){
+const el = $("#cStat");
+el.textContent = text;
+el.className = "cstat" + (cls ? " " + cls : "");
+}
+async function cPost(url, body){
+const r = await fetch(url, {
+method: "POST",
+headers: { "content-type": "application/json" },
+body: JSON.stringify(body || {})
+});
+const j = await r.json().catch(() => ({}));
+if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+return j;
+}
+function cAct(payload){
+if (!CH.ready) return Promise.resolve();
+return cPost("./api/chrome/act", payload).catch(err => cStatus(err.message, "bad"));
+}
+function cConnect(){
+if (CH.es) return;
+CH.es = new EventSource("./api/chrome/stream");
+CH.es.onopen = () => cStatus("live", "ok");
+CH.es.onmessage = ev => {
+let m;
+try{ m = JSON.parse(ev.data); }catch{ return; }
+if (m.t === "frame"){
+CH.shot.src = "data:image/jpeg;base64," + m.d;
+CH.shot.hidden = false;
+CH.hint.hidden = true;
+CH.ready = true;
+}
+else if (m.t === "meta"){
+if (m.url && m.url !== "about:blank") $("#cUrl").value = m.url;
+if (Array.isArray(m.downloads)){ CH.downloads = m.downloads; cPaintDownloads(); }
+cStatus("live", "ok");
+}
+else if (m.t === "dl"){ cUpsertDownload(m.rec); }
+else if (m.t === "dead"){ CH.ready = false; cStatus(m.why || "browser gone", "bad"); CH.shot.hidden = true; CH.hint.hidden = false; }
+};
+CH.es.onerror = () => { cStatus("stream dropped — retrying", "warn"); };
+}
+function cDisconnect(){
+if (CH.es){ CH.es.close(); CH.es = null; }
+}
+function cUpsertDownload(rec){
+if (!rec) return;
+const i = CH.downloads.findIndex(d => d.id === rec.id);
+if (i >= 0) CH.downloads[i] = rec;
+else CH.downloads.unshift(rec);
+cPaintDownloads();
+}
+function fmtBytes(n){
+if (n == null) return "?";
+if (n < 1024) return n + " B";
+if (n < 1048576) return (n/1024).toFixed(1) + " KB";
+return (n/1048576).toFixed(1) + " MB";
+}
+function cPaintDownloads(){
+$("#cDlN").textContent = CH.downloads.length;
+const box = $("#cDlList");
+box.innerHTML = "";
+if (!CH.downloads.length){
+const n = document.createElement("div");
+n.className = "none";
+n.textContent = "nothing yet — anything the page downloads lands here";
+box.appendChild(n);
+return;
+}
+for (const d of CH.downloads){
+const row = document.createElement("div");
+row.className = "dlrow" + (d.state === "failed" ? " bad" : "");
+const nm = document.createElement("div");
+nm.className = "nm";
+nm.textContent = d.name;
+row.appendChild(nm);
+const mt = document.createElement("div");
+mt.className = "mt";
+const when = document.createElement("span");
+when.textContent = new Date(d.ts).toLocaleTimeString();
+mt.appendChild(when);
+if (d.state === "ready"){
+const size = document.createElement("span");
+size.textContent = fmtBytes(d.bytes);
+mt.appendChild(size);
+const a = document.createElement("a");
+a.href = "./api/chrome/dl/" + encodeURIComponent(d.id);
+a.setAttribute("download", d.name);
+a.textContent = "save";
+mt.appendChild(a);
+} else if (d.state === "saving"){
+mt.appendChild(Object.assign(document.createElement("span"), { textContent: "saving…" }));
+} else {
+mt.appendChild(Object.assign(document.createElement("span"), { textContent: d.error || "failed" }));
+}
+row.appendChild(mt);
+box.appendChild(row);
+}
+}
+async function cStart(){
+cStatus("booting chromium…", "warn");
+try{
+await cPost("./api/chrome/start");
+CH.ready = true;
+cConnect();
+cStatus("live", "ok");
+log("chrome started", "s");
+}catch(err){
+cStatus(err.message, "bad");
+log("chrome start failed: " + err.message, "e");
+}
+}
+async function cNav(url){
+if (!url) return;
+cStatus("loading…", "warn");
+try{
+await cPost("./api/chrome/open", { url });
+CH.ready = true;
+cConnect();
+}catch(err){ cStatus(err.message, "bad"); }
+}
+function cCoords(e){
+const r = CH.shot.getBoundingClientRect();
+const nw = CH.shot.naturalWidth || 1280;
+const nh = CH.shot.naturalHeight || 800;
+return {
+x: Math.round((e.clientX - r.left) * (nw / r.width)),
+y: Math.round((e.clientY - r.top) * (nh / r.height))
+};
+}
+function cOnShow(){
+if (!CH.es){
+cPost("./api/chrome/state").then(() => cConnect()).catch(() => {});
+fetch("./api/chrome/state", { cache: "no-store" })
+.then(r => r.json())
+.then(j => {
+if (j.running){ CH.ready = true; cConnect(); if (j.meta && j.meta.url) $("#cUrl").value = j.meta.url; if (j.meta && j.meta.downloads) CH.downloads = j.meta.downloads; cPaintDownloads(); }
+else cStatus("idle", "");
+})
+.catch(() => cStatus("server unreachable", "bad"));
+}
+}
+
+$("#cStart").onclick = () => cStart();
+$("#cGo").onclick = () => cNav($("#cUrl").value.trim());
+$("#cUrl").addEventListener("keydown", e => {
+if (e.key === "Enter"){ e.preventDefault(); cNav($("#cUrl").value.trim()); }
+});
+$("#cBack").onclick = () => cAct({ kind: "back" });
+$("#cFwd").onclick = () => cAct({ kind: "forward" });
+$("#cReload").onclick = () => cAct({ kind: "reload" });
+$("#cClose").onclick = async () => {
+cDisconnect();
+CH.ready = false;
+CH.downloads = [];
+cPaintDownloads();
+CH.shot.hidden = true;
+CH.hint.hidden = false;
+cStatus("idle", "");
+try{ await cPost("./api/chrome/close"); }catch{}
+};
+$("#cOpenExt").onclick = () => {
+const u = $("#cUrl").value.trim();
+if (u) window.open(u, "_blank", "noopener");
+};
+$("#cDlBtn").onclick = () => {
+const pane = $("#cDlPane");
+pane.hidden = !pane.hidden;
+};
+$("#cDlClear").onclick = async () => {
+CH.downloads = [];
+cPaintDownloads();
+try{ await cPost("./api/chrome/clear"); }catch{}
+};
+$("#cSave").onclick = async () => {
+try{
+const j = await cPost("./api/chrome/save");
+log("saved page html → " + j.rec.name, "s");
+cUpsertDownload(j.rec);
+const pane = $("#cDlPane");
+pane.hidden = false;
+}catch(err){ log("save html failed: " + err.message, "e"); }
+};
+$("#cCookie").onclick = async () => {
+const raw = ($("#cookie").value || "").trim();
+if (!raw){ log("no stored cookie — paste one into the Session cookie panel first", "e"); return; }
+const cookies = raw.split(";").map(s => s.trim()).filter(Boolean).map(s => {
+const i = s.indexOf("=");
+return i > 0 ? { name: s.slice(0, i), value: s.slice(i + 1) } : null;
+}).filter(Boolean);
+if (!cookies.length){ log("could not parse the cookie", "e"); return; }
+try{
+const j = await cPost("./api/chrome/cookies", { cookies });
+log("pushed " + j.added + " cookie entries into the browser", "s");
+cAct({ kind: "reload" });
+}catch(err){ log("cookie push failed: " + err.message, "e"); }
+};
+
+CH.stage.addEventListener("mousedown", e => {
+if (!CH.ready || e.button !== 0) return;
+CH.stage.focus();
+const c = cCoords(e);
+cAct({ kind: "click", x: c.x, y: c.y });
+});
+CH.stage.addEventListener("dblclick", e => {
+if (!CH.ready) return;
+const c = cCoords(e);
+cAct({ kind: "dblclick", x: c.x, y: c.y });
+});
+CH.stage.addEventListener("wheel", e => {
+if (!CH.ready) return;
+e.preventDefault();
+const c = cCoords(e);
+cAct({ kind: "wheel", x: c.x, y: c.y, dx: e.deltaX, dy: e.deltaY });
+}, { passive: false });
+CH.stage.addEventListener("keydown", e => {
+if (!CH.ready) return;
+const special = ["Enter","Backspace","Tab","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown","Delete"];
+if (special.includes(e.key)){ e.preventDefault(); cAct({ kind: "key", key: e.key }); return; }
+if (e.key.length === 1 && !e.ctrlKey && !e.metaKey){ e.preventDefault(); cAct({ kind: "type", text: e.key }); }
+});
+CH.stage.addEventListener("paste", e => {
+if (!CH.ready) return;
+const t = (e.clipboardData || window.clipboardData).getData("text");
+if (!t) return;
+e.preventDefault();
+cAct({ kind: "type", text: t });
+});
+cPaintDownloads();
+
 /* ================= venice ================= */
 const V = {
 accounts: [], convo: [], attachments: [], streaming: false, target: 3,
@@ -2308,7 +2610,6 @@ pinned: null, abort: null, lastAcct: null, poll: null, limit: 10
 const MAX_CTX_MSGS = 24;
 const MAX_CTX_CHARS = 14000;
 
-/* venice diagnostics */
 const vd = { t0: Date.now(), events: [], notes: [] };
 const VD_MAX = 400;
 function vEvent(kind, data){

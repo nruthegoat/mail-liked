@@ -1,1064 +1,626 @@
-"use strict";
+#!/usr/bin/env node
+/* loli finder server v7.0 — proxy, pad vault, venice bridge, stealth chrome bridge */
 import http from "node:http";
-import https from "node:https";
 import fs from "node:fs";
+import fsp from "node:fs/promises";
 import path from "node:path";
-import { execFileSync, spawn } from "node:child_process";
+import crypto from "node:crypto";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const SERVER_BUILD = "v6.1-server";
-const PORT = process.env.PORT || 8787;
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const UA_MOBILE = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Mobile Safari/537.36";
-const ALLOW = /(^|\.)(mail\.ru|my\.mail\.ru|foto\.mail\.ru|cdn-vk\.net)$/i;
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PORT = Number(process.env.PORT || 8787);
+const DATA = path.join(HERE, ".data");
+const DL = path.join(DATA, "downloads");
+const PADS = path.join(DATA, "pads");
+const PROFILE = path.join(DATA, "chrome-profile");
+const INDEX = path.join(HERE, "index.html");
+const XV = ":99";
+const UA = process.env.CHROME_UA ||
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
-const VENICE_BASE = process.env.VENICE_BASE || "https://venice.ai";
-const VENICE_CHAT = process.env.VENICE_CHAT_PATH || "/api/chat";
-const VENICE_DAILY = Number(process.env.VENICE_DAILY || 10);
-const STORE_FILE = path.join(ROOT, "venice-accounts.json");
-const PAD_FILE = path.join(ROOT, process.env.PAD_FILE || ".pad.b64");
+for (const d of [DATA, DL, PADS, PROFILE]) fs.mkdirSync(d, { recursive: true });
 
-const DATA_DIR = process.env.DATA_DIR || path.join(ROOT, ".data");
-const DL_DIR = path.join(DATA_DIR, "downloads");
-const DL_INDEX = path.join(DL_DIR, "index.json");
-const PROFILE_DIR = path.join(DATA_DIR, "chrome-profile");
-for (const d of [DATA_DIR, DL_DIR, PROFILE_DIR]) { try{ fs.mkdirSync(d, { recursive: true }); }catch{} }
-
-const CHANNEL = process.env.CHROME_CHANNEL || "chrome";
-const CHROME_TZ = process.env.CHROME_TZ || "Europe/Moscow";
-const CHROME_GEO = { latitude: 55.7558, longitude: 37.6173 };
-const VIEW_W = 1440, VIEW_H = 900;
-const FRAME_MIN_MS = 60;
-const DL_CAP = 300;
-const DISPLAY_BASE = 90;
-
-const padRev = () => { try{ const st = fs.statSync(PAD_FILE); return Math.round(st.mtimeMs) + ":" + st.size; }catch{ return "0:0"; } };
-
-const log = (...a) => console.log(new Date().toISOString(), ...a);
-process.on("uncaughtException", e => log("uncaughtException", (e && e.stack) || e));
-process.on("unhandledRejection", e => log("unhandledRejection", (e && e.stack) || e));
-
-function send(res, status, type, body){
-  if (res.writableEnded || res.destroyed || res.headersSent) return;
-  try{ res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); }
-  catch(e){ log("send failed", e.message); }
-}
-const json = (res, status, obj) => send(res, status, "application/json; charset=utf-8", JSON.stringify(obj));
-
-/* ---------- virtual display ---------- */
-let displayReady = false;
-let xvfbProc = null;
-
-const displaySocket = n => "/tmp/.X11-unix/X" + n;
-
-function pickDisplay(){
-  for (let n = DISPLAY_BASE; n < DISPLAY_BASE + 40; n++){
-    if (fs.existsSync("/tmp/.X" + n + "-lock")) continue;
-    if (fs.existsSync(displaySocket(n))) continue;
-    return n;
-  }
-  return null;
-}
-
-async function ensureDisplay(){
-  if (displayReady) return true;
-  if (process.env.DISPLAY){
-    const n = Number(String(process.env.DISPLAY).replace(/^:/, "").split(".")[0]);
-    if (!isNaN(n) && fs.existsSync(displaySocket(n))){
-      displayReady = true;
-      log("reusing existing DISPLAY " + process.env.DISPLAY);
-      return true;
-    }
-  }
-  const n = pickDisplay();
-  if (n === null){ log("no free X display number"); return false; }
-  let gone = false;
-  let proc;
-  try{
-    proc = spawn("Xvfb", [":" + n, "-screen", "0", VIEW_W + "x" + VIEW_H + "x24", "-nolisten", "tcp", "-ac"], { stdio: "ignore" });
-  }catch(e){ log("Xvfb spawn failed", e.message); return false; }
-  proc.on("error", e => { gone = true; log("Xvfb error", e.message); });
-  proc.on("exit", (code, sig) => { gone = true; if (displayReady) log("Xvfb exited", code || sig); });
-  for (let i = 0; i < 80; i++){
-    if (gone) break;
-    if (fs.existsSync(displaySocket(n))){
-      process.env.DISPLAY = ":" + n;
-      xvfbProc = proc;
-      displayReady = true;
-      log("Xvfb up on :" + n);
-      return true;
-    }
-    await new Promise(r => setTimeout(r, 100));
-  }
-  try{ proc.kill(); }catch{}
-  log("Xvfb did not come up — install it with: sudo apt-get install -y xvfb");
-  return false;
-}
-
-function killDisplay(){
-  if (!xvfbProc) return;
-  try{ xvfbProc.kill("SIGTERM"); }catch{}
-  xvfbProc = null;
-  displayReady = false;
-}
-process.on("exit", killDisplay);
-for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { killDisplay(); process.exit(0); });
-
-/* ---------- mail.ru proxy ---------- */
-function proxy(target, cookie, res, depth = 0){
-  let u;
-  try { u = new URL(target); } catch { return send(res, 400, "text/plain", "bad url"); }
-  if (!ALLOW.test(u.hostname)) return send(res, 400, "text/plain", "host not allowed: " + u.hostname);
-  const mobile = /^m\./i.test(u.hostname);
-  const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
-  const headers = {
-    "user-agent": mobile ? UA_MOBILE : UA,
-    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "accept-language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7",
-    "referer": mobile ? "https://m.my.mail.ru/" : "https://my.mail.ru/",
-    "upgrade-insecure-requests": "1"
-  };
-  if (cookie) headers["cookie"] = cookie;
-  const req = https.request({ hostname: u.hostname, path: u.pathname + u.search, method: "GET", headers, timeout: 30000 });
-  res.on("close", () => { if (!res.writableEnded){ try { req.destroy(); } catch {} } });
-  req.on("response", r => {
-    if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && depth < 4){
-      r.resume();
-      return proxy(new URL(r.headers.location, u).href, cookie, res, depth + 1);
-    }
-    const chunks = [];
-    r.on("data", c => chunks.push(c));
-    r.on("error", e => log("upstream body error", u.hostname, e.message));
-    r.on("end", () => {
-      if (res.writableEnded || res.destroyed) return;
-      try{
-        res.writeHead(r.statusCode, {
-          "content-type": r.headers["content-type"] || "text/html; charset=utf-8",
-          "cache-control": "no-store",
-          "access-control-allow-origin": "*"
-        });
-        res.end(Buffer.concat(chunks));
-      }catch(e){ log("write failed", e.message); }
-    });
-  });
-  req.on("timeout", () => { try { req.destroy(); } catch {} send(res, 504, "text/plain", "upstream timeout"); });
-  req.on("error", e => { if (!res.headersSent) send(res, 502, "text/plain", "upstream error: " + e.message); });
-  res.on("error", e => log("client error", e.message));
-  req.end();
-}
-
-/* ---------- venice account vault ---------- */
-let vault = [];
-try{ vault = JSON.parse(fs.readFileSync(STORE_FILE, "utf8")); }catch{}
-if(!Array.isArray(vault)) vault = [];
-const saveVault = () => { try{ fs.writeFileSync(STORE_FILE, JSON.stringify(vault, null, 2)); } catch(e){ log("vault save failed", e.message); } };
-
-const nid = () => Math.random().toString(36).slice(2, 10);
-const publicView = a => ({
-  id: a.id, label: a.label, kind: a.kind, dead: !!a.dead, exhausted: !!a.exhausted,
-  sentToday: a.dayStart && Date.now() - a.dayStart < 86400000 ? a.sentToday : 0,
-  limit: VENICE_DAILY, created: a.created, lastUsed: a.lastUsed
-});
-
-function rollDay(a){
-  if (!a.dayStart || Date.now() - a.dayStart >= 86400000){
-    a.dayStart = Date.now(); a.sentToday = 0; a.exhausted = false;
-  }
-}
-function usable(a){ rollDay(a); return !a.dead && !a.exhausted && a.sentToday < VENICE_DAILY; }
-function pick(accountId){
-  if (accountId){
-    const pinned = vault.find(a => a.id === accountId);
-    if (pinned && usable(pinned)) return pinned;
-  }
-  const pool = vault.filter(usable).sort((x, y) => (x.lastUsed || 0) - (y.lastUsed || 0));
-  return pool[0] || null;
-}
-
-const readJson = req => new Promise((resolve, reject) => {
-  let b = "";
-  req.on("data", c => { b += c; if (b.length > 40e6) reject(new Error("body too large")); });
-  req.on("end", () => { try{ resolve(b ? JSON.parse(b) : {}); }catch(e){ reject(new Error("bad json")); } });
-  req.on("error", reject);
-});
-
-/* ---------- diagnostics ---------- */
-const INV_MAX = 300, CON_MAX = 80;
-const inv = [], con = [], provisionLog = [];
-const SOLVER_KEY_PRESENT = () => !!process.env.CAPSOLVER_KEY;
-let provisioning = 0, provisionCooldown = 0, lastProvisionError = "";
-
-function vd(kind, data){ inv.push({ t: Date.now(), kind, ...data }); if (inv.length > INV_MAX) inv.shift(); }
-function conEvent(text){
-  const t = String(text).slice(0, 220);
-  const hit = con.find(c => c.text === t);
-  if (hit){ hit.n++; hit.last = Date.now(); return; }
-  con.push({ t: Date.now(), text: t, n: 1 });
-  if (con.length > CON_MAX) con.shift();
-}
-function plog(text, stream){
-  provisionLog.push({ t: Date.now(), stream: stream || "out", text: String(text).slice(0, 500) });
-  if (provisionLog.length > 300) provisionLog.shift();
-}
-const vconfig = () => ({
-  build: SERVER_BUILD, base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
-  solver: SOLVER_KEY_PRESENT(), vaultSize: vault.length,
-  ready: vault.filter(usable).length, provisioning,
-  lastError: lastProvisionError, cooled: Date.now() < provisionCooldown,
-  pad: path.basename(PAD_FILE), padRev: padRev(),
-  dataDir: DATA_DIR, channel: CHANNEL, tz: CHROME_TZ,
-  display: process.env.DISPLAY || "", displayReady
-});
-
-/* ---------- download index ---------- */
-let dlIndex = [];
-try{
-  const raw = JSON.parse(fs.readFileSync(DL_INDEX, "utf8"));
-  if (Array.isArray(raw)) dlIndex = raw.filter(r => r && r.id && r.name);
-}catch{}
-const saveDlIndex = () => {
-  const tmp = DL_INDEX + ".tmp";
-  try{ fs.writeFileSync(tmp, JSON.stringify(dlIndex.slice(0, DL_CAP), null, 2)); fs.renameSync(tmp, DL_INDEX); }
-  catch(e){ log("dl index save failed", e.message); }
+const json = (res, code, obj) => {
+  const b = JSON.stringify(obj);
+  res.writeHead(code, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" });
+  res.end(b);
 };
-const dlPath = rec => path.join(DL_DIR, rec.id + "-" + rec.name);
-function dlPush(rec){
-  dlIndex.unshift(rec);
-  while (dlIndex.length > DL_CAP){
-    const drop = dlIndex.pop();
-    try{ fs.unlinkSync(dlPath(drop)); }catch{}
-  }
-  saveDlIndex();
-}
-function dlDrop(id){
-  const i = dlIndex.findIndex(r => r.id === id);
-  if (i < 0) return false;
-  const [rec] = dlIndex.splice(i, 1);
-  try{ fs.unlinkSync(dlPath(rec)); }catch{}
-  saveDlIndex();
-  return true;
-}
-function sweepDownloads(){
-  const keep = new Set(dlIndex.map(r => path.basename(dlPath(r))));
-  try{
-    for (const f of fs.readdirSync(DL_DIR)){
-      if (f === "index.json" || f === "index.json.tmp") continue;
-      if (!keep.has(f)) { try{ fs.unlinkSync(path.join(DL_DIR, f)); }catch{} }
-    }
-  }catch{}
-}
-sweepDownloads();
+const readBody = (req, limit = 8e6) => new Promise((ok, no) => {
+  let n = 0; const c = [];
+  req.on("data", d => { n += d.length; if (n > limit) { no(new Error("body too large")); req.destroy(); } else c.push(d); });
+  req.on("end", () => ok(Buffer.concat(c).toString("utf8")));
+  req.on("error", no);
+});
+const parseJson = s => { try { return JSON.parse(s || "{}"); } catch { return {}; } };
+const safeId = s => /^[\w-]{1,60}$/.test(String(s || ""));
 
-/* ---------- chat ---------- */
-async function veniceChat(req, res){
-  let body;
-  try{ body = await readJson(req); }catch(e){ return json(res, 400, { error: e.message }); }
-  const messages = Array.isArray(body.messages) ? body.messages : [];
-  if (!messages.length) return json(res, 400, { error: "no messages" });
-  const model = body.model || "venice-uncensored-1-2";
-
-  vd("request", {
-    model, msgs: messages.length,
-    chars: messages.reduce((n, m) => n + (m.content || "").length, 0),
-    imgs: messages.reduce((n, m) => n + (m.images ? m.images.length : 0), 0),
-    pinned: body.accountId || null
-  });
-
-  let rotated = false;
-  let lastError = "no accounts with quota";
-  for (let attempt = 0; attempt < 4; attempt++){
-    const acct = pick(body.accountId);
-    if (!acct) break;
-    rollDay(acct);
-    const t0 = Date.now();
-    let up;
-    try{
-      up = await fetch(VENICE_BASE + VENICE_CHAT, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "accept": "text/event-stream, application/json",
-          "cookie": acct.cookie,
-          "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",
-          "origin": VENICE_BASE,
-          "referer": VENICE_BASE + "/chat"
-        },
-        body: JSON.stringify({
-          requestId: nid(),
-          model,
-          messages: messages.map(m => ({
-            role: m.role,
-            content: m.images && m.images.length
-              ? [{ type: "text", text: m.content || "" },
-                 ...m.images.map(u => ({ type: "image_url", image_url: { url: u } }))]
-              : (m.content || "")
-          })),
-          stream: true, temperature: 0.7, topP: 0.9, maxTokens: 4096, stripThinkingResponse: false
-        })
-      });
-    }catch(e){
-      lastError = "upstream: " + e.message;
-      vd("fetch-error", { acct: acct.id, err: e.message });
-      await new Promise(r => setTimeout(r, 600));
-      continue;
-    }
-
-    const ctype = up.headers.get("content-type") || "";
-    if (up.status === 401 || up.status === 403){
-      acct.dead = true; saveVault();
-      lastError = "account dead (" + up.status + ")";
-      vd("dead", { acct: acct.id, status: up.status });
-      log("venice", acct.id, "dead", up.status);
-      continue;
-    }
-    if (up.status === 429 || up.status === 402){
-      acct.exhausted = true; acct.sentToday = VENICE_DAILY; saveVault();
-      lastError = "account spent (" + up.status + ")";
-      vd("spent", { acct: acct.id, status: up.status });
-      log("venice", acct.id, "spent", up.status);
-      continue;
-    }
-    if (!up.ok){
-      const errText = await up.text().catch(() => "");
-      lastError = "HTTP " + up.status + " " + errText.slice(0, 160);
-      vd("upstream-error", { acct: acct.id, status: up.status, ctype, body: errText.slice(0, 600) });
-      if (/text\/html/.test(ctype)) vd("contract-mismatch", { why: "html body on error", status: up.status });
-      continue;
-    }
-    if (/text\/html/.test(ctype)) vd("contract-mismatch", { why: "200 text/html — likely a page, not the API", path: VENICE_CHAT });
-
-    res.writeHead(200, {
-      "content-type": ctype || "text/event-stream; charset=utf-8",
-      "cache-control": "no-store",
-      "x-venice-account": acct.label || acct.id,
-      "x-venice-rotated": rotated ? "1" : "0"
+/* ------------------------------------------------------------------ fetch proxy */
+async function handleFetch(req, res, u) {
+  const target = u.searchParams.get("url");
+  if (!target) return json(res, 400, { error: "url required" });
+  if (!/^https?:/i.test(target)) return json(res, 400, { error: "http(s) only" });
+  const cookie = req.headers["x-mr-cookie"] || "";
+  try {
+    const r = await fetch(target, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(35000),
+      headers: {
+        "user-agent": UA,
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "accept-language": "ru,en-US;q=0.8,en;q=0.7",
+        ...(cookie ? { cookie } : {})
+      }
     });
-
-    acct.sentToday += 1;
-    acct.lastUsed = Date.now();
-    if (acct.sentToday >= VENICE_DAILY) acct.exhausted = true;
-    saveVault();
-    vd("served", { acct: acct.id, status: 200, ctype, rotated });
-
-    let bytes = 0, first = true;
-    try{
-      for await (const chunk of up.body){
-        if (first){ vd("first-bytes", { head: Buffer.from(chunk).toString("utf8").slice(0, 240) }); first = false; }
-        bytes += chunk.length;
-        res.write(chunk);
-      }
-    }catch(e){ vd("stream-broke", { err: e.message, bytes }); log("stream broke", e.message); }
-    vd("stream-end", { bytes, acct: acct.id, ms: Date.now() - t0 });
-    res.end();
-    log("venice", acct.id, "served", messages.length, "msgs in", Date.now() - t0, "ms");
-    return;
+    const body = await r.text();
+    res.writeHead(r.status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "access-control-allow-origin": "*" });
+    res.end(body);
+  } catch (e) {
+    json(res, 502, { error: e.message });
   }
-  vd("gave-up", { err: lastError });
-  json(res, 429, { error: lastError });
 }
 
-/* ---------- provisioning ---------- */
-const PROVISION_MAX = 2, PROVISION_TIMEOUT = 90000, PROVISION_COOLDOWN = 20000, STEP = 3500;
-const CLICKABLE = "button, a, [role=button], [role=link], input[type=submit], [class*=wallet], [class*=provider], [class*=sso]";
+/* ------------------------------------------------------------------ pad vault */
+const padPath = id => path.join(PADS, id + ".b64");
+const padRev = s => crypto.createHash("sha1").update(s).digest("hex").slice(0, 12);
 
-async function inventory(page, step){
-  try{
-    const r = await page.evaluate(sel => {
-      const out = [];
-      let i = 0;
-      for (const el of document.querySelectorAll(sel)){
-        if (i++ > 150) break;
-        const label = (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ");
-        if (!label || label.length > 90) continue;
-        const vis = el.offsetParent !== null || el.getClientRects().length;
-        out.push([el.tagName.toLowerCase(), el.getAttribute("role") || "-", vis ? "vis" : "hid",
-          (el.className || "").toString().slice(0, 50), label.slice(0, 70)].join(" | "));
-      }
-      return { url: location.href, items: out };
-    }, CLICKABLE);
-    vd("inventory", { step, url: r.url, n: r.items.length, items: r.items.slice(0, 70) });
-    return r;
-  }catch(e){ vd("inventory", { step, err: e.message }); return { url: "?", items: [] }; }
+async function padGet(res, id) {
+  if (!safeId(id)) return json(res, 400, { error: "bad id" });
+  try {
+    const blob = await fsp.readFile(padPath(id), "utf8");
+    json(res, 200, { blob, rev: padRev(blob) });
+  } catch {
+    json(res, 200, { blob: null, rev: "" });
+  }
+}
+async function padPut(req, res, id) {
+  if (!safeId(id)) return json(res, 400, { error: "bad id" });
+  const { blob, baseRev } = parseJson(await readBody(req));
+  if (typeof blob !== "string") return json(res, 400, { error: "blob required" });
+  let cur = "";
+  try { cur = await fsp.readFile(padPath(id), "utf8"); } catch {}
+  const rev = padRev(cur);
+  if (cur && baseRev !== undefined && baseRev !== "" && baseRev !== rev) return json(res, 409, { error: "conflict", rev });
+  await fsp.writeFile(padPath(id), blob);
+  json(res, 200, { rev: padRev(blob) });
+}
+async function padList(res) {
+  const out = [];
+  for (const f of await fsp.readdir(PADS).catch(() => [])) {
+    if (!f.endsWith(".b64")) continue;
+    const st = await fsp.stat(path.join(PADS, f)).catch(() => null);
+    if (st) out.push({ id: f.slice(0, -4), bytes: st.size, mtime: st.mtimeMs });
+  }
+  json(res, 200, { pads: out });
 }
 
-async function clickAny(page, pattern, label){
-  try{
-    const hit = await page.evaluate(([sel, src]) => {
-      const re = new RegExp(src, "i");
-      const els = [...document.querySelectorAll(sel)];
-      const el = els.find(e => re.test(e.innerText || e.value || e.getAttribute("aria-label") || ""));
-      if (!el) return null;
-      el.scrollIntoView({ block: "center" });
-      el.click();
-      return (el.innerText || el.value || "").trim().slice(0, 60);
-    }, [CLICKABLE, pattern.source]);
-    vd("provision-click", { label, hit });
-    plog("click " + label + " → " + (hit || "MISS"));
-    return hit;
-  }catch(e){ vd("provision-click", { label, err: e.message }); return null; }
+/* ------------------------------------------------------------------ venice */
+const VFILE = path.join(DATA, "venice.json");
+const VLIMIT = 10;
+let vState = { accounts: [], lastError: null };
+try { vState = { ...vState, ...JSON.parse(fs.readFileSync(VFILE, "utf8")) }; } catch {}
+const vSave = () => fsp.writeFile(VFILE, JSON.stringify(vState, null, 2)).catch(() => {});
+const vReady = () => vState.accounts.filter(a => !a.dead && !a.exhausted);
+const vToday = () => new Date().toISOString().slice(0, 10);
+for (const a of vState.accounts) {
+  if (a.day !== vToday()) { a.day = vToday(); a.sentToday = 0; a.exhausted = false; }
+}
+const vPick = pinned => {
+  if (pinned) { const p = vState.accounts.find(a => a.id === pinned); if (p && !p.dead) return p; }
+  return vReady().sort((a, b) => (a.sentToday || 0) - (b.sentToday || 0))[0] || null;
+};
+async function vProvision(want) {
+  const pool = (process.env.VENICE_KEYS || "").split(/[,\s]+/).filter(Boolean);
+  const have = new Set(vState.accounts.map(a => a.key));
+  let started = 0;
+  for (const k of pool) {
+    if (started >= want) break;
+    if (have.has(k)) continue;
+    vState.accounts.push({ id: crypto.randomBytes(4).toString("hex"), kind: "key", key: k, label: "key " + k.slice(0, 6), sentToday: 0, day: vToday(), limit: VLIMIT, lastUsed: null, dead: false, exhausted: false });
+    started++;
+  }
+  if (!started && !pool.length) vState.lastError = "no VENICE_KEYS in env — provision adds nothing until you set some";
+  else if (started) vState.lastError = null;
+  if (started) await vSave();
+  return { started, cooled: false, lastError: vState.lastError };
 }
 
-async function shot(page, name){
-  try{ await page.screenshot({ path: path.join(ROOT, name), fullPage: true }); }catch(e){}
+async function vChat(req, res) {
+  const { model, messages, accountId } = parseJson(await readBody(req));
+  if (!Array.isArray(messages) || !messages.length) return json(res, 400, { error: "messages required" });
+  const acct = vPick(accountId);
+  if (!acct) return json(res, 503, { error: "no venice account — add a key or set VENICE_KEYS" });
+  const target = process.env.VENICE_CHAT_PATH || "https://api.venice.ai/api/v1/chat/completions";
+  const payload = { model: model || "venice-uncensored-1-2", messages: messages.map(m => ({ role: m.role, content: m.content })), stream: true };
+  const headers = { "content-type": "application/json", accept: "text/event-stream", "user-agent": UA };
+  if (acct.kind === "wallet") headers.authorization = "Bearer " + acct.key; else headers.authorization = "Bearer " + acct.key;
+  let upstream;
+  try {
+    upstream = await fetch(target, { method: "POST", headers, body: JSON.stringify(payload) });
+  } catch (e) {
+    vState.lastError = "upstream: " + e.message; await vSave();
+    return json(res, 502, { error: vState.lastError });
+  }
+  if (!upstream.ok) {
+    const t = await upstream.text().catch(() => "");
+    vState.lastError = "HTTP " + upstream.status + " " + t.slice(0, 200);
+    if (upstream.status === 401 || upstream.status === 429) { acct.dead = upstream.status === 401; acct.exhausted = upstream.status === 429; }
+    await vSave();
+    return json(res, upstream.status, { error: vState.lastError });
+  }
+  acct.sentToday = (acct.sentToday || 0) + 1;
+  acct.day = vToday();
+  acct.lastUsed = Date.now();
+  if (acct.sentToday >= (acct.limit || VLIMIT)) acct.exhausted = true;
+  await vSave();
+  res.writeHead(200, {
+    "content-type": upstream.headers.get("content-type") || "text/event-stream",
+    "cache-control": "no-store",
+    "x-venice-account": acct.label || acct.id,
+    "x-venice-rotated": accountId && accountId !== acct.id ? "1" : "0"
+  });
+  if (!upstream.body) return res.end();
+  const rd = upstream.body.getReader();
+  for (;;) {
+    const { done, value } = await rd.read();
+    if (done) break;
+    res.write(Buffer.from(value));
+  }
+  res.end();
 }
 
-async function solveTurnstile(sitekey, url){
-  const key = process.env.CAPSOLVER_KEY;
-  if (!key) return null;
-  try{
-    const create = await fetch("https://api.capsolver.com/createTask", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ clientKey: key, task: { type: "AntiTurnstileTaskProxyLess", websiteURL: url, websiteKey: sitekey } })
-    }).then(r => r.json());
-    if (!create.taskId){ vd("solver-error", { why: "no taskId", res: create }); return null; }
-    for (let i = 0; i < 40; i++){
-      await new Promise(r => setTimeout(r, 1500));
-      const r = await fetch("https://api.capsolver.com/getTaskResult", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ clientKey: key, taskId: create.taskId })
-      }).then(x => x.json());
-      if (r.status === "ready") return r.solution?.token || null;
-      if (r.status === "failed"){ vd("solver-error", { why: "task failed", res: r }); return null; }
-    }
-    vd("solver-error", { why: "timeout" });
-  }catch(e){ vd("solver-error", { err: e.message }); }
+/* ------------------------------------------------------------------ chrome bridge */
+const CH = {
+  proc: null, cdp: null, running: false, display: "", displayReady: false,
+  tabs: [], active: null, downloads: new Map(), clients: new Set(),
+  sessions: new Map(), proxy: process.env.CHROME_PROXY || ""
+};
+
+const STEALTH_JS = `(() => {
+  try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); } catch (e) {}
+  try { window.chrome = window.chrome || {}; window.chrome.runtime = window.chrome.runtime || {}; } catch (e) {}
+  try {
+    Object.defineProperty(Navigator.prototype, "languages", { get: () => ["en-US", "en"] });
+    Object.defineProperty(Navigator.prototype, "language", { get: () => "en-US" });
+  } catch (e) {}
+  try {
+    const mk = (n, f) => { const o = Object.create(Plugin.prototype); Object.defineProperty(o, "name", { value: n }); Object.defineProperty(o, "filename", { value: f }); return o; };
+    const list = [mk("PDF Viewer", "internal-pdf-viewer"), mk("Chrome PDF Viewer", "internal-pdf-viewer"), mk("Chromium PDF Viewer", "internal-pdf-viewer")];
+    Object.defineProperty(Navigator.prototype, "plugins", { get: () => list });
+    Object.defineProperty(Navigator.prototype, "mimeTypes", { get: () => [] });
+  } catch (e) {}
+  try {
+    const q = navigator.permissions.query.bind(navigator.permissions);
+    navigator.permissions.query = p => (p && p.name === "notifications") ? Promise.resolve({ state: Notification.permission, onchange: null }) : q(p);
+  } catch (e) {}
+  try {
+    const gp = WebGLRenderingContext.prototype.getParameter;
+    WebGLRenderingContext.prototype.getParameter = function (p) {
+      if (p === 37445) return "Intel Inc.";
+      if (p === 37446) return "Intel Iris OpenGL Engine";
+      return gp.call(this, p);
+    };
+  } catch (e) {}
+})();`;
+
+function chromeBin() {
+  if (process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) return process.env.CHROME_BIN;
+  for (const b of ["google-chrome-stable", "google-chrome", "chromium", "chromium-browser"]) {
+    const r = spawnSync("which", [b], { encoding: "utf8" });
+    if (r.status === 0 && r.stdout.trim()) return r.stdout.trim();
+  }
   return null;
 }
+const displayLive = () => fs.existsSync("/tmp/.X11-unix/X" + XV.slice(1));
 
-function attachConsole(page){
-  page.on("console", m => { if (m.type() === "error") conEvent(m.text()); });
-  page.on("pageerror", e => conEvent("pageerror: " + e.message));
-}
-
-async function provisionOne(){
-  const { chromium } = await import("playwright");
-  const { Wallet } = await import("ethers");
-  const wallet = Wallet.createRandom();
-  vd("provision-addr", { addr: wallet.address });
-
-  await ensureDisplay();
-  const browser = await chromium.launch({
-    headless: !displayReady,
-    channel: CHANNEL === "chrome" ? "chrome" : undefined,
-    args: ["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-dev-shm-usage"]
-  });
-  const kill = setTimeout(() => { try{ browser.close(); }catch{} }, PROVISION_TIMEOUT);
-  let closed = false;
-
-  try{
-    const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36", viewport: { width: 1280, height: 900 }, locale: "en-US", timezoneId: CHROME_TZ });
-    ctx.on("close", () => { closed = true; });
-
-    await ctx.addInitScript(`
-      window.__vnAddr = "${wallet.address}";
-      const fire = (n, a) => { try{ (window.ethereum._handlers[n] || []).forEach(f => f(a)); }catch(e){} };
-      window.ethereum = {
-        isMetaMask: true, isConnected(){ return true; }, _handlers: {},
-        on(n, f){ (this._handlers[n] = this._handlers[n] || []).push(f); },
-        removeListener(n, f){ this._handlers[n] = (this._handlers[n] || []).filter(x => x !== f); },
-        removeAllListeners(){ this._handlers = {}; },
-        async request({ method, params }){
-          if (method === "eth_requestAccounts"){
-            setTimeout(() => { fire("connect", { chainId: "0x1" }); fire("accountsChanged", [window.__vnAddr]); }, 0);
-            return [window.__vnAddr];
-          }
-          if (method === "eth_accounts") return [window.__vnAddr];
-          if (method === "eth_chainId") return "0x1";
-          if (method === "net_version") return "1";
-          if (method === "eth_blockNumber") return "0x1";
-          if (method === "personal_sign" || method === "eth_sign") return await window.__vnSign(params[0]);
-          if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
-          if (method === "wallet_getCapabilities") return {};
-          return null;
-        }
-      };
-      window.__isInjected = true;
-    `);
-    await ctx.exposeFunction("__vnSign", m => wallet.signMessage(m));
-
-    const page = await ctx.newPage();
-    attachConsole(page);
-    ctx.on("page", attachConsole);
-
-    let reached = null;
-    for (const entry of ["/sign-up", "/sign-in"]){
-      if (closed) break;
-      await page.goto(VENICE_BASE + entry, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
-      await page.waitForTimeout(STEP);
-      await clickAny(page, /accept all|accept|agree|got it|allow all|^ok$/i, "consent");
-      await page.waitForTimeout(800);
-      await inventory(page, "entry" + entry);
-      await shot(page, "provision-step1.png");
-      if (await clickAny(page, /wallet|web3|crypto|ethereum|metamask/i, "wallet-entry")){ reached = entry; break; }
-    }
-    if (!reached){
-      await shot(page, "provision-fail.png");
-      plog("no wallet entry on sign-up or sign-in", "err");
-      return null;
-    }
-    await page.waitForTimeout(STEP);
-    await inventory(page, "after-entry");
-    await shot(page, "provision-step2.png");
-
-    await clickAny(page, /browser wallet|injected|browser extension|metamask|browser|extension/i, "provider");
-    await page.waitForTimeout(STEP);
-    await inventory(page, "after-provider");
-    await shot(page, "provision-step3.png");
-
-    await clickAny(page, /^(sign|sign in|verify|continue|approve|confirm|authorize)$/i, "confirm");
-    await page.waitForTimeout(STEP);
-
-    const sitekey = await page.evaluate(() => {
-      const el = document.querySelector("[data-sitekey], .cf-turnstile");
-      return el && el.getAttribute("data-sitekey");
-    }).catch(() => null);
-    if (sitekey){
-      vd("provision-turnstile", { sitekey });
-      const token = await solveTurnstile(sitekey, page.url());
-      if (token){
-        await page.evaluate(t => {
-          const input = document.querySelector('[name="cf-turnstile-response"]');
-          if (input){ input.value = t; input.dispatchEvent(new Event("change", { bubbles: true })); }
-        }, token).catch(() => {});
-        vd("provision-token", { ok: true });
-        await page.waitForTimeout(STEP);
-      } else vd("provision-token", { ok: false });
-    }
-
-    for (let i = 0; i < 18; i++){
-      if (closed) break;
-      await new Promise(r => setTimeout(r, 1500));
-      const cookies = await ctx.cookies(VENICE_BASE).catch(() => null);
-      if (!cookies) break;
-      const url = page.url();
-      if (cookies.length >= 2 && !/sign-(in|up)/.test(url)){
-        vd("provision-ok-url", { url });
-        return cookies.map(c => `${c.name}=${c.value}`).join("; ");
-      }
-    }
-    await shot(page, "provision-fail.png");
-    await inventory(page, "final");
-    plog("no session — see provision-fail.png + step shots", "err");
-    return null;
-  } finally {
-    clearTimeout(kill);
-    if (!closed) { try{ await browser.close(); }catch{} }
+async function ensureXvfb() {
+  if (displayLive()) { CH.display = XV; CH.displayReady = true; return; }
+  const r = spawnSync("which", ["Xvfb"], { encoding: "utf8" });
+  if (r.status !== 0) { CH.display = ""; CH.displayReady = false; throw new Error("Xvfb not installed — run the apt line"); }
+  spawn("Xvfb", [XV, "-screen", "0", "1440x900x24", "-nolisten", "tcp"], { detached: true, stdio: "ignore" }).unref();
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r2 => setTimeout(r2, 150));
+    if (displayLive()) { CH.display = XV; CH.displayReady = true; return; }
   }
+  throw new Error("Xvfb did not come up");
 }
 
-function provision(want){
-  if (Date.now() < provisionCooldown) return 0;
-  const need = Math.max(0, Math.min(want || 1, PROVISION_MAX - provisioning));
-  for (let i = 0; i < need; i++){
-    provisioning++;
-    plog("job start (" + provisioning + " in flight)");
-    provisionOne()
-      .then(cookie => {
-        if (!cookie){
-          vd("provision-fail", { why: "no session established" });
-          plog("no session established", "err");
-          lastProvisionError = "no session established";
-          provisionCooldown = Date.now() + PROVISION_COOLDOWN;
-          return;
-        }
-        const acct = {
-          id: nid(), label: "wallet-" + nid(), kind: "wallet", cookie,
-          created: Date.now(), lastUsed: 0, sentToday: 0, dayStart: Date.now(),
-          dead: false, exhausted: false
-        };
-        vault.push(acct); saveVault();
-        vd("provision-ok", { id: acct.id, total: vault.length });
-        plog("ok — " + acct.id + " (" + vault.length + " total)");
-        log("provision ok", vault.length, "total");
-        lastProvisionError = ""; provisionCooldown = 0;
-      })
-      .catch(e => {
-        vd("provision-fail", { err: e.message });
-        plog("failed: " + e.message, "err");
-        lastProvisionError = e.message;
-        provisionCooldown = Date.now() + PROVISION_COOLDOWN;
-        log("provision failed", e.message);
-      })
-      .finally(() => { provisioning--; });
-  }
-  return need;
+let WSImpl = null;
+async function wsCtor() {
+  if (WSImpl) return WSImpl;
+  if (globalThis.WebSocket) { WSImpl = globalThis.WebSocket; return WSImpl; }
+  const mod = await import("ws");
+  WSImpl = mod.default || mod.WebSocket;
+  return WSImpl;
 }
 
-async function inspectPage(){
-  const { chromium } = await import("playwright");
-  await ensureDisplay();
-  const browser = await chromium.launch({ headless: !displayReady, args: ["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-dev-shm-usage"] });
-  try{
-    const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36", viewport: { width: 1280, height: 900 }, locale: "en-US", timezoneId: CHROME_TZ });
-    await ctx.addInitScript("window.ethereum = { isMetaMask: true, async request(){ return null; }, on(){}, removeListener(){} };");
-    const page = await ctx.newPage();
-    attachConsole(page);
-    const out = [];
-    for (const entry of ["/sign-up", "/sign-in"]){
-      await page.goto(VENICE_BASE + entry, { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
-      await page.waitForTimeout(3000);
-      const r = await inventory(page, "inspect" + entry);
-      out.push({ entry, ...r });
-      await shot(page, "inspect" + entry.replace(/\//g, "-") + ".png");
-    }
-    return out;
-  } finally { try{ await browser.close(); }catch{} }
-}
-
-/* ================= chrome container ================= */
-let CH = null;
-
-const safeName = s => String(s || "file").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "file";
-
-function absUrl(v){
-  const s = String(v || "").trim();
-  if (!s) return "about:blank";
-  if (/^(https?|about|data|file):/i.test(s)) return s;
-  if (/^[\w.\-]+\.[a-z]{2,}([/:?#]|$)/i.test(s)) return "https://" + s;
-  return "https://duckduckgo.com/?q=" + encodeURIComponent(s);
-}
-
-function chBroadcast(msg){
-  if (!CH) return;
-  const line = "data: " + JSON.stringify(msg) + "\n\n";
-  for (const res of CH.sse){ try { res.write(line); } catch {} }
-}
-
-const activePage = s => (s && s.active ? s.pages.get(s.active) : null);
-
-async function chMeta(){
-  if (!CH) return { url: "", title: "", running: false, mode: "", display: process.env.DISPLAY || "", displayReady, downloads: dlIndex.slice(0, 60), tabs: [], active: null };
-  let title = "";
-  const p = activePage(CH);
-  if (p){ try { title = await p.title(); } catch {} }
-  return { url: p ? p.url() : "", title, running: true, mode: CH.mode, display: process.env.DISPLAY || "", displayReady, downloads: dlIndex.slice(0, 60), tabs: chTabs(), active: CH.active };
-}
-
-function chTabs(){
-  if (!CH) return [];
-  return CH.order.map(id => {
-    const p = CH.pages.get(id);
-    return { id, url: p ? p.url() : "", title: CH.titles.get(id) || "" };
-  });
-}
-function chSendTabs(){ chBroadcast({ t: "tabs", tabs: chTabs(), active: CH ? CH.active : null }); }
-
-async function engineVersion(){
-  const { chromium } = await import("playwright");
-  const bins = [process.env.CHROME_BIN, "google-chrome-stable", "google-chrome"].filter(Boolean);
-  for (const b of bins){
-    try{
-      const out = execFileSync(b, ["--version"], { encoding: "utf8", timeout: 8000 });
-      const m = /(\d+\.\d+\.\d+\.\d+)/.exec(out);
-      if (m) return m[1];
-    }catch{}
-  }
-  try{
-    const out = execFileSync(chromium.executablePath(), ["--version"], { encoding: "utf8", timeout: 8000 });
-    const m = /(\d+\.\d+\.\d+\.\d+)/.exec(out);
-    if (m) return m[1];
-  }catch{}
-  return "141.0.0.0";
-}
-
-async function chRegister(page){
-  const s = CH;
-  if (!s || s.pages.has(page)) return;
-  const id = nid();
-  s.pages.set(id, page);
-  s.order.push(id);
-  if (!s.active) s.active = id;
-
-  page.on("download", async d => {
-    const rec = { id: nid(), name: safeName(d.suggestedFilename()), url: d.url(), ts: Date.now(), state: "saving", bytes: 0 };
-    dlPush(rec);
-    chBroadcast({ t: "dl", rec });
-    try{
-      await d.saveAs(dlPath(rec));
-      try { rec.bytes = fs.statSync(dlPath(rec)).size; } catch {}
-      rec.state = "ready";
-      log("download", rec.name, rec.bytes);
-    }catch(e){ rec.state = "failed"; rec.error = e.message; log("download failed", e.message); }
-    saveDlIndex();
-    chBroadcast({ t: "dl", rec });
-  });
-
-  const sync = async () => {
-    try{ s.titles.set(id, (await page.title()).slice(0, 120)); }catch{}
-    chSendTabs();
-    if (s.active === id) chBroadcast({ t: "meta", url: page.url(), mode: s.mode, display: process.env.DISPLAY || "", displayReady });
-  };
-  page.on("framenavigated", f => { if (f === page.mainFrame()) sync(); });
-  page.on("load", sync);
-  page.on("crash", () => chBroadcast({ t: "dead", why: "page crashed" }));
-
-  page.on("close", () => {
-    if (!CH || CH !== s) return;
-    s.pages.delete(id);
-    s.order = s.order.filter(x => x !== id);
-    s.titles.delete(id);
-    try{ s.cdp.get(id)?.detach(); }catch{}
-    s.cdp.delete(id);
-    if (s.active === id){
-      s.active = s.order[0] || null;
-      const next = activePage(s);
-      if (next) next.bringToFront().catch(() => {});
-      else chNewTab().catch(() => {});
-    }
-    chSendTabs();
-  });
-
-  try{
-    const cdp = await s.ctx.newCDPSession(page);
-    s.cdp.set(id, cdp);
-    cdp.on("Page.screencastFrame", ev => {
-      try { cdp.send("Page.screencastFrameAck", { sessionId: ev.sessionId }); } catch {}
-      if (s.active !== id) return;
-      const now = Date.now();
-      if (now - s.last < FRAME_MIN_MS) return;
-      s.last = now;
-      chBroadcast({ t: "frame", d: ev.data });
+class CDP {
+  constructor(url) { this.url = url; this.n = 0; this.wait = new Map(); this.handlers = new Map(); }
+  async connect() {
+    const WS = await wsCtor();
+    await new Promise((ok, no) => {
+      this.ws = new WS(this.url);
+      this.ws.addEventListener("open", ok, { once: true });
+      this.ws.addEventListener("error", () => no(new Error("cdp socket failed")), { once: true });
     });
-    await cdp.send("Page.enable");
-    await cdp.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: VIEW_W, maxHeight: VIEW_H });
-  }catch(e){ log("screencast failed", e.message); }
-
-  chSendTabs();
-  if (s.active === id) chBroadcast({ t: "meta", url: page.url(), mode: s.mode, display: process.env.DISPLAY || "", displayReady });
-}
-
-async function chNewTab(url){
-  if (!CH) throw new Error("no browser");
-  const page = await CH.ctx.newPage();
-  await chRegister(page);
-  if (url) await page.goto(absUrl(url), { waitUntil: "domcontentloaded", timeout: 45000 }).catch(() => {});
-  await chActivate(CH, CH.active);
-  return page;
-}
-
-async function chActivate(s, id){
-  if (!s || !s.pages.has(id)) return;
-  s.active = id;
-  const p = s.pages.get(id);
-  try{ await p.bringToFront(); }catch{}
-  try{ await s.cdp.get(id)?.send("Page.startScreencast", { format: "jpeg", quality: 70, maxWidth: VIEW_W, maxHeight: VIEW_H }); }catch{}
-  chSendTabs();
-  chBroadcast({ t: "meta", url: p.url(), mode: s.mode, display: process.env.DISPLAY || "", displayReady });
-}
-
-async function chStart(){
-  if (CH && CH.ctx){ try{ CH.ctx.pages(); return CH; }catch{ CH = null; } }
-  let chromium;
-  try { ({ chromium } = await import("playwright")); }
-  catch (e){ throw new Error("playwright is not installed — run: npm i playwright && npx playwright install --with-deps chromium"); }
-
-  const haveDisplay = await ensureDisplay();
-  const ver = await engineVersion();
-  const ua = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${ver} Safari/537.36`;
-  const baseOpts = {
-    viewport: null, acceptDownloads: true, locale: "ru-RU", timezoneId: CHROME_TZ,
-    geolocation: CHROME_GEO, permissions: ["geolocation"], userAgent: ua, ignoreHTTPSErrors: true,
-    args: [
-      "--disable-blink-features=AutomationControlled",
-      "--no-sandbox", "--disable-dev-shm-usage",
-      "--window-size=" + VIEW_W + "," + VIEW_H,
-      "--window-position=0,0",
-      "--lang=ru-RU",
-      "--disable-features=Translate,MediaRouter",
-      "--no-first-run", "--no-default-browser-check"
-    ]
-  };
-  const tries = [];
-  if (CHANNEL === "chrome" && haveDisplay) tries.push({ headless: false, channel: "chrome", tag: "headful+chrome" });
-  if (haveDisplay) tries.push({ headless: false, tag: "headful+chromium" });
-  tries.push({ headless: true, tag: "headless+chromium" });
-
-  let ctx = null, mode = "";
-  for (const t of tries){
-    const opts = { ...baseOpts };
-    if (t.channel) opts.channel = t.channel;
-    opts.headless = t.headless;
-    try{
-      ctx = await chromium.launchPersistentContext(PROFILE_DIR, opts);
-      mode = t.tag;
-      break;
-    }catch(e){ log("launch attempt failed", t.tag, e.message); }
+    this.ws.addEventListener("message", ev => {
+      const raw = typeof ev.data === "string" ? ev.data : Buffer.from(ev.data).toString("utf8");
+      let m; try { m = JSON.parse(raw); } catch { return; }
+      if (m.id && this.wait.has(m.id)) {
+        const p = this.wait.get(m.id); this.wait.delete(m.id);
+        m.error ? p.no(new Error(m.error.message)) : p.ok(m.result);
+        return;
+      }
+      const hs = m.method && this.handlers.get(m.method);
+      if (hs) for (const h of hs) { try { h(m.params, m.sessionId); } catch {} }
+    });
   }
-  if (!ctx) throw new Error("could not launch chrome — is xvfb installed?");
-
-  const s = { ctx, pages: new Map(), order: [], titles: new Map(), cdp: new Map(), sse: new Set(), last: 0, active: null, mode };
-  CH = s;
-
-  ctx.on("page", p => { if (CH === s) chRegister(p).catch(() => {}); });
-  ctx.on("close", () => { if (CH === s){ CH = null; chBroadcast({ t: "dead", why: "closed" }); } });
-
-  const existing = ctx.pages();
-  for (const p of existing) await chRegister(p);
-  if (!existing.length) await chNewTab("about:blank");
-
-  vd("chrome-start", { mode, view: VIEW_W + "x" + VIEW_H, ua, display: process.env.DISPLAY || "" });
-  log("chrome up", mode, ver, process.env.DISPLAY || "no-display");
-  return s;
+  send(method, params = {}, sessionId) {
+    const id = ++this.n;
+    const msg = { id, method, params };
+    if (sessionId) msg.sessionId = sessionId;
+    try { this.ws.send(JSON.stringify(msg)); } catch (e) { return Promise.reject(e); }
+    return new Promise((ok, no) => {
+      this.wait.set(id, { ok, no });
+      setTimeout(() => { if (this.wait.delete(id)) no(new Error(method + " timed out")); }, 25000);
+    });
+  }
+  on(m, fn) { if (!this.handlers.has(m)) this.handlers.set(m, new Set()); this.handlers.get(m).add(fn); }
+  close() { try { this.ws.close(); } catch {} }
 }
 
-async function chromeAct(s, b){
-  const page = activePage(s);
-  if (!page) return { error: "no active tab" };
-  const kind = b.kind;
-  const x = Number(b.x) || 0, y = Number(b.y) || 0;
-  if (kind === "click") await page.mouse.click(x, y);
-  else if (kind === "dblclick") await page.mouse.dblclick(x, y);
-  else if (kind === "move") await page.mouse.move(x, y);
-  else if (kind === "type") await page.keyboard.type(String(b.text || ""), { delay: 10 });
-  else if (kind === "key") await page.keyboard.press(String(b.key || "Enter"));
-  else if (kind === "wheel"){ await page.mouse.move(x, y); await page.mouse.wheel(Number(b.dx) || 0, Number(b.dy) || 0); }
-  else if (kind === "back") await page.goBack({ timeout: 20000 }).catch(() => {});
-  else if (kind === "forward") await page.goForward({ timeout: 20000 }).catch(() => {});
-  else if (kind === "reload") await page.reload({ timeout: 30000 }).catch(() => {});
-  else if (kind === "top") await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
-  else if (kind === "end") await page.evaluate(() => scrollTo(0, document.body.scrollHeight)).catch(() => {});
-  else if (kind === "zoom") await page.evaluate(z => { document.body.style.zoom = z; }, Number(b.zoom) || 1).catch(() => {});
-  else return { error: "unknown action " + kind };
-  return {};
+const broadcast = obj => { const s = "data: " + JSON.stringify(obj) + "\n\n"; for (const c of CH.clients) { try { c.write(s); } catch {} } };
+const sidOf = targetId => { for (const [sid, v] of CH.sessions) if (v.targetId === targetId) return sid; return null; };
+const activeSid = () => CH.active && sidOf(CH.active);
+
+async function listTabs() {
+  if (!CH.cdp) return [];
+  const r = await CH.cdp.send("Target.getTargets").catch(() => ({ targetInfos: [] }));
+  CH.tabs = r.targetInfos.filter(t => t.type === "page").map(t => ({ id: t.targetId, url: t.url, title: t.title }));
+  if (!CH.tabs.some(t => t.id === CH.active)) CH.active = CH.tabs[0] ? CH.tabs[0].id : null;
+  return CH.tabs;
+}
+async function broadcastTabs() { await listTabs(); broadcast({ t: "tabs", tabs: CH.tabs, active: CH.active }); }
+
+async function startCast(sid) {
+  if (!CH.cdp || !sid) return;
+  try { await CH.cdp.send("Page.startScreencast", { format: "jpeg", quality: 72, maxWidth: 1440, maxHeight: 900, everyNthFrame: 1 }, sid); } catch {}
+}
+async function setActive(targetId) {
+  CH.active = targetId;
+  for (const [sid, v] of CH.sessions) {
+    if (v.targetId === targetId) startCast(sid);
+    else CH.cdp.send("Page.stopScreencast", {}, sid).catch(() => {});
+  }
+  await CH.cdp.send("Target.activateTarget", { targetId }).catch(() => {});
+  broadcastTabs();
 }
 
-async function chromeDownloadFrom(b, res){
-  const s = CH;
-  if (!s) return json(res, 409, { error: "no browser running" });
-  const target = absUrl(b.url);
-  const rec = { id: nid(), name: safeName(b.name || decodeURIComponent((target.split("/").pop() || "").split("?")[0]) || "file"), url: target, ts: Date.now(), state: "saving", bytes: 0 };
-  dlPush(rec);
-  chBroadcast({ t: "dl", rec });
-  try{
-    const r = await s.ctx.request.get(target, { timeout: 90000, headers: { referer: (activePage(s)?.url()) || "" } });
-    if (!r.ok()) throw new Error("HTTP " + r.status());
-    const buf = await r.body();
-    fs.writeFileSync(dlPath(rec), buf);
-    rec.bytes = buf.length; rec.state = "ready";
-  }catch(e){ rec.state = "failed"; rec.error = e.message; }
-  saveDlIndex();
-  chBroadcast({ t: "dl", rec });
-  return json(res, rec.state === "ready" ? 200 : 502, { rec });
+async function applyStealth(sid) {
+  const s = CH.cdp;
+  const meta = { brands: [{ brand: "Chromium", version: "141" }, { brand: "Google Chrome", version: "141" }, { brand: "Not?A_Brand", version: "24" }], fullVersion: "141.0.0.0", platform: "Windows", platformVersion: "15.0.0", architecture: "x86", model: "", mobile: false, bitness: "64", wow64: false };
+  await s.send("Emulation.setUserAgentOverride", { userAgent: UA, acceptLanguage: "en-US,en;q=0.9", platform: "Win32", userAgentMetadata: meta }, sid).catch(() => {});
+  await s.send("Emulation.setTimezoneOverride", { timezoneId: "America/New_York" }, sid).catch(() => {});
+  await s.send("Emulation.setLocaleOverride", { locale: "en-US" }, sid).catch(() => {});
+  await s.send("Network.setExtraHTTPHeaders", { headers: { "accept-language": "en-US,en;q=0.9" } }, sid).catch(() => {});
+  await s.send("Page.addScriptToEvaluateOnNewDocument", { source: STEALTH_JS }, sid).catch(() => {});
 }
 
-/* ---------- router ---------- */
+async function attach(targetId) {
+  const { sessionId } = await CH.cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  CH.sessions.set(sessionId, { targetId });
+  for (const m of ["Page.enable", "Runtime.enable", "Network.enable"]) await CH.cdp.send(m, {}, sessionId).catch(() => {});
+  await applyStealth(sessionId);
+  if (targetId === CH.active) startCast(sessionId);
+  return sessionId;
+}
+
+async function newTarget(url = "about:blank") {
+  const { targetId } = await CH.cdp.send("Target.createTarget", { url });
+  await attach(targetId);
+  await setActive(targetId);
+  return targetId;
+}
+
+async function navTo(raw) {
+  let url = String(raw || "").trim();
+  if (!url) return;
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(url)) { /* ok */ }
+  else if (/^localhost(:\d+)?(\/|$)/i.test(url)) url = "http://" + url;
+  else if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(url)) url = "https://" + url;
+  else url = "https://duckduckgo.com/?q=" + encodeURIComponent(url);
+  let sid = activeSid();
+  if (!sid) { const t = await newTarget(url); sid = sidOf(t); }
+  else await CH.cdp.send("Page.navigate", { url }, sid).catch(() => {});
+}
+
+const KEYMAP = { Enter: ["Enter", "Enter", 13], Backspace: ["Backspace", "Backspace", 8], Tab: ["Tab", "Tab", 9], Escape: ["Escape", "Escape", 27], ArrowUp: ["ArrowUp", "ArrowUp", 38], ArrowDown: ["ArrowDown", "ArrowDown", 40], ArrowLeft: ["ArrowLeft", "ArrowLeft", 37], ArrowRight: ["ArrowRight", "ArrowRight", 39], Home: ["Home", "Home", 36], End: ["End", "End", 35], PageUp: ["PageUp", "PageUp", 33], PageDown: ["PageDown", "PageDown", 34], Delete: ["Delete", "Delete", 46], F5: ["F5", "F5", 116], F11: ["F11", "F11", 122] };
+
+async function sendKey(spec) {
+  const sid = activeSid(); if (!sid) return;
+  const parts = String(spec).split("+");
+  const name = parts.pop();
+  let mods = 0;
+  for (const p of parts) {
+    const l = p.toLowerCase();
+    if (l === "control" || l === "ctrl") mods |= 2;
+    if (l === "shift") mods |= 8;
+    if (l === "alt") mods |= 1;
+    if (l === "meta") mods |= 4;
+  }
+  const known = KEYMAP[name];
+  const key = known ? known[0] : name;
+  const code = known ? known[1] : (name.length === 1 ? "Key" + name.toUpperCase() : name);
+  const vk = known ? known[2] : name.toUpperCase().charCodeAt(0);
+  await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
+  await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
+}
+
+async function chromeStart() {
+  if (CH.running && CH.cdp) return { ok: true };
+  const bin = chromeBin();
+  if (!bin) throw new Error("no chrome binary — run the install line, or set CHROME_BIN");
+  await ensureXvfb();
+  const args = [
+    "--no-sandbox", "--remote-debugging-port=9222",
+    "--user-data-dir=" + PROFILE,
+    "--no-first-run", "--no-default-browser-check", "--no-service-autorun",
+    "--disable-blink-features=AutomationControlled",
+    "--disable-features=Translate,OptimizationHints,MediaRouter,AcceptCHFrame",
+    "--disable-dev-shm-usage", "--disable-gpu", "--disable-backgrounding-occluded-windows",
+    "--window-size=1440,900", "--window-position=0,0",
+    "--lang=en-US", "--accept-lang=en-US,en;q=0.9",
+    "--user-agent=" + UA,
+    "about:blank"
+  ];
+  if (CH.proxy) args.unshift("--proxy-server=" + CH.proxy);
+  CH.proc = spawn(bin, args, { env: { ...process.env, DISPLAY: XV }, stdio: ["ignore", "pipe", "pipe"] });
+  CH.proc.stderr.on("data", d => { const s = d.toString(); if (/error|fail/i.test(s)) broadcast({ t: "meta", note: s.slice(0, 200) }); });
+  CH.proc.on("exit", () => {
+    CH.running = false; CH.cdp = null; CH.sessions.clear();
+    broadcast({ t: "dead", why: "chrome exited" });
+    broadcastTabs().catch(() => {});
+  });
+
+  let wsUrl = null;
+  for (let i = 0; i < 100; i++) {
+    await new Promise(r => setTimeout(r, 150));
+    try {
+      const r = await fetch("http://127.0.0.1:9222/json/version", { signal: AbortSignal.timeout(800) });
+      const j = await r.json();
+      wsUrl = j.webSocketDebuggerUrl;
+      if (wsUrl) break;
+    } catch {}
+  }
+  if (!wsUrl) throw new Error("chrome debug port never opened");
+
+  CH.cdp = new CDP(wsUrl);
+  await CH.cdp.connect();
+  CH.running = true;
+
+  CH.cdp.on("Target.targetCreated", p => { if (p.targetInfo.type === "page") broadcastTabs(); });
+  CH.cdp.on("Target.targetDestroyed", () => broadcastTabs());
+  CH.cdp.on("Target.targetInfoChanged", () => broadcastTabs());
+  CH.cdp.on("Page.screencastFrame", (p, sid) => {
+    if (CH.sessions.get(sid)?.targetId !== CH.active) return;
+    broadcast({ t: "frame", d: p.data });
+    CH.cdp.send("Page.screencastFrameAck", { sessionId: p.sessionId }, sid).catch(() => {});
+  });
+  CH.cdp.on("Page.frameNavigated", p => {
+    if (p.frame && !p.frame.parentId) broadcast({ t: "meta", url: p.frame.url, downloads: [...CH.downloads.values()], mode: "headful", display: CH.display, displayReady: CH.displayReady });
+    broadcastTabs();
+  });
+  CH.cdp.on("Browser.downloadWillBegin", p => {
+    const rec = { id: p.guid, name: p.suggestedFilename, bytes: 0, state: "saving", ts: Date.now(), file: path.join(DL, p.guid) };
+    CH.downloads.set(rec.id, rec);
+    broadcast({ t: "dl", rec });
+  });
+  CH.cdp.on("Browser.downloadProgress", p => {
+    const rec = CH.downloads.get(p.guid);
+    if (!rec) return;
+    rec.bytes = p.receivedBytes || rec.bytes;
+    rec.state = p.state === "completed" ? "ready" : p.state === "canceled" ? "failed" : "saving";
+    if (rec.state === "failed") rec.error = "cancelled";
+    broadcast({ t: "dl", rec });
+  });
+
+  await CH.cdp.send("Target.setDiscoverTargets", { discover: true }).catch(() => {});
+  await CH.cdp.send("Browser.setDownloadBehavior", { behavior: "allowAndName", downloadPath: DL, eventsEnabled: true }).catch(() => {});
+
+  const targets = await CH.cdp.send("Target.getTargets").catch(() => ({ targetInfos: [] }));
+  const first = targets.targetInfos.find(t => t.type === "page");
+  if (first) { await attach(first.targetId); await setActive(first.targetId); }
+  else await newTarget("about:blank");
+
+  /* warm-up: let DDG plant its challenge cookie in the persistent profile */
+  setTimeout(() => { navTo("https://duckduckgo.com/").catch(() => {}); }, 600);
+
+  return { ok: true, display: CH.display, displayReady: CH.displayReady };
+}
+
+async function chromeClose() {
+  for (const c of CH.clients) { try { c.end(); } catch {} }
+  CH.clients.clear();
+  if (CH.cdp) { CH.cdp.close(); CH.cdp = null; }
+  CH.sessions.clear();
+  CH.running = false;
+  CH.active = null;
+  if (CH.proc) { try { CH.proc.kill("SIGTERM"); } catch {} CH.proc = null; }
+}
+
+async function chromeSave() {
+  const sid = activeSid();
+  if (!sid) throw new Error("no tab");
+  const r = await CH.cdp.send("Runtime.evaluate", { expression: "document.documentElement.outerHTML", returnByValue: true }, sid);
+  const html = r.result?.value || "";
+  const id = crypto.randomBytes(6).toString("hex");
+  const name = "page-" + new Date().toISOString().replace(/[:.]/g, "-") + ".html";
+  const file = path.join(DL, id + ".html");
+  await fsp.writeFile(file, html);
+  const rec = { id, name, bytes: Buffer.byteLength(html), state: "ready", ts: Date.now(), file };
+  CH.downloads.set(id, rec);
+  broadcast({ t: "dl", rec });
+  return rec;
+}
+
+/* ------------------------------------------------------------------ router */
 const server = http.createServer(async (req, res) => {
-  try{
-    const here = new URL(req.url, "http://x");
-    const p = here.pathname;
-    if (p === "/health") return send(res, 200, "text/plain", "ok");
+  const u = new URL(req.url, "http://" + (req.headers.host || "localhost"));
+  const p = u.pathname;
+  const m = req.method;
 
-    if (p === "/api/pad"){
-      if (req.method === "GET"){
-        let blob = null;
-        try{ blob = fs.readFileSync(PAD_FILE, "utf8"); }catch{}
-        return json(res, 200, { blob, rev: padRev(), file: path.basename(PAD_FILE) });
-      }
-      if (req.method === "POST" || req.method === "PUT"){
-        const b = await readJson(req).catch(() => ({}));
-        if (typeof b.blob !== "string" || !b.blob) return json(res, 400, { error: "blob required" });
-        if (b.blob.length > 8e6) return json(res, 413, { error: "blob too large" });
-        const cur = padRev();
-        if (b.baseRev && cur !== "0:0" && b.baseRev !== cur) return json(res, 409, { error: "stale", rev: cur });
-        const tmp = PAD_FILE + ".tmp";
-        try{ fs.writeFileSync(tmp, b.blob); fs.renameSync(tmp, PAD_FILE); }
-        catch(e){ return json(res, 500, { error: e.message }); }
-        vd("pad-write", { bytes: b.blob.length, forced: !b.baseRev });
-        return json(res, 200, { rev: padRev() });
-      }
-      if (req.method === "DELETE"){ try{ fs.unlinkSync(PAD_FILE); }catch{} return json(res, 200, { ok: true }); }
-      return json(res, 405, { error: "method not allowed" });
+  if (m === "OPTIONS") {
+    res.writeHead(204, { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,x-mr-cookie", "access-control-allow-methods": "GET,POST,DELETE,OPTIONS" });
+    return res.end();
+  }
+
+  try {
+    if (p === "/" || p === "/index.html") {
+      const html = await fsp.readFile(INDEX);
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return res.end(html);
+    }
+    if (p === "/fetch") return await handleFetch(req, res, u);
+
+    if (p === "/api/pads" && m === "GET") return await padList(res);
+    const padM = /^\/api\/pads\/([\w-]{1,60})$/.exec(p);
+    if (padM) {
+      if (m === "GET") return await padGet(res, padM[1]);
+      if (m === "POST") return await padPut(req, res, padM[1]);
+      if (m === "DELETE") { await fsp.rm(padPath(padM[1]), { force: true }); return json(res, 200, { ok: true }); }
+    }
+    if (p === "/api/pad") {
+      if (m === "GET") return await padGet(res, "default");
+      if (m === "POST") return await padPut(req, res, "default");
     }
 
-    if (p.startsWith("/api/chrome/")){
-      if (p === "/api/chrome/state" && req.method === "GET"){
-        return json(res, 200, { running: !!CH, mode: CH ? CH.mode : "", display: process.env.DISPLAY || "", displayReady, meta: await chMeta(), tabs: chTabs(), active: CH ? CH.active : null, downloads: dlIndex.slice(0, 60), view: { w: VIEW_W, h: VIEW_H }, dir: DL_DIR });
+    if (p === "/api/venice/accounts") {
+      if (m === "GET") return json(res, 200, { accounts: vState.accounts, limit: VLIMIT, lastError: vState.lastError });
+      if (m === "POST") {
+        const b = parseJson(await readBody(req));
+        const key = (b.key || b.cookie || "").trim();
+        if (!key) return json(res, 400, { error: "key or cookie required" });
+        const acct = { id: crypto.randomBytes(4).toString("hex"), kind: b.key ? "key" : "wallet", key, label: (b.label || "").trim() || "manual " + key.slice(0, 6), sentToday: 0, day: vToday(), limit: VLIMIT, lastUsed: null, dead: false, exhausted: false };
+        vState.accounts.push(acct); vState.lastError = null; await vSave();
+        return json(res, 200, { account: acct });
       }
-      if (p === "/api/chrome/start" && req.method === "POST"){
-        try{ await chStart(); }
-        catch(e){ return json(res, 500, { error: e.message }); }
-        return json(res, 200, { ok: true, meta: await chMeta() });
+    }
+    const vDel = /^\/api\/venice\/accounts\/([\w-]+)$/.exec(p);
+    if (vDel && m === "DELETE") {
+      vState.accounts = vState.accounts.filter(a => a.id !== vDel[1]);
+      await vSave();
+      return json(res, 200, { ok: true });
+    }
+    if (p === "/api/venice/provision" && m === "POST") {
+      const b = parseJson(await readBody(req));
+      return json(res, 200, await vProvision(Math.max(1, Math.min(10, Number(b.want) || 1))));
+    }
+    if (p === "/api/venice/chat" && m === "POST") return await vChat(req, res);
+    if (p === "/api/venice/diag") return json(res, 200, { accounts: vState.accounts.map(a => ({ id: a.id, kind: a.kind, label: a.label, sentToday: a.sentToday, dead: a.dead, exhausted: a.exhausted })), lastError: vState.lastError, path: process.env.VENICE_CHAT_PATH || "default", keysInEnv: (process.env.VENICE_KEYS || "").split(/[,\s]+/).filter(Boolean).length });
+
+    if (p === "/api/chrome/start" && m === "POST") return json(res, 200, await chromeStart());
+    if (p === "/api/chrome/close" && m === "POST") { await chromeClose(); return json(res, 200, { ok: true }); }
+    if (p === "/api/chrome/open" && m === "POST") {
+      if (!CH.cdp) await chromeStart();
+      const b = parseJson(await readBody(req));
+      await navTo(b.url);
+      return json(res, 200, { ok: true });
+    }
+    if (p === "/api/chrome/act" && m === "POST") {
+      const sid = activeSid();
+      if (!sid) return json(res, 400, { error: "no tab" });
+      const b = parseJson(await readBody(req));
+      if (b.kind === "click" || b.kind === "dblclick") {
+        const n = b.kind === "dblclick" ? 2 : 1;
+        await CH.cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: b.x, y: b.y, button: "left", clickCount: n }, sid).catch(() => {});
+        await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: b.x, y: b.y, button: "left", clickCount: n }, sid).catch(() => {});
+      } else if (b.kind === "wheel") {
+        await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: b.x, y: b.y, deltaX: b.dx || 0, deltaY: b.dy || 0 }, sid).catch(() => {});
+      } else if (b.kind === "type") {
+        await CH.cdp.send("Input.insertText", { text: String(b.text || "") }, sid).catch(() => {});
+      } else if (b.kind === "key") {
+        await sendKey(b.key);
+      } else if (b.kind === "reload") {
+        await CH.cdp.send("Page.reload", {}, sid).catch(() => {});
+      } else if (b.kind === "back") {
+        await CH.cdp.send("Runtime.evaluate", { expression: "history.back()" }, sid).catch(() => {});
+      } else if (b.kind === "forward") {
+        await CH.cdp.send("Runtime.evaluate", { expression: "history.forward()" }, sid).catch(() => {});
       }
-      if (p === "/api/chrome/stream" && req.method === "GET"){
-        const s = CH;
-        if (!s) return json(res, 409, { error: "no browser running" });
-        res.writeHead(200, {
-          "content-type": "text/event-stream; charset=utf-8",
-          "cache-control": "no-store",
-          "connection": "keep-alive",
-          "x-accel-buffering": "no"
-        });
-        res.write("retry: 1500\n\n");
-        s.sse.add(res);
-        const hello = await chMeta();
-        try {
-          res.write("data: " + JSON.stringify({ t: "meta", ...hello }) + "\n\n");
-          res.write("data: " + JSON.stringify({ t: "tabs", tabs: chTabs(), active: s.active }) + "\n\n");
-        } catch {}
-        const ka = setInterval(() => { try { res.write(": ka\n\n"); } catch {} }, 15000);
-        req.on("close", () => { clearInterval(ka); s.sse.delete(res); });
-        return;
-      }
-      if (p === "/api/chrome/open" && req.method === "POST"){
-        const b = await readJson(req).catch(() => ({}));
-        let s;
-        try{ s = await chStart(); }catch(e){ return json(res, 500, { error: e.message }); }
-        const page = activePage(s) || await chNewTab("about:blank");
-        const target = absUrl(b.url);
-        vd("chrome-open", { url: target });
-        try{ await page.goto(target, { waitUntil: "domcontentloaded", timeout: 45000 }); }
-        catch(e){ log("chrome goto", e.message); }
-        return json(res, 200, { meta: await chMeta() });
-      }
-      if (p === "/api/chrome/tab" && req.method === "POST"){
-        if (!CH) return json(res, 409, { error: "no browser running" });
-        const b = await readJson(req).catch(() => ({}));
-        try{
-          if (b.kind === "new") await chNewTab(b.url);
-          else if (b.kind === "activate") await chActivate(CH, b.id);
-          else if (b.kind === "close"){
-            const pg = CH.pages.get(b.id);
-            if (pg) await pg.close().catch(() => {});
-          } else return json(res, 400, { error: "bad kind" });
-        }catch(e){ return json(res, 500, { error: e.message }); }
-        return json(res, 200, { tabs: chTabs(), active: CH ? CH.active : null });
-      }
-      if (p === "/api/chrome/act" && req.method === "POST"){
-        if (!CH) return json(res, 409, { error: "no browser running" });
-        const b = await readJson(req).catch(() => ({}));
-        try{ await chromeAct(CH, b); }catch(e){ return json(res, 500, { error: e.message }); }
-        return json(res, 200, { meta: await chMeta() });
-      }
-      if (p === "/api/chrome/cookies" && req.method === "POST"){
-        if (!CH) return json(res, 409, { error: "no browser running" });
-        const b = await readJson(req).catch(() => ({}));
-        const list = Array.isArray(b.cookies) ? b.cookies : [];
-        if (!list.length) return json(res, 400, { error: "no cookies" });
-        const jar = [];
-        for (const c of list){
-          if (!c || !c.name) continue;
-          for (const domain of [".mail.ru", ".my.mail.ru"]) jar.push({ name: c.name, value: String(c.value || ""), domain, path: "/" });
-        }
-        try{ await CH.ctx.addCookies(jar); }catch(e){ return json(res, 500, { error: e.message }); }
-        vd("chrome-cookies", { n: jar.length });
-        return json(res, 200, { added: jar.length });
-      }
-      if (p === "/api/chrome/save" && req.method === "POST"){
-        if (!CH) return json(res, 409, { error: "no browser running" });
-        const page = activePage(CH);
-        if (!page) return json(res, 409, { error: "no active tab" });
-        const rec = { id: nid(), name: safeName("page-" + Date.now()) + ".html", url: page.url(), ts: Date.now(), state: "saving", bytes: 0 };
-        dlPush(rec);
-        chBroadcast({ t: "dl", rec });
-        try{
-          fs.writeFileSync(dlPath(rec), await page.content());
-          rec.bytes = fs.statSync(dlPath(rec)).size;
-          rec.state = "ready";
-        }catch(e){ rec.state = "failed"; rec.error = e.message; }
-        saveDlIndex();
-        chBroadcast({ t: "dl", rec });
-        return json(res, 200, { rec });
-      }
-      if (p === "/api/chrome/fetchdl" && req.method === "POST"){
-        const b = await readJson(req).catch(() => ({}));
-        return await chromeDownloadFrom(b, res);
-      }
-      if (p === "/api/chrome/clear" && req.method === "POST"){
-        for (const r of dlIndex){ try{ fs.unlinkSync(dlPath(r)); }catch{} }
-        dlIndex = [];
-        saveDlIndex();
+      return json(res, 200, { ok: true });
+    }
+    if (p === "/api/chrome/tab" && m === "POST") {
+      if (!CH.cdp) return json(res, 400, { error: "browser not running" });
+      const b = parseJson(await readBody(req));
+      if (b.kind === "new") await newTarget("about:blank");
+      else if (b.kind === "close" && b.id) {
+        await CH.cdp.send("Target.closeTarget", { targetId: b.id }).catch(() => {});
+        await new Promise(r => setTimeout(r, 200));
+        await broadcastTabs();
+        const sid = activeSid();
+        if (sid) startCast(sid);
+      } else if (b.kind === "activate" && b.id) await setActive(b.id);
+      return json(res, 200, { ok: true, tabs: await listTabs(), active: CH.active });
+    }
+    if (p === "/api/chrome/cookies" && m === "POST") {
+      const sid = activeSid();
+      if (!sid) return json(res, 400, { error: "no tab" });
+      const b = parseJson(await readBody(req));
+      const list = (b.cookies || []).filter(c => c && c.name);
+      if (!list.length) return json(res, 400, { error: "no cookies" });
+      const cur = await CH.cdp.send("Runtime.evaluate", { expression: "location.href", returnByValue: true }, sid).catch(() => ({}));
+      let host = "my.mail.ru";
+      try { host = new URL(cur.result?.value || "https://my.mail.ru").hostname; } catch {}
+      await CH.cdp.send("Network.setCookies", { cookies: list.map(c => ({ name: c.name, value: c.value, domain: "." + host.replace(/^www\./, ""), path: "/", secure: true, httpOnly: false })) }, sid).catch(() => {});
+      return json(res, 200, { added: list.length });
+    }
+    if (p === "/api/chrome/save" && m === "POST") return json(res, 200, { rec: await chromeSave() });
+    if (p === "/api/chrome/state") {
+      return json(res, 200, { running: CH.running, mode: "headful", display: CH.display, displayReady: CH.displayReady, tabs: CH.tabs, active: CH.active, downloads: [...CH.downloads.values()], meta: { url: "" }, proxy: CH.proxy });
+    }
+    if (p === "/api/chrome/proxy" && m === "POST") {
+      const b = parseJson(await readBody(req));
+      CH.proxy = String(b.proxy || "").trim();
+      return json(res, 200, { proxy: CH.proxy, note: "applies on next start" });
+    }
+    if (p === "/api/chrome/clear" && m === "POST") {
+      for (const d of CH.downloads.values()) { try { await fsp.rm(d.file, { force: true }); } catch {} }
+      CH.downloads.clear();
+      return json(res, 200, { ok: true });
+    }
+    const dlM = /^\/api\/chrome\/dl\/([\w-]+)(\/delete)?$/.exec(p);
+    if (dlM) {
+      const rec = CH.downloads.get(dlM[1]);
+      if (!rec) return json(res, 404, { error: "unknown download" });
+      if (dlM[2]) {
+        await fsp.rm(rec.file, { force: true }).catch(() => {});
+        CH.downloads.delete(rec.id);
         return json(res, 200, { ok: true });
       }
-      if (p.startsWith("/api/chrome/dl/") && p.endsWith("/delete") && req.method === "POST"){
-        const id = decodeURIComponent(p.slice("/api/chrome/dl/".length, -"/delete".length));
-        return json(res, dlDrop(id) ? 200 : 404, { ok: true });
-      }
-      if (p.startsWith("/api/chrome/dl/") && req.method === "GET"){
-        const id = decodeURIComponent(p.slice("/api/chrome/dl/".length));
-        const rec = dlIndex.find(d => d.id === id);
-        const file = rec ? dlPath(rec) : null;
-        if (!rec || !fs.existsSync(file)) return send(res, 404, "text/plain", "not found");
-        const size = fs.statSync(file).size;
-        res.writeHead(200, {
-          "content-type": "application/octet-stream",
-          "content-length": size,
-          "content-disposition": 'attachment; filename="' + rec.name.replace(/"/g, "") + '"',
-          "cache-control": "no-store"
-        });
-        fs.createReadStream(file).pipe(res);
-        return;
-      }
-      if (p === "/api/chrome/close" && req.method === "POST"){
-        const s = CH;
-        CH = null;
-        if (s){ try{ await s.ctx.close(); }catch{} }
-        chBroadcast({ t: "dead", why: "closed" });
-        return json(res, 200, { ok: true });
-      }
-      return json(res, 404, { error: "no such chrome route" });
+      const buf = await fsp.readFile(rec.file).catch(() => null);
+      if (!buf) return json(res, 404, { error: "file gone" });
+      res.writeHead(200, { "content-type": "application/octet-stream", "content-disposition": 'attachment; filename="' + rec.name.replace(/"/g, "") + '"', "content-length": buf.length });
+      return res.end(buf);
+    }
+    if (p === "/api/chrome/stream") {
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "access-control-allow-origin": "*" });
+      res.write("retry: 1500\n\n");
+      CH.clients.add(res);
+      res.write("data: " + JSON.stringify({ t: "meta", url: "", downloads: [...CH.downloads.values()], mode: "headful", display: CH.display, displayReady: CH.displayReady }) + "\n\n");
+      broadcastTabs().catch(() => {});
+      const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 15000);
+      req.on("close", () => { clearInterval(ping); CH.clients.delete(res); });
+      return;
     }
 
-    if (p.startsWith("/api/venice/")){
-      if (p === "/api/venice/version") return json(res, 200, { build: SERVER_BUILD, pid: process.pid, up: Math.round(process.uptime()) });
-      if (p === "/api/venice/diag" && req.method === "GET") return json(res, 200, { config: vconfig(), events: inv, console: con, provision: provisionLog });
-      if (p === "/api/venice/inspect" && req.method === "GET"){
-        try{ return json(res, 200, { pages: await inspectPage() }); }
-        catch(e){ return json(res, 500, { error: e.message }); }
-      }
-      if (p === "/api/venice/accounts" && req.method === "GET"){
-        return json(res, 200, { accounts: vault.map(publicView), limit: VENICE_DAILY, provisioning, lastError: lastProvisionError, cooled: Date.now() < provisionCooldown });
-      }
-      if (p === "/api/venice/accounts" && req.method === "POST"){
-        const b = await readJson(req).catch(() => ({}));
-        if (!b.cookie || b.cookie.length < 20) return json(res, 400, { error: "cookie required" });
-        const a = {
-          id: nid(), label: b.label || ("manual-" + nid()), kind: b.kind || "manual",
-          cookie: b.cookie.trim(), created: Date.now(), lastUsed: 0,
-          sentToday: 0, dayStart: Date.now(), dead: false, exhausted: false
-        };
-        vault.push(a); saveVault();
-        vd("account-added", { id: a.id, len: a.cookie.length });
-        return json(res, 200, { account: publicView(a) });
-      }
-      if (p.startsWith("/api/venice/accounts/") && req.method === "DELETE"){
-        const id = decodeURIComponent(p.slice("/api/venice/accounts/".length));
-        const before = vault.length;
-        vault = vault.filter(a => a.id !== id);
-        saveVault();
-        vd("account-deleted", { id, ok: before !== vault.length });
-        return json(res, before === vault.length ? 404 : 200, { ok: before !== vault.length });
-      }
-      if (p === "/api/venice/provision" && req.method === "POST"){
-        const b = await readJson(req).catch(() => ({}));
-        const started = provision(b.want || 1);
-        vd("provision-request", { want: b.want || 1, started, provisioning });
-        return json(res, 200, { started, cooled: Date.now() < provisionCooldown, lastError: lastProvisionError });
-      }
-      if (p === "/api/venice/chat" && req.method === "POST") return await veniceChat(req, res);
-      return json(res, 404, { error: "no such venice route" });
-    }
-
-    if (p === "/fetch" || (p === "/" && here.searchParams.has("url"))){
-      const target = here.searchParams.get("url");
-      if (!target) return send(res, 400, "text/plain", "missing url");
-      return proxy(target, req.headers["x-mr-cookie"] || "", res);
-    }
-
-    const rel = p === "/" ? "index.html" : p.replace(/^\/+/, "");
-    const file = path.join(ROOT, rel);
-    if (!file.startsWith(ROOT)) return send(res, 403, "text/plain", "forbidden");
-    fs.readFile(file, (err, data) => {
-      if (err) return send(res, 404, "text/plain", "not found");
-      const ext = path.extname(file).toLowerCase();
-      const type = ext === ".html" ? "text/html; charset=utf-8"
-        : ext === ".js" ? "text/javascript; charset=utf-8"
-        : ext === ".css" ? "text/css; charset=utf-8"
-        : "application/octet-stream";
-      send(res, 200, type, data);
-    });
-  }catch(e){ log("handler threw", e.message); send(res, 500, "text/plain", "handler error"); }
+    json(res, 404, { error: "no route " + p });
+  } catch (e) {
+    json(res, 500, { error: e.message });
+  }
 });
 
-server.on("clientError", (err, socket) => { if (socket.writable) socket.end("HTTP/1.1 400 Bad Request\r\n\r\n"); });
-server.on("error", e => log("server error", e.message));
-server.listen(PORT, () => console.log("on " + PORT + " build " + SERVER_BUILD));
+server.listen(PORT, () => {
+  console.log("loli finder server on http://localhost:" + PORT);
+  console.log("chrome bin: " + (chromeBin() || "MISSING — install chrome"));
+  console.log("proxy: " + (CH.proxy || "none"));
+});

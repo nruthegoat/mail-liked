@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SERVER_BUILD = "v5.6-server";
+const SERVER_BUILD = "v5.7-server";
 const PORT = process.env.PORT || 8787;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
@@ -481,12 +481,248 @@ async function inspectPage(){
   } finally { try{ await browser.close(); }catch{} }
 }
 
+/* ================= chrome container ================= */
+const DL_DIR = path.join(ROOT, "downloads");
+try { fs.mkdirSync(DL_DIR, { recursive: true }); } catch {}
+
+const VIEW_W = 1280, VIEW_H = 800;
+const FRAME_MIN_MS = 70;
+let CH = null;
+
+const safeName = s => String(s || "file").replace(/[^\w.\-]+/g, "_").slice(0, 120) || "file";
+
+function absUrl(v){
+  const s = String(v || "").trim();
+  if (!s) return "about:blank";
+  if (/^(https?|about|data|file):/i.test(s)) return s;
+  if (/^[\w.\-]+\.[a-z]{2,}([/:?#]|$)/i.test(s)) return "https://" + s;
+  return "https://duckduckgo.com/?q=" + encodeURIComponent(s);
+}
+
+function chBroadcast(msg){
+  if (!CH) return;
+  const line = "data: " + JSON.stringify(msg) + "\n\n";
+  for (const res of CH.sse){ try { res.write(line); } catch {} }
+}
+
+async function chMeta(){
+  if (!CH) return { url: "", title: "", running: false, downloads: [] };
+  let title = "";
+  try { title = await CH.page.title(); } catch {}
+  return { url: CH.page.url(), title, running: true, downloads: CH.downloads.slice(0, 60) };
+}
+
+async function chStart(){
+  if (CH && CH.browser && CH.browser.isConnected()) return CH;
+  let chromium;
+  try { ({ chromium } = await import("playwright")); }
+  catch (e){ throw new Error("playwright is not installed — run: npm i playwright && npx playwright install --with-deps chromium"); }
+
+  const browser = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled", "--no-sandbox"] });
+  const ctx = await browser.newContext({
+    userAgent: UA, viewport: { width: VIEW_W, height: VIEW_H },
+    acceptDownloads: true, locale: "ru-RU",
+    extraHTTPHeaders: { "accept-language": "ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7" }
+  });
+  const page = await ctx.newPage();
+  const cdp = await ctx.newCDPSession(page);
+  const s = { browser, ctx, page, cdp, sse: new Set(), downloads: [], last: 0 };
+  CH = s;
+
+  page.on("download", async d => {
+    const id = nid();
+    const name = safeName(d.suggestedFilename());
+    const rec = { id, name, url: d.url(), ts: Date.now(), state: "saving", bytes: 0 };
+    s.downloads.unshift(rec);
+    if (s.downloads.length > 200) s.downloads.length = 200;
+    chBroadcast({ t: "dl", rec });
+    const file = path.join(DL_DIR, id + "-" + name);
+    try{
+      await d.saveAs(file);
+      rec.file = file;
+      try { rec.bytes = fs.statSync(file).size; } catch {}
+      rec.state = "ready";
+      log("chrome download", name, rec.bytes);
+    }catch(e){ rec.state = "failed"; rec.error = e.message; log("chrome download failed", e.message); }
+    chBroadcast({ t: "dl", rec });
+  });
+
+  page.on("framenavigated", f => { if (f === page.mainFrame()) chBroadcast({ t: "meta", url: page.url() }); });
+  page.on("load", () => chBroadcast({ t: "meta", url: page.url() }));
+  page.on("crash", () => chBroadcast({ t: "dead", why: "page crashed" }));
+
+  cdp.on("Page.screencastFrame", ev => {
+    try { cdp.send("Page.screencastFrameAck", { sessionId: ev.sessionId }); } catch {}
+    const now = Date.now();
+    if (now - s.last < FRAME_MIN_MS) return;
+    s.last = now;
+    chBroadcast({ t: "frame", d: ev.data });
+  });
+
+  try{
+    await cdp.send("Page.enable");
+    await cdp.send("Page.startScreencast", { format: "jpeg", quality: 62, maxWidth: VIEW_W, maxHeight: VIEW_H });
+  }catch(e){ log("screencast failed", e.message); }
+
+  browser.on("disconnected", () => {
+    if (CH === s) CH = null;
+    chBroadcast({ t: "dead", why: "browser closed" });
+  });
+
+  await page.goto("about:blank").catch(() => {});
+  vd("chrome-start", { view: VIEW_W + "x" + VIEW_H });
+  return s;
+}
+
+async function chromeAct(s, b){
+  const page = s.page;
+  const kind = b.kind;
+  const x = Number(b.x) || 0, y = Number(b.y) || 0;
+  if (kind === "click") await page.mouse.click(x, y);
+  else if (kind === "dblclick") await page.mouse.dblclick(x, y);
+  else if (kind === "move") await page.mouse.move(x, y);
+  else if (kind === "type") await page.keyboard.type(String(b.text || ""), { delay: 10 });
+  else if (kind === "key") await page.keyboard.press(String(b.key || "Enter"));
+  else if (kind === "wheel"){ await page.mouse.move(x, y); await page.mouse.wheel(Number(b.dx) || 0, Number(b.dy) || 0); }
+  else if (kind === "back") await page.goBack({ timeout: 20000 }).catch(() => {});
+  else if (kind === "forward") await page.goForward({ timeout: 20000 }).catch(() => {});
+  else if (kind === "reload") await page.reload({ timeout: 30000 }).catch(() => {});
+  else if (kind === "top") await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
+  else if (kind === "end") await page.evaluate(() => scrollTo(0, document.body.scrollHeight)).catch(() => {});
+  else if (kind === "zoom") await page.evaluate(z => { document.body.style.zoom = z; }, Number(b.zoom) || 1).catch(() => {});
+  else return { error: "unknown action " + kind };
+  return {};
+}
+
+async function chromeDownloadFrom(b, res){
+  const s = CH;
+  if (!s) return json(res, 409, { error: "no browser running" });
+  const target = absUrl(b.url);
+  const id = nid();
+  const name = safeName(b.name || decodeURIComponent((target.split("/").pop() || "").split("?")[0]) || "file");
+  const rec = { id, name, url: target, ts: Date.now(), state: "saving", bytes: 0 };
+  s.downloads.unshift(rec);
+  if (s.downloads.length > 200) s.downloads.length = 200;
+  chBroadcast({ t: "dl", rec });
+  const file = path.join(DL_DIR, id + "-" + name);
+  try{
+    const r = await s.ctx.request.get(target, { timeout: 90000, headers: { referer: s.page.url() } });
+    if (!r.ok()) throw new Error("HTTP " + r.status());
+    const buf = await r.body();
+    fs.writeFileSync(file, buf);
+    rec.file = file; rec.bytes = buf.length; rec.state = "ready";
+  }catch(e){ rec.state = "failed"; rec.error = e.message; }
+  chBroadcast({ t: "dl", rec });
+  return json(res, rec.state === "ready" ? 200 : 502, { rec });
+}
+
 /* ---------- router ---------- */
 const server = http.createServer(async (req, res) => {
   try{
     const here = new URL(req.url, "http://x");
     const p = here.pathname;
     if (p === "/health") return send(res, 200, "text/plain", "ok");
+
+    if (p.startsWith("/api/chrome/")){
+      if (p === "/api/chrome/state" && req.method === "GET"){
+        return json(res, 200, { running: !!CH, meta: await chMeta(), view: { w: VIEW_W, h: VIEW_H }, dir: DL_DIR });
+      }
+      if (p === "/api/chrome/start" && req.method === "POST"){
+        try{ await chStart(); }
+        catch(e){ return json(res, 500, { error: e.message }); }
+        return json(res, 200, { ok: true, meta: await chMeta() });
+      }
+      if (p === "/api/chrome/stream" && req.method === "GET"){
+        const s = CH;
+        if (!s) return json(res, 409, { error: "no browser running" });
+        res.writeHead(200, {
+          "content-type": "text/event-stream; charset=utf-8",
+          "cache-control": "no-store",
+          "connection": "keep-alive",
+          "x-accel-buffering": "no"
+        });
+        res.write("retry: 1500\n\n");
+        s.sse.add(res);
+        const hello = await chMeta();
+        try { res.write("data: " + JSON.stringify({ t: "meta", ...hello }) + "\n\n"); } catch {}
+        const ka = setInterval(() => { try { res.write(": ka\n\n"); } catch {} }, 15000);
+        req.on("close", () => { clearInterval(ka); s.sse.delete(res); });
+        return;
+      }
+      if (p === "/api/chrome/open" && req.method === "POST"){
+        const b = await readJson(req).catch(() => ({}));
+        let s;
+        try{ s = await chStart(); }catch(e){ return json(res, 500, { error: e.message }); }
+        const target = absUrl(b.url);
+        vd("chrome-open", { url: target });
+        try{ await s.page.goto(target, { waitUntil: "domcontentloaded", timeout: 45000 }); }
+        catch(e){ log("chrome goto", e.message); }
+        return json(res, 200, { meta: await chMeta() });
+      }
+      if (p === "/api/chrome/act" && req.method === "POST"){
+        if (!CH) return json(res, 409, { error: "no browser running" });
+        const b = await readJson(req).catch(() => ({}));
+        try{ await chromeAct(CH, b); }catch(e){ return json(res, 500, { error: e.message }); }
+        return json(res, 200, { meta: await chMeta() });
+      }
+      if (p === "/api/chrome/cookies" && req.method === "POST"){
+        if (!CH) return json(res, 409, { error: "no browser running" });
+        const b = await readJson(req).catch(() => ({}));
+        const list = Array.isArray(b.cookies) ? b.cookies : [];
+        if (!list.length) return json(res, 400, { error: "no cookies" });
+        const jar = [];
+        for (const c of list){
+          if (!c || !c.name) continue;
+          for (const domain of [".mail.ru", ".my.mail.ru"]) jar.push({ name: c.name, value: String(c.value || ""), domain, path: "/" });
+        }
+        try{ await CH.ctx.addCookies(jar); }catch(e){ return json(res, 500, { error: e.message }); }
+        vd("chrome-cookies", { n: jar.length });
+        return json(res, 200, { added: jar.length });
+      }
+      if (p === "/api/chrome/save" && req.method === "POST"){
+        if (!CH) return json(res, 409, { error: "no browser running" });
+        const id = nid();
+        const name = safeName("page-" + Date.now()) + ".html";
+        const file = path.join(DL_DIR, id + "-" + name);
+        try{ fs.writeFileSync(file, await CH.page.content()); }
+        catch(e){ return json(res, 500, { error: e.message }); }
+        const rec = { id, name, url: CH.page.url(), ts: Date.now(), state: "ready", bytes: fs.statSync(file).size, file };
+        CH.downloads.unshift(rec);
+        chBroadcast({ t: "dl", rec });
+        return json(res, 200, { rec });
+      }
+      if (p === "/api/chrome/fetchdl" && req.method === "POST"){
+        const b = await readJson(req).catch(() => ({}));
+        return await chromeDownloadFrom(b, res);
+      }
+      if (p === "/api/chrome/clear" && req.method === "POST"){
+        if (CH) CH.downloads = [];
+        return json(res, 200, { ok: true });
+      }
+      if (p.startsWith("/api/chrome/dl/") && req.method === "GET"){
+        if (!CH) return send(res, 409, "text/plain", "no browser");
+        const id = decodeURIComponent(p.slice("/api/chrome/dl/".length));
+        const rec = CH.downloads.find(d => d.id === id);
+        if (!rec || !rec.file || !fs.existsSync(rec.file)) return send(res, 404, "text/plain", "not found");
+        const size = fs.statSync(rec.file).size;
+        res.writeHead(200, {
+          "content-type": "application/octet-stream",
+          "content-length": size,
+          "content-disposition": 'attachment; filename="' + rec.name.replace(/"/g, "") + '"',
+          "cache-control": "no-store"
+        });
+        fs.createReadStream(rec.file).pipe(res);
+        return;
+      }
+      if (p === "/api/chrome/close" && req.method === "POST"){
+        const s = CH;
+        CH = null;
+        if (s){ try{ await s.browser.close(); }catch{} }
+        chBroadcast({ t: "dead", why: "closed" });
+        return json(res, 200, { ok: true });
+      }
+      return json(res, 404, { error: "no such chrome route" });
+    }
 
     if (p.startsWith("/api/venice/")){
       if (p === "/api/venice/version") return json(res, 200, { build: SERVER_BUILD, pid: process.pid, up: Math.round(process.uptime()) });

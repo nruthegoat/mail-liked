@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* loli finder server v7.0 — proxy, pad vault, venice bridge, stealth chrome bridge */
+/* loli finder server v7.0 — proxy, pad v ault, venice bridge, stealth chrome bridge */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";

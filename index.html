@@ -338,6 +338,7 @@ background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #viewChrome .cbar button.primary{background:var(--acc);border-color:var(--acc);color:#2a0a1a;font-weight:700}
 #viewChrome .cbar button.narrow{padding:5px 7px}
 #viewChrome #cUrl{flex:1;min-width:200px;font-size:12.5px}
+#viewChrome #cProxy{width:190px;font-size:11.5px}
 #viewChrome .cstat{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;
 padding:1px 8px;white-space:nowrap}
 #viewChrome .cstat.ok{color:var(--ok);border-color:#1c3a26}
@@ -347,6 +348,7 @@ padding:1px 8px;white-space:nowrap}
 padding:1px 7px;white-space:nowrap}
 #viewChrome .cdisp.ok{color:var(--ok);border-color:#1c3a26}
 #viewChrome .cdisp.bad{color:var(--bad);border-color:#4a2020}
+#viewChrome .cdisp.stealth{color:#9f8cff;border-color:#3a2f5c}
 #viewChrome .ctabs{display:flex;align-items:center;gap:4px;padding:5px 8px;background:#101013;
 border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;min-height:32px}
 #viewChrome .ctabs::-webkit-scrollbar{height:5px}
@@ -393,6 +395,18 @@ padding:6px 8px;font-size:11.5px;display:flex;flex-direction:column;gap:3px}
 /* ================= notes ================= */
 #viewNotes{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:var(--bg)}
 #viewNotes[hidden]{display:none}
+#viewNotes .ntabs{display:flex;align-items:center;gap:4px;padding:5px 8px;background:#101013;
+border-bottom:1px solid var(--line);overflow-x:auto;overflow-y:hidden;min-height:32px}
+#viewNotes .ntabs::-webkit-scrollbar{height:5px}
+#viewNotes .ntab{display:flex;align-items:center;gap:5px;max-width:200px;min-width:70px;
+padding:3px 5px 3px 9px;border:1px solid var(--line);border-radius:6px;background:#1a1419;
+font-size:11.5px;color:var(--dim);cursor:pointer;flex:0 0 auto}
+#viewNotes .ntab.on{background:#2a1b24;border-color:var(--acc);color:var(--fg)}
+#viewNotes .ntab .lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#viewNotes .ntab .x{font-size:10px;line-height:1;padding:1px 3px;border-radius:4px;
+background:none;border:0;color:inherit;flex:0 0 auto}
+#viewNotes .ntab .x:hover{background:#0007}
+#viewNotes .ntabs .newtab{flex:0 0 auto;font-size:13px;line-height:1;padding:2px 8px;border-radius:6px}
 #viewNotes .nbar{display:flex;align-items:center;gap:6px;padding:7px 10px;
 background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #viewNotes .nbar button{font-size:12px;padding:5px 9px;border-radius:6px}
@@ -443,7 +457,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v6.1</i>
+<span>loli</span> finder <i>v7.0</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -622,7 +636,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <label class="vlab">keep ready <b id="vTargetVal">3</b></label>
 <input type="range" id="vTarget" min="1" max="10" value="3">
 <button class="primary" id="vProvision">Provision now</button>
-<button id="vAddManual">Paste cookie…</button>
+<button id="vAddManual">Paste key…</button>
 </div>
 <div class="verr" id="vErr" hidden></div>
 <div id="vPool" class="vpool"></div>
@@ -667,14 +681,17 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <button class="narrow" id="cReload" title="reload">⟳</button>
 <input id="cUrl" type="text" placeholder="https://my.mail.ru/…  ·  or type a search">
 <button id="cGo">go</button>
+<input id="cProxy" type="text" placeholder="proxy http://user:pass@host:port">
+<button id="cProxySet" title="applies on next start">set</button>
 <span class="cstat" id="cStat">idle</span>
 <span class="cdisp" id="cDisp">display —</span>
+<span class="cdisp stealth" id="cStealth">stealth on</span>
 <span style="flex:1"></span>
 <button class="narrow" id="cFull" title="fullscreen the browser pane">⛶</button>
 <button id="cCookie" title="push the stored session cookie into the browser">push cookie</button>
 <button id="cSave" title="save the current page html into downloads">save html</button>
 <button id="cDlBtn">downloads <b id="cDlN">0</b></button>
-<button id="cOpenExt" title="open the current url in a real tab">open</button>
+<button id="cOpenExt" title="open the current url in a real host tab">host tab</button>
 <button id="cClose">kill</button>
 </div>
 <div class="ctabs" id="cTabs"></div>
@@ -692,16 +709,17 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 
 <div id="viewNotes" hidden>
+<div class="ntabs" id="nTabs"></div>
 <div class="nbar">
 <span class="nstate" id="nState">ready</span>
 <span class="nstat" id="nStat">0 chars · 0 words</span>
 <span style="flex:1"></span>
-<button id="nLock" title="encrypt the pad with a passphrase">lock…</button>
+<button id="nLock" title="encrypt this note with a passphrase">lock…</button>
 <button id="nUnlock" title="drop the passphrase, back to plain base64">remove lock</button>
 <button id="nPull" title="take the copy on disk">pull</button>
 <button id="nPush" title="overwrite the copy on disk with what you see">push</button>
 <button id="nExport" title="download the encoded blob">export .b64</button>
-<button id="nImport" title="load an exported blob">import</button>
+<button id="nImport" title="load an exported blob into this note">import</button>
 <input type="file" id="nFile" accept=".txt,.b64,text/plain" hidden>
 <button id="nCopy">copy</button>
 <button id="nClear">clear</button>
@@ -712,8 +730,8 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <button id="nPassGo">unlock</button>
 <span class="nhint" id="nHint"></span>
 </div>
-<textarea id="nText" spellcheck="true" placeholder="scratch pad. paste whatever, it survives reloads and follows you to other browsers on this server."></textarea>
-<div class="nfoot">mirrored to <b>.pad.b64</b> on the server's disk, and cached in this browser for when the server is down. stored <b>base64-wrapped UTF-8</b>, so neither the file nor a repo copy is greppable. <b>lock…</b> swaps that for PBKDF2 + AES-GCM; the passphrase itself is never stored.</div>
+<textarea id="nText" spellcheck="true" placeholder="scratch pad. paste whatever, it survives reloads and follows you to other browsers on this server. the + above makes another one."></textarea>
+<div class="nfoot">each tab is its own note, mirrored to <b>.data/pads/&lt;id&gt;.b64</b> on the server's disk and cached in this browser for when the server is down. double-click a tab to rename it. stored <b>base64-wrapped UTF-8</b>, so neither the file nor a repo copy is greppable. <b>lock…</b> swaps that for PBKDF2 + AES-GCM per note; the passphrase itself is never stored.</div>
 </div>
 </main>
 <div id="overlay">
@@ -723,9 +741,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v6.1 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX NOTES_VAULT PAD_SYNC XVFB_MANAGED */
-const VERSION = "6.1";
-const BUILD = "v6.1-display";
+/* loli-finder-v7.0 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.0";
+const BUILD = "v7.0-tabs-stealth";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -796,6 +814,7 @@ if(vc) vc.textContent = vd.events.length + vd.notes.length;
 function captureEnv(){ diag.env = { version: VERSION, build: BUILD, hash: SELF_HASH, ua: navigator.userAgent, lang: navigator.language, tz: (Intl.DateTimeFormat().resolvedOptions()||{}).timeZone, screen: screen.width+"x"+screen.height, dpr: devicePixelRatio, origin: location.origin, href: location.href }; }
 function buildBundle(serverDiag){
 const L = [];
+const nt = nTab();
 L.push("=== loli finder diagnostics ===");
 L.push("generated: " + new Date().toISOString() + " version: " + VERSION + " build: " + BUILD);
 L.push("originDown: " + state.originDown);
@@ -807,10 +826,10 @@ L.push("-- settings --");
 L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, undatedOrder: undOrder(), videosOnly: $("#videosOnly").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, undatedSize: state.items.filter(i => !i.ts).length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
 L.push("");
 L.push("-- chrome --");
-L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement }, null, 2));
+L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement }, null, 2));
 L.push("");
 L.push("-- notes --");
-L.push(JSON.stringify({ chars: ($("#nText").value || "").length, encrypted: N.enc, unlocked: !!N.k, remote: N.remote, rev: N.rev }, null, 2));
+L.push(JSON.stringify({ tabs: N.tabs.length, active: N.active, chars: ($("#nText").value || "").length, encrypted: nt ? nt.enc : null, unlocked: !!(nt && nt.k), remote: N.remote, rev: nt ? nt.rev : null }, null, 2));
 L.push("");
 L.push("-- venice config --");
 L.push(JSON.stringify({ target: V.target, model: V.model, pinned: V.pinned, streaming: V.streaming,
@@ -1062,6 +1081,22 @@ if(i < attempts.length-1) await sleep(1500);
 throw lastErr;
 }
 
+/* ---------- in-app opening ---------- */
+async function openInChrome(url){
+if(!url) return;
+showView("chrome");
+$("#cUrl").value = url;
+if(!CH.ready){
+try{ await cStart(); }catch{}
+}
+await cNav(url);
+}
+function openTarget(url, ev){
+if(!url) return;
+if(ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey)){ window.open(url, "_blank", "noopener"); return; }
+openInChrome(url).catch(err => log("open failed: " + err.message, "e"));
+}
+
 /* ---------- likers ---------- */
 const LIKER_HOSTS = new Set(["my.mail.ru","m.my.mail.ru","foto.mail.ru","m.foto.mail.ru"]);
 const NOT_PROFILE = new Set(["community","video","photo","music","audio","apps","my","blog",
@@ -1141,10 +1176,10 @@ for(const p of list){
 const a = document.createElement("a");
 a.className = "lk";
 a.href = p.url;
-a.target = "_blank";
 a.rel = "noopener";
-a.title = p.prefix + "/" + p.nick;
+a.title = p.prefix + "/" + p.nick + " — opens in the chrome tab";
 a.textContent = "@" + p.nick;
+a.onclick = ev => { ev.preventDefault(); openTarget(p.url, ev); };
 panel.appendChild(a);
 }
 const total = rec.total;
@@ -1902,7 +1937,7 @@ const item = document.createElement("div");
 item.className = "item" + (isRej ? " rej" : "") + (und ? " und" : "");
 const t = it.url ? document.createElement("a") : document.createElement("div");
 t.className = "t";
-if(it.url){ t.href = it.url; t.target = "_blank"; t.rel = "noopener"; }
+if(it.url){ t.href = it.url; t.rel = "noopener"; t.onclick = e => { e.preventDefault(); openTarget(it.url, e); }; t.title = "opens in the chrome tab · ctrl-click for a real tab"; }
 if(!isRej){
 const r = refTs(it);
 const a2 = r == null ? null : (Date.now() - r) / DAY;
@@ -1919,7 +1954,7 @@ v.controls = true;
 v.preload = "none";
 v.muted = true;
 if(it.thumb) v.poster = it.thumb;
-v.onclick = e => { e.preventDefault(); v.play().catch(()=>{}); };
+v.onclick = e => { e.preventDefault(); e.stopPropagation(); v.play().catch(()=>{}); };
 t.appendChild(v);
 } else {
 const bg = it.thumb;
@@ -1982,9 +2017,10 @@ if(it.comments != null){ const s = document.createElement("span"); s.textContent
 if(it.url){
 const link = document.createElement("a");
 link.href = it.url;
-link.target = "_blank";
 link.rel = "noopener";
 link.textContent = "open";
+link.title = "open in the chrome tab";
+link.onclick = e => { e.preventDefault(); openTarget(it.url, e); };
 m.appendChild(link);
 const cp = document.createElement("button");
 cp.className = "mini";
@@ -2462,7 +2498,7 @@ el.className = "cstat" + (cls ? " " + cls : "");
 function cPaintDisp(m){
 const el = $("#cDisp");
 if (!m || m.display === undefined){ el.textContent = "display —"; el.className = "cdisp"; el.title = ""; return; }
-if (!m.display){ el.textContent = "display none"; el.className = "cdisp bad"; el.title = "no X display — headless only, install xvfb"; return; }
+if (!m.display){ el.textContent = "display none"; el.className = "cdisp bad"; el.title = "no X display — headful needs xvfb"; return; }
 el.textContent = "display " + m.display;
 el.className = "cdisp " + (m.displayReady ? "ok" : "bad");
 el.title = m.displayReady ? "xvfb is up, headful chrome available" : "display variable set but the socket is missing";
@@ -2619,10 +2655,21 @@ cStatus("live", "ok");
 }catch(err){
 cStatus(err.message, "bad");
 log("chrome start failed: " + err.message, "e");
+throw err;
 }
 }
-async function cNav(url){
+function cNormalize(u){
+const s = String(u || "").trim();
+if (!s) return "";
+if (/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return s;
+if (/^localhost(:\d+)?(\/|$)/i.test(s)) return "http://" + s;
+if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s)) return "https://" + s;
+return "https://duckduckgo.com/?q=" + encodeURIComponent(s);
+}
+async function cNav(raw){
+const url = cNormalize(raw);
 if (!url) return;
+$("#cUrl").value = url;
 cStatus("loading…", "warn");
 try{
 await cPost("./api/chrome/open", { url });
@@ -2647,6 +2694,7 @@ fetch("./api/chrome/state", { cache: "no-store" })
 if (j.downloads) CH.downloads = j.downloads;
 cPaintDownloads();
 cPaintDisp({ display: j.display || "", displayReady: !!j.displayReady });
+if (j.proxy !== undefined && !$("#cProxy").value) $("#cProxy").value = j.proxy || "";
 if (j.running){
 CH.ready = true;
 CH.mode = j.mode || "";
@@ -2685,11 +2733,17 @@ document.addEventListener("fullscreenchange", cSyncFull);
 document.addEventListener("webkitfullscreenchange", cSyncFull);
 cSyncFull();
 
-$("#cStart").onclick = () => cStart();
+$("#cStart").onclick = () => cStart().catch(() => {});
 $("#cGo").onclick = () => cNav($("#cUrl").value.trim());
 $("#cUrl").addEventListener("keydown", e => {
 if (e.key === "Enter"){ e.preventDefault(); cNav($("#cUrl").value.trim()); }
 });
+$("#cProxySet").onclick = async () => {
+try{
+const j = await cPost("./api/chrome/proxy", { proxy: $("#cProxy").value.trim() });
+cStatus(j.proxy ? "proxy set — restart to apply" : "proxy cleared", "warn");
+}catch(err){ cStatus(err.message, "bad"); }
+};
 $("#cBack").onclick = () => cAct({ kind: "back" });
 $("#cFwd").onclick = () => cAct({ kind: "forward" });
 $("#cReload").onclick = () => cAct({ kind: "reload" });
@@ -2706,7 +2760,7 @@ cPaintDisp(null);
 try{ await cPost("./api/chrome/close"); }catch{}
 };
 $("#cOpenExt").onclick = () => {
-const u = $("#cUrl").value.trim();
+const u = cNormalize($("#cUrl").value.trim());
 if (u) window.open(u, "_blank", "noopener");
 };
 $("#cDlBtn").onclick = () => {
@@ -2937,7 +2991,7 @@ box.appendChild(row);
 if(!V.accounts.length){
 const e = document.createElement("div");
 e.className = "hint";
-e.textContent = "No accounts. Provision, or paste a cookie from your browser.";
+e.textContent = "No accounts. Set VENICE_KEYS in the env, or paste a key.";
 box.appendChild(e);
 }
 }
@@ -3204,18 +3258,18 @@ vEvent("provision-click", {});
 try{ await vAutoTopUp(); } finally { setTimeout(() => $("#vProvision").disabled = false, 4000); }
 };
 $("#vAddManual").onclick = async () => {
-const cookie = prompt("Paste the venice.ai Cookie header (from devtools → Network → any request → Cookie):");
-if(!cookie || !cookie.trim()) return;
+const key = prompt("Paste a venice.ai API key:");
+if(!key || !key.trim()) return;
 const label = prompt("Label for this account (optional):") || "";
 try{
 const r = await fetch("./api/venice/accounts", {
 method:"POST", headers:{ "content-type":"application/json" },
-body: JSON.stringify({ cookie: cookie.trim(), label })
+body: JSON.stringify({ key: key.trim(), label })
 });
 const j = await r.json();
 if(!r.ok) throw new Error(j.error || "HTTP " + r.status);
 vLog("added " + (j.account?.label || j.account?.id), "s");
-vEvent("add-manual", { id: j.account?.id, len: cookie.length });
+vEvent("add-manual", { id: j.account?.id, len: key.length });
 vRefreshPool();
 }catch(err){
 vLog("add failed: " + err.message, "e");
@@ -3246,7 +3300,7 @@ vPaintAtt();
 vPaintPool();
 
 /* ================= notes ================= */
-const N = { key: "lf.pad.7q", enc: false, k: null, salt: null, timer: null, rev: "", remote: false };
+const N = { tabs: [], active: null, timer: null, remote: false };
 
 const nBytes = s => new TextEncoder().encode(s);
 const nText = b => new TextDecoder().decode(b);
@@ -3263,6 +3317,59 @@ return out;
 }
 const nCanCrypt = () => !!(window.crypto && crypto.subtle);
 const nParse = s => { try{ return JSON.parse(s || "null"); }catch{ return null; } };
+
+const nKey = id => "lf.pad." + id;
+const nTab = () => N.tabs.find(t => t.id === N.active) || null;
+
+function nMakeTab(name){
+return { id: "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name || "note", rev: "", enc: false, k: null, salt: null };
+}
+function nSaveTabs(){
+store.set("padTabs", N.tabs.map(t => ({ id: t.id, name: t.name })));
+store.set("padActive", N.active);
+}
+function nLoadTabs(){
+const saved = store.get("padTabs", null);
+if(Array.isArray(saved) && saved.length){
+N.tabs = saved.filter(t => t && typeof t.id === "string").map(t => ({ id: t.id, name: String(t.name || "note").slice(0, 60), rev: "", enc: false, k: null, salt: null }));
+}
+if(!N.tabs.length) N.tabs = [nMakeTab("note 1")];
+const act = store.get("padActive", null);
+N.active = N.tabs.some(t => t.id === act) ? act : N.tabs[0].id;
+}
+function nRenderTabs(){
+const box = $("#nTabs");
+box.innerHTML = "";
+for(const t of N.tabs){
+const el = document.createElement("div");
+el.className = "ntab" + (t.id === N.active ? " on" : "");
+el.title = t.name + " — double-click to rename";
+const l = document.createElement("span");
+l.className = "lbl";
+l.textContent = t.name;
+el.appendChild(l);
+if(N.tabs.length > 1){
+const x = document.createElement("button");
+x.className = "x";
+x.textContent = "✕";
+x.title = "close this note";
+x.onclick = ev => { ev.stopPropagation(); nCloseTab(t.id); };
+el.appendChild(x);
+}
+el.onclick = () => { if(t.id !== N.active) nActivate(t.id); };
+el.ondblclick = () => {
+const v = prompt("note name:", t.name);
+if(v && v.trim()){ t.name = v.trim().slice(0, 60); nSaveTabs(); nRenderTabs(); }
+};
+box.appendChild(el);
+}
+const add = document.createElement("button");
+add.className = "newtab";
+add.textContent = "+";
+add.title = "new note";
+add.onclick = () => nNewTab();
+box.appendChild(add);
+}
 
 function nMark(text, cls){
 const el = $("#nState");
@@ -3284,8 +3391,8 @@ const el = $("#nHint");
 el.textContent = msg || "";
 el.className = "nhint" + (ok ? " ok" : "");
 }
-function nLocalRead(){ try{ return localStorage.getItem(N.key); }catch{ return null; } }
-function nLocalWrite(blob){ try{ localStorage.setItem(N.key, blob); return true; }catch{ return false; } }
+function nLocalRead(){ const t = nTab(); if(!t) return null; try{ return localStorage.getItem(nKey(t.id)); }catch{ return null; } }
+function nLocalWrite(blob){ const t = nTab(); if(!t) return false; try{ localStorage.setItem(nKey(t.id), blob); return true; }catch{ return false; } }
 
 async function nDerive(pass, salt){
 const base = await crypto.subtle.importKey("raw", nBytes(pass), "PBKDF2", false, ["deriveKey"]);
@@ -3296,12 +3403,14 @@ base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]
 }
 
 async function nFetchRemote(){
+const t = nTab();
+if(!t) return null;
 try{
-const r = await fetch("./api/pad", { cache: "no-store" });
+const r = await fetch("./api/pads/" + encodeURIComponent(t.id), { cache: "no-store" });
 if(!r.ok) throw new Error("HTTP " + r.status);
 const j = await r.json();
 N.remote = true;
-N.rev = j.rev || "";
+t.rev = j.rev || "";
 return typeof j.blob === "string" ? j.blob : null;
 }catch{
 N.remote = false;
@@ -3310,22 +3419,23 @@ return null;
 }
 
 async function nPush(force){
+const t = nTab();
 const blob = nLocalRead();
-if(!blob) return false;
+if(!blob || !t) return false;
 try{
-const r = await fetch("./api/pad", {
+const r = await fetch("./api/pads/" + encodeURIComponent(t.id), {
 method: "POST", headers: { "content-type": "application/json" },
-body: JSON.stringify({ blob, baseRev: force ? "" : N.rev })
+body: JSON.stringify({ blob, baseRev: force ? "" : t.rev })
 });
 if(r.status === 409){
 const j = await r.json().catch(() => ({}));
-if(j.rev) N.rev = j.rev;
+if(j.rev) t.rev = j.rev;
 nMark("disk copy moved — pull or push", "warn");
 return false;
 }
 if(!r.ok) throw new Error("HTTP " + r.status);
 const j = await r.json().catch(() => ({}));
-if(j.rev) N.rev = j.rev;
+if(j.rev) t.rev = j.rev;
 N.remote = true;
 nMark("synced");
 return true;
@@ -3337,13 +3447,15 @@ return false;
 }
 
 async function nSave(){
+const t = nTab();
+if(!t) return;
 const text = $("#nText").value;
 let blob;
 try{
-if(N.enc && N.k && N.salt){
+if(t.enc && t.k && t.salt){
 const iv = crypto.getRandomValues(new Uint8Array(12));
-const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, N.k, nBytes(text));
-blob = JSON.stringify({ v: 1, enc: "aes", salt: nB64(N.salt), iv: nB64(iv), data: nB64(new Uint8Array(ct)) });
+const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, t.k, nBytes(text));
+blob = JSON.stringify({ v: 1, enc: "aes", salt: nB64(t.salt), iv: nB64(iv), data: nB64(new Uint8Array(ct)) });
 } else {
 blob = JSON.stringify({ v: 1, enc: "b64", data: nB64(nBytes(text)) });
 }
@@ -3358,22 +3470,24 @@ N.timer = setTimeout(nSave, 450);
 }
 
 function nApply(blob){
+const t = nTab();
+if(!t) return;
 const raw = nParse(blob);
 $("#nText").value = "";
-if(!raw){ N.enc = false; N.k = null; N.salt = null; nGate(false); nCount(); return; }
+if(!raw){ t.enc = false; t.k = null; t.salt = null; nGate(false); nCount(); return; }
 if(raw.enc === "aes"){
-N.enc = true;
-N.k = null;
-N.salt = nUnb64(raw.salt);
+t.enc = true;
+t.k = null;
+t.salt = nUnb64(raw.salt);
 nGate(true);
 nMark("locked", "warn");
 nHint("passphrase required");
 nCount();
 return;
 }
-N.enc = false;
-N.k = null;
-N.salt = null;
+t.enc = false;
+t.k = null;
+t.salt = null;
 nGate(false);
 try{ $("#nText").value = nText(nUnb64(raw.data)); }catch{ $("#nText").value = ""; }
 nCount();
@@ -3398,6 +3512,53 @@ nApply(null);
 nMark(N.remote ? "empty" : "local only — server down", N.remote ? "" : "warn");
 }
 
+async function nActivate(id){
+if(N.timer){ clearTimeout(N.timer); N.timer = null; await nSave(); }
+N.active = id;
+const t = nTab();
+if(t){ t.k = null; t.salt = null; t.enc = false; t.rev = ""; }
+nSaveTabs();
+nRenderTabs();
+$("#nText").value = "";
+nGate(false);
+nHint("");
+nMark("…");
+await nLoad();
+$("#nText").focus();
+}
+
+async function nNewTab(){
+if(N.timer){ clearTimeout(N.timer); N.timer = null; await nSave(); }
+const t = nMakeTab("note " + (N.tabs.length + 1));
+N.tabs.push(t);
+N.active = t.id;
+nSaveTabs();
+nRenderTabs();
+$("#nText").value = "";
+nGate(false);
+nHint("");
+nCount();
+nMark("new note");
+$("#nText").focus();
+}
+
+async function nCloseTab(id){
+if(N.tabs.length <= 1) return;
+const t = N.tabs.find(x => x.id === id);
+if(!t) return;
+if(t.id === N.active && $("#nText").value.trim() && !confirm('close "' + t.name + '" and drop its copy?')) return;
+try{ localStorage.removeItem(nKey(id)); }catch{}
+fetch("./api/pads/" + encodeURIComponent(id), { method: "DELETE" }).catch(() => {});
+N.tabs = N.tabs.filter(x => x.id !== id);
+if(N.active === id) N.active = N.tabs[0].id;
+nSaveTabs();
+nRenderTabs();
+$("#nText").value = "";
+nGate(false);
+nHint("");
+await nLoad();
+}
+
 async function nPull(){
 const remote = await nFetchRemote();
 if(remote == null){ nMark("server unreachable", "bad"); return; }
@@ -3408,7 +3569,8 @@ nMark("pulled from disk");
 }
 
 async function nUnlock(){
-if(!N.enc) return;
+const t = nTab();
+if(!t || !t.enc) return;
 const pass = $("#nPass").value;
 if(!pass){ nHint("type the passphrase"); return; }
 const raw = nParse(nLocalRead());
@@ -3417,7 +3579,7 @@ nHint("deriving…", true);
 try{
 const k = await nDerive(pass, nUnb64(raw.salt));
 const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: nUnb64(raw.iv) }, k, nUnb64(raw.data));
-N.k = k;
+t.k = k;
 $("#nText").value = nText(new Uint8Array(pt));
 $("#nPass").value = "";
 nGate(false);
@@ -3430,45 +3592,52 @@ nHint("wrong passphrase");
 }
 
 async function nLockNow(){
+const t = nTab();
+if(!t) return;
 if(!nCanCrypt()){ nMark("no webcrypto", "bad"); return; }
-const p1 = prompt("Passphrase for this pad (not stored anywhere):");
+const p1 = prompt("Passphrase for this note (not stored anywhere):");
 if(p1 == null) return;
 if(p1.length < 4){ nMark("passphrase too short", "bad"); return; }
 const p2 = prompt("Repeat it:");
 if(p2 !== p1){ nMark("mismatch", "bad"); return; }
 const salt = crypto.getRandomValues(new Uint8Array(16));
-N.salt = salt;
-N.k = await nDerive(p1, salt);
-N.enc = true;
+t.salt = salt;
+t.k = await nDerive(p1, salt);
+t.enc = true;
 await nSave();
 nMark("locked", "warn");
 }
 
 async function nDropLock(){
-if(!N.enc) return;
-N.enc = false;
-N.k = null;
-N.salt = null;
+const t = nTab();
+if(!t || !t.enc) return;
+t.enc = false;
+t.k = null;
+t.salt = null;
 await nSave();
 nMark("lock removed", "warn");
 }
 
 async function nExport(){
-if(N.enc && !N.k){ nMark("unlock first", "bad"); return; }
+const t = nTab();
+if(!t) return;
+if(t.enc && !t.k){ nMark("unlock first", "bad"); return; }
 await nSave();
 const blob = nLocalRead();
 if(!blob){ nMark("nothing to export", "bad"); return; }
-const body = "loli-finder pad v1\n" + blob + "\n";
+const body = "loli-finder pad v1\n" + JSON.stringify({ name: t.name, blob: nParse(blob) }) + "\n";
 const a = document.createElement("a");
 a.href = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
-a.download = "pad-" + new Date().toISOString().slice(0, 10) + ".b64.txt";
+a.download = "pad-" + t.name.replace(/[^\w-]+/g, "_") + "-" + new Date().toISOString().slice(0, 10) + ".b64.txt";
 a.click();
 nMark("exported");
 }
 
 async function nImport(file){
 const txt = await file.text();
-const obj = nParse(txt.slice(txt.indexOf("{")));
+const body = nParse(txt.slice(txt.indexOf("{")));
+if(!body) { nMark("bad file", "bad"); return; }
+const obj = body.blob || body;
 if(!obj || !obj.data){ nMark("bad file", "bad"); return; }
 const blob = JSON.stringify(obj);
 nLocalWrite(blob);
@@ -3478,13 +3647,14 @@ nMark("imported");
 }
 
 async function nOnShow(){
+nRenderTabs();
 nCount();
 const remote = await nFetchRemote();
 if(remote == null){ nMark("local only — server down", "warn"); }
 else if(remote && remote !== nLocalRead()){
 const raw = nParse(remote);
 nMark("disk copy changed — pull or push", "warn");
-if(raw && raw.enc === "aes" && !N.enc) nHint("disk copy is locked");
+if(raw && raw.enc === "aes") nHint("disk copy is locked");
 } else nMark("synced");
 setTimeout(() => { if(!$("#nGate").hidden) $("#nPass").focus(); else $("#nText").focus(); }, 40);
 }
@@ -3504,7 +3674,7 @@ try{ await navigator.clipboard.writeText($("#nText").value); nMark("copied"); }
 catch{ nMark("copy blocked", "bad"); }
 };
 $("#nClear").onclick = async () => {
-if(!confirm("wipe the pad, on disk too?")) return;
+if(!confirm("wipe this note, on disk too?")) return;
 $("#nText").value = "";
 await nSave();
 nCount();
@@ -3512,6 +3682,8 @@ nMark("cleared", "warn");
 };
 window.addEventListener("beforeunload", () => { if(N.timer){ clearTimeout(N.timer); nSave(); } });
 
+nLoadTabs();
+nRenderTabs();
 nLoad();
 
 /* ---------- wiring ---------- */

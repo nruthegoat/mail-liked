@@ -5,7 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const SERVER_BUILD = "v5.7-server";
+const SERVER_BUILD = "v5.9-server";
 const PORT = process.env.PORT || 8787;
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36";
@@ -17,6 +17,8 @@ const VENICE_CHAT = process.env.VENICE_CHAT_PATH || "/api/chat";
 const VENICE_UA = process.env.VENICE_UA || UA;
 const VENICE_DAILY = Number(process.env.VENICE_DAILY || 10);
 const STORE_FILE = path.join(ROOT, "venice-accounts.json");
+const PAD_FILE = path.join(ROOT, process.env.PAD_FILE || ".pad.b64");
+const padRev = () => { try{ const st = fs.statSync(PAD_FILE); return Math.round(st.mtimeMs) + ":" + st.size; }catch{ return "0:0"; } };
 
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 process.on("uncaughtException", e => log("uncaughtException", (e && e.stack) || e));
@@ -128,7 +130,8 @@ const vconfig = () => ({
   build: SERVER_BUILD, base: VENICE_BASE, path: VENICE_CHAT, daily: VENICE_DAILY,
   solver: SOLVER_KEY_PRESENT(), vaultSize: vault.length,
   ready: vault.filter(usable).length, provisioning,
-  lastError: lastProvisionError, cooled: Date.now() < provisionCooldown
+  lastError: lastProvisionError, cooled: Date.now() < provisionCooldown,
+  pad: path.basename(PAD_FILE), padRev: padRev()
 });
 
 /* ---------- chat ---------- */
@@ -622,6 +625,28 @@ const server = http.createServer(async (req, res) => {
     const here = new URL(req.url, "http://x");
     const p = here.pathname;
     if (p === "/health") return send(res, 200, "text/plain", "ok");
+
+    if (p === "/api/pad"){
+      if (req.method === "GET"){
+        let blob = null;
+        try{ blob = fs.readFileSync(PAD_FILE, "utf8"); }catch{}
+        return json(res, 200, { blob, rev: padRev(), file: path.basename(PAD_FILE) });
+      }
+      if (req.method === "POST" || req.method === "PUT"){
+        const b = await readJson(req).catch(() => ({}));
+        if (typeof b.blob !== "string" || !b.blob) return json(res, 400, { error: "blob required" });
+        if (b.blob.length > 8e6) return json(res, 413, { error: "blob too large" });
+        const cur = padRev();
+        if (b.baseRev && cur !== "0:0" && b.baseRev !== cur) return json(res, 409, { error: "stale", rev: cur });
+        const tmp = PAD_FILE + ".tmp";
+        try{ fs.writeFileSync(tmp, b.blob); fs.renameSync(tmp, PAD_FILE); }
+        catch(e){ return json(res, 500, { error: e.message }); }
+        vd("pad-write", { bytes: b.blob.length, forced: !b.baseRev });
+        return json(res, 200, { rev: padRev() });
+      }
+      if (req.method === "DELETE"){ try{ fs.unlinkSync(PAD_FILE); }catch{} return json(res, 200, { ok: true }); }
+      return json(res, 405, { error: "method not allowed" });
+    }
 
     if (p.startsWith("/api/chrome/")){
       if (p === "/api/chrome/state" && req.method === "GET"){

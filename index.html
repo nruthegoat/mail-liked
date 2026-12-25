@@ -355,7 +355,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v5.5</i>
+<span>loli</span> finder <i>v5.6</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -399,7 +399,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <div><label for="minAgeH">min (hours)</label><input id="minAgeH" type="number" min="0" step="0.5" value="0"></div>
 <div><label for="maxAgeH">max (hours)</label><input id="maxAgeH" type="number" min="0" step="0.5" value="0"></div>
 </div>
-<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h. Posts with no date sit in their own section at the bottom, marked <b>&gt;</b> with the age of the like — a floor, not the real age, so the range filter only drops them once the like itself is past the max. The section lists the earliest like first; the flip button in its header reverses that.</p>
+<p class="hint" style="margin-top:6px">max 0 = no limit. Gold under 8h, silver under 24h, pink under 48h. Posts with no date sit in their own section at the bottom, marked <b>&gt;</b> with the age of the like — a floor, not the real age, so the range filter only drops them once the like itself is past the max. That section puts the freshest like at the top; the flip button in its header reverses it.</p>
 <div class="check" style="margin-top:7px">
 <input id="hideUndated" type="checkbox"><label for="hideUndated" style="margin:0">hide undated posts</label>
 </div>
@@ -576,9 +576,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v5.5 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION UNDATED_ORDER */
-const VERSION = "5.5";
-const BUILD = "v5.5-undated-earliest-first";
+/* loli-finder-v5.6 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION UNDATED_ORDER */
+const VERSION = "5.6";
+const BUILD = "v5.6-undated-newest-first";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -710,9 +710,8 @@ const own = state.items.filter(i => i.ts).sort((a,b) => b.ts - a.ts).slice(0, 30
 if(!own.length) L.push("(none)");
 for(const i of own) L.push("post=" + new Date(i.ts).toISOString() + " liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
-L.push("-- undated kept (" + undOrder() + " like first) --");
-const key = undKey();
-const und = state.items.filter(i => !i.ts).sort((a,b) => undOrder() === "asc" ? key(a) - key(b) : key(b) - key(a)).slice(0, 40);
+L.push("-- undated kept (" + undOrder() + ") --");
+const und = sortUndated(state.items.filter(i => !i.ts)).slice(0, 40);
 if(!und.length) L.push("(none)");
 for(const i of und) L.push("liked=" + (i.likeTs ? new Date(i.likeTs).toISOString() : "-") + (i.collage ? " split" : "") + " src=" + (i.playerPath || "-") + " " + (i.url || "(no url)") + " " + (i.title||"").slice(0,70));
 L.push("");
@@ -1241,10 +1240,18 @@ if(it.ts) return stampTitle(it.ts);
 if(it.likeTs) return "undated — no post date on this card. The target user liked it " + fmtAge(it.likeTs) + " ago, so the post is at least that old.\nlike event: " + stampTitle(it.likeTs);
 return "undated — no post date and no like time on this card";
 }
-/* undated section order: "asc" puts the earliest like at the top, "desc" the latest.
-   Cards with no like time sink to the bottom either way. */
-function undOrder(){ return store.get("undSort", "asc"); }
-function undKey(){ return it => it.likeTs || 9e15; }
+/* undated section order. default "desc" = freshest like at the top, i.e. the
+   smallest age first. "asc" is the reverse. Cards with no like time always sink. */
+function undOrder(){ return store.get("undSort", "desc"); }
+function sortUndated(list){
+const asc = undOrder() === "asc";
+return list.sort((a, b) => {
+if(a.likeTs == null && b.likeTs == null) return 0;
+if(a.likeTs == null) return 1;
+if(b.likeTs == null) return -1;
+return asc ? a.likeTs - b.likeTs : b.likeTs - a.likeTs;
+});
+}
 
 /* ---------- url canonicalising ---------- */
 function absolutize(href, base){
@@ -1633,8 +1640,8 @@ if(type === "photo" && !it.isPhoto) return false;
 return true;
 }
 /* dated cards honour the sort selector. undated cards are pinned to the bottom of
-   the feed and ordered by like time — earliest like at the top of the section by
-   default, flipped by the button in the section header. */
+   the feed and ordered by like time, freshest like first by default — flip with
+   the button in the section header. */
 function buildFeedLists(){
 const min = parseFloat($("#minAgeH").value) || 0;
 const max = parseFloat($("#maxAgeH").value) || 0;
@@ -1659,8 +1666,7 @@ const sort = $("#sort").value;
 if(sort === "new") dated.sort((a,b) => b.ts - a.ts);
 else if(sort === "old") dated.sort((a,b) => a.ts - b.ts);
 else dated.sort(() => Math.random() - .5);
-const key = undKey(), asc = undOrder() === "asc";
-undated.sort((a,b) => asc ? key(a) - key(b) : key(b) - key(a));
+sortUndated(undated);
 return { dated, undated };
 }
 function visible(){ const { dated, undated } = buildFeedLists(); return dated.concat(undated); }
@@ -1736,7 +1742,7 @@ c.className = "sectN";
 c.textContent = String(n);
 const flip = document.createElement("button");
 flip.className = "sectBtn";
-flip.textContent = asc ? "earliest like at top" : "latest like at top";
+flip.textContent = asc ? "oldest like first" : "newest like first";
 flip.title = "flip the order of this section";
 flip.onclick = () => { store.set("undSort", asc ? "desc" : "asc"); render(); };
 const h = document.createElement("span");

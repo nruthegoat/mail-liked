@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* loli finder server v7.0 — proxy, pad v ault, venice bridge, stealth chrome bridge */
+/* loli finder server v7.1 — proxy, pad vault, venice bridge, stealth chrome bridge */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -133,7 +133,7 @@ async function vChat(req, res) {
   const target = process.env.VENICE_CHAT_PATH || "https://api.venice.ai/api/v1/chat/completions";
   const payload = { model: model || "venice-uncensored-1-2", messages: messages.map(m => ({ role: m.role, content: m.content })), stream: true };
   const headers = { "content-type": "application/json", accept: "text/event-stream", "user-agent": UA };
-  if (acct.kind === "wallet") headers.authorization = "Bearer " + acct.key; else headers.authorization = "Bearer " + acct.key;
+  headers.authorization = "Bearer " + acct.key;
   let upstream;
   try {
     upstream = await fetch(target, { method: "POST", headers, body: JSON.stringify(payload) });
@@ -173,8 +173,40 @@ async function vChat(req, res) {
 const CH = {
   proc: null, cdp: null, running: false, display: "", displayReady: false,
   tabs: [], active: null, downloads: new Map(), clients: new Set(),
-  sessions: new Map(), proxy: process.env.CHROME_PROXY || ""
+  sessions: new Map(), proxy: process.env.CHROME_PROXY || "", cursor: ""
 };
+
+/* latest frame + ack backpressure: chrome only gets the next frame once we've
+   handed this one to a viewer, so an idle pane costs nothing and a busy one
+   never queues up a backlog */
+const FR = { seq: 0, buf: null, meta: null, waiters: new Set(), ack: null, ackTimer: null, vw: 1280, vh: 800 };
+
+function ackFrame() {
+  if (FR.ackTimer) { clearTimeout(FR.ackTimer); FR.ackTimer = null; }
+  const a = FR.ack;
+  FR.ack = null;
+  if (!a || !CH.cdp) return;
+  CH.cdp.send("Page.screencastFrameAck", { sessionId: a.id }, a.sid).catch(() => {});
+}
+function pushFrame(p, sid) {
+  ackFrame();
+  FR.seq++;
+  FR.buf = Buffer.from(p.data, "base64");
+  FR.meta = p.metadata || null;
+  FR.ack = { sid, id: p.sessionId };
+  FR.ackTimer = setTimeout(ackFrame, 2500);
+  for (const w of FR.waiters) { try { w(); } catch {} }
+  FR.waiters.clear();
+}
+function dropFrame() {
+  if (FR.ackTimer) { clearTimeout(FR.ackTimer); FR.ackTimer = null; }
+  FR.ack = null;
+  FR.buf = null;
+  FR.meta = null;
+  FR.seq++;
+  for (const w of FR.waiters) { try { w(); } catch {} }
+  FR.waiters.clear();
+}
 
 const STEALTH_JS = `(() => {
   try { Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }); } catch (e) {}
@@ -201,6 +233,28 @@ const STEALTH_JS = `(() => {
       return gp.call(this, p);
     };
   } catch (e) {}
+})();`;
+
+/* reports the hovered element's cursor back so the pane can wear it */
+const CURSOR_JS = `(() => {
+  if (window.__vcurHook) return;
+  window.__vcurHook = true;
+  let raf = 0, lx = 0, ly = 0, last = "";
+  const send = () => {
+    raf = 0;
+    let c = "default";
+    try {
+      const el = document.elementFromPoint(lx, ly);
+      if (el) c = getComputedStyle(el).cursor || "default";
+    } catch (e) {}
+    if (c === last) return;
+    last = c;
+    try { window.__vcur(c); } catch (e) {}
+  };
+  const poke = e => { lx = e.clientX; ly = e.clientY; if (!raf) raf = requestAnimationFrame(send); };
+  addEventListener("mousemove", poke, { passive: true, capture: true });
+  addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(send); }, { passive: true, capture: true });
+  addEventListener("mouseleave", () => { try { window.__vcur("default"); } catch (e) {} }, { passive: true });
 })();`;
 
 function chromeBin() {
@@ -281,16 +335,31 @@ async function listTabs() {
   return CH.tabs;
 }
 async function broadcastTabs() { await listTabs(); broadcast({ t: "tabs", tabs: CH.tabs, active: CH.active }); }
+let tabsTimer = null;
+function broadcastTabsSoon() {
+  if (tabsTimer) return;
+  tabsTimer = setTimeout(() => { tabsTimer = null; broadcastTabs().catch(() => {}); }, 220);
+}
 
 async function startCast(sid) {
   if (!CH.cdp || !sid) return;
-  try { await CH.cdp.send("Page.startScreencast", { format: "jpeg", quality: 72, maxWidth: 1440, maxHeight: 900, everyNthFrame: 1 }, sid); } catch {}
+  try {
+    await CH.cdp.send("Page.startScreencast", { format: "jpeg", quality: 62, maxWidth: FR.vw, maxHeight: FR.vh, everyNthFrame: 1 }, sid);
+  } catch {}
 }
+async function stopCast(sid) {
+  if (!CH.cdp || !sid) return;
+  try { await CH.cdp.send("Page.stopScreencast", {}, sid); } catch {}
+}
+
 async function setActive(targetId) {
   CH.active = targetId;
+  CH.cursor = "";
+  dropFrame();
+  broadcast({ t: "cur", c: "default" });
   for (const [sid, v] of CH.sessions) {
     if (v.targetId === targetId) startCast(sid);
-    else CH.cdp.send("Page.stopScreencast", {}, sid).catch(() => {});
+    else stopCast(sid);
   }
   await CH.cdp.send("Target.activateTarget", { targetId }).catch(() => {});
   broadcastTabs();
@@ -304,6 +373,9 @@ async function applyStealth(sid) {
   await s.send("Emulation.setLocaleOverride", { locale: "en-US" }, sid).catch(() => {});
   await s.send("Network.setExtraHTTPHeaders", { headers: { "accept-language": "en-US,en;q=0.9" } }, sid).catch(() => {});
   await s.send("Page.addScriptToEvaluateOnNewDocument", { source: STEALTH_JS }, sid).catch(() => {});
+  await s.send("Runtime.addBinding", { name: "__vcur" }, sid).catch(() => {});
+  await s.send("Page.addScriptToEvaluateOnNewDocument", { source: CURSOR_JS }, sid).catch(() => {});
+  await s.send("Runtime.evaluate", { expression: CURSOR_JS }, sid).catch(() => {});
 }
 
 async function attach(targetId) {
@@ -336,10 +408,7 @@ async function navTo(raw) {
 
 const KEYMAP = { Enter: ["Enter", "Enter", 13], Backspace: ["Backspace", "Backspace", 8], Tab: ["Tab", "Tab", 9], Escape: ["Escape", "Escape", 27], ArrowUp: ["ArrowUp", "ArrowUp", 38], ArrowDown: ["ArrowDown", "ArrowDown", 40], ArrowLeft: ["ArrowLeft", "ArrowLeft", 37], ArrowRight: ["ArrowRight", "ArrowRight", 39], Home: ["Home", "Home", 36], End: ["End", "End", 35], PageUp: ["PageUp", "PageUp", 33], PageDown: ["PageDown", "PageDown", 34], Delete: ["Delete", "Delete", 46], F5: ["F5", "F5", 116], F11: ["F11", "F11", 122] };
 
-async function sendKey(spec) {
-  const sid = activeSid(); if (!sid) return;
-  const parts = String(spec).split("+");
-  const name = parts.pop();
+function modBits(parts) {
   let mods = 0;
   for (const p of parts) {
     const l = p.toLowerCase();
@@ -348,12 +417,67 @@ async function sendKey(spec) {
     if (l === "alt") mods |= 1;
     if (l === "meta") mods |= 4;
   }
+  return mods;
+}
+
+async function sendKey(spec) {
+  const sid = activeSid(); if (!sid) return;
+  const parts = String(spec).split("+");
+  const name = parts.pop();
+  const mods = modBits(parts);
   const known = KEYMAP[name];
   const key = known ? known[0] : name;
   const code = known ? known[1] : (name.length === 1 ? "Key" + name.toUpperCase() : name);
   const vk = known ? known[2] : name.toUpperCase().charCodeAt(0);
   await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
   await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
+}
+
+/* a real typed character: keydown + text so page key handlers fire, then keyup */
+async function typeChar(ch) {
+  const sid = activeSid(); if (!sid) return;
+  const shift = ch !== ch.toLowerCase() && /[a-zA-Z]/.test(ch);
+  const code = /[a-zA-Z]/.test(ch) ? "Key" + ch.toUpperCase()
+    : /[0-9]/.test(ch) ? "Digit" + ch
+    : ch === " " ? "Space" : ch;
+  const vk = ch.length === 1 ? ch.toUpperCase().charCodeAt(0) : 0;
+  const mods = shift ? 8 : 0;
+  await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key: ch, code, text: ch, unmodifiedText: ch, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
+  await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key: ch, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
+}
+
+const BTN = { left: "left", right: "right", middle: "middle" };
+const BIT = { left: 1, right: 2, middle: 4 };
+
+async function mouseEvent(kind, b) {
+  const sid = activeSid(); if (!sid) return;
+  const button = BTN[b.button] || "left";
+  const x = Math.round(b.x || 0), y = Math.round(b.y || 0);
+  if (kind === "move") {
+    await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none", buttons: b.buttons || 0, pointerType: "mouse" }, sid).catch(() => {});
+    return;
+  }
+  if (kind === "press") {
+    await CH.cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button, buttons: BIT[button] || 1, clickCount: b.clicks || 1, pointerType: "mouse" }, sid).catch(() => {});
+    return;
+  }
+  if (kind === "release") {
+    await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button, buttons: 0, clickCount: b.clicks || 1, pointerType: "mouse" }, sid).catch(() => {});
+    return;
+  }
+  if (kind === "wheel") {
+    await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, button: "none", buttons: 0, deltaX: b.dx || 0, deltaY: b.dy || 0, pointerType: "mouse" }, sid).catch(() => {});
+  }
+}
+
+async function setViewport(w, h) {
+  const sid = activeSid(); if (!sid || !CH.cdp) return;
+  FR.vw = Math.max(360, Math.min(1920, Math.round(Number(w) || 1280)));
+  FR.vh = Math.max(260, Math.min(1200, Math.round(Number(h) || 800)));
+  await CH.cdp.send("Emulation.setDeviceMetricsOverride", { width: FR.vw, height: FR.vh, deviceScaleFactor: 1, mobile: false }, sid).catch(() => {});
+  await stopCast(sid);
+  dropFrame();
+  await startCast(sid);
 }
 
 async function chromeStart() {
@@ -367,7 +491,9 @@ async function chromeStart() {
     "--no-first-run", "--no-default-browser-check", "--no-service-autorun",
     "--disable-blink-features=AutomationControlled",
     "--disable-features=Translate,OptimizationHints,MediaRouter,AcceptCHFrame",
-    "--disable-dev-shm-usage", "--disable-gpu", "--disable-backgrounding-occluded-windows",
+    "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio",
+    "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
+    "--disable-background-timer-throttling",
     "--window-size=1440,900", "--window-position=0,0",
     "--lang=en-US", "--accept-lang=en-US,en;q=0.9",
     "--user-agent=" + UA,
@@ -378,6 +504,7 @@ async function chromeStart() {
   CH.proc.stderr.on("data", d => { const s = d.toString(); if (/error|fail/i.test(s)) broadcast({ t: "meta", note: s.slice(0, 200) }); });
   CH.proc.on("exit", () => {
     CH.running = false; CH.cdp = null; CH.sessions.clear();
+    dropFrame();
     broadcast({ t: "dead", why: "chrome exited" });
     broadcastTabs().catch(() => {});
   });
@@ -398,17 +525,26 @@ async function chromeStart() {
   await CH.cdp.connect();
   CH.running = true;
 
-  CH.cdp.on("Target.targetCreated", p => { if (p.targetInfo.type === "page") broadcastTabs(); });
-  CH.cdp.on("Target.targetDestroyed", () => broadcastTabs());
-  CH.cdp.on("Target.targetInfoChanged", () => broadcastTabs());
+  CH.cdp.on("Target.targetCreated", p => { if (p.targetInfo.type === "page") broadcastTabsSoon(); });
+  CH.cdp.on("Target.targetDestroyed", () => broadcastTabsSoon());
+  CH.cdp.on("Target.targetInfoChanged", () => broadcastTabsSoon());
   CH.cdp.on("Page.screencastFrame", (p, sid) => {
-    if (CH.sessions.get(sid)?.targetId !== CH.active) return;
-    broadcast({ t: "frame", d: p.data });
-    CH.cdp.send("Page.screencastFrameAck", { sessionId: p.sessionId }, sid).catch(() => {});
+    if (CH.sessions.get(sid)?.targetId !== CH.active) {
+      CH.cdp.send("Page.screencastFrameAck", { sessionId: p.sessionId }, sid).catch(() => {});
+      return;
+    }
+    pushFrame(p, sid);
+  });
+  CH.cdp.on("Runtime.bindingCalled", p => {
+    if (p.name !== "__vcur") return;
+    const c = String(p.payload || "default") || "default";
+    if (c === CH.cursor) return;
+    CH.cursor = c;
+    broadcast({ t: "cur", c });
   });
   CH.cdp.on("Page.frameNavigated", p => {
     if (p.frame && !p.frame.parentId) broadcast({ t: "meta", url: p.frame.url, downloads: [...CH.downloads.values()], mode: "headful", display: CH.display, displayReady: CH.displayReady });
-    broadcastTabs();
+    broadcastTabsSoon();
   });
   CH.cdp.on("Browser.downloadWillBegin", p => {
     const rec = { id: p.guid, name: p.suggestedFilename, bytes: 0, state: "saving", ts: Date.now(), file: path.join(DL, p.guid) };
@@ -432,19 +568,20 @@ async function chromeStart() {
   if (first) { await attach(first.targetId); await setActive(first.targetId); }
   else await newTarget("about:blank");
 
-  /* warm-up: let DDG plant its challenge cookie in the persistent profile */
   setTimeout(() => { navTo("https://duckduckgo.com/").catch(() => {}); }, 600);
 
   return { ok: true, display: CH.display, displayReady: CH.displayReady };
 }
 
 async function chromeClose() {
+  dropFrame();
   for (const c of CH.clients) { try { c.end(); } catch {} }
   CH.clients.clear();
   if (CH.cdp) { CH.cdp.close(); CH.cdp = null; }
   CH.sessions.clear();
   CH.running = false;
   CH.active = null;
+  CH.cursor = "";
   if (CH.proc) { try { CH.proc.kill("SIGTERM"); } catch {} CH.proc = null; }
 }
 
@@ -526,36 +663,65 @@ const server = http.createServer(async (req, res) => {
       await navTo(b.url);
       return json(res, 200, { ok: true });
     }
+
+    /* raw jpeg frame, long-polled. chrome waits for the ack, so nothing piles up */
+    if (p === "/api/chrome/frame") {
+      if (req.socket) req.socket.setNoDelay(true);
+      const since = Number(u.searchParams.get("since") || 0);
+      let done = false;
+      const flush = () => {
+        if (!FR.buf) {
+          res.writeHead(204, { "cache-control": "no-store", "x-frame-seq": String(FR.seq) });
+          return res.end();
+        }
+        res.writeHead(200, {
+          "content-type": "image/jpeg",
+          "content-length": FR.buf.length,
+          "cache-control": "no-store",
+          "x-frame-seq": String(FR.seq),
+          "x-frame-w": String(FR.meta?.deviceWidth || FR.vw),
+          "x-frame-h": String(FR.meta?.deviceHeight || FR.vh)
+        });
+        res.end(FR.buf);
+        ackFrame();
+      };
+      if (FR.buf && FR.seq > since) return flush();
+      let timer = null;
+      const wake = () => {
+        if (done) return;
+        done = true;
+        if (timer) clearTimeout(timer);
+        FR.waiters.delete(wake);
+        flush();
+      };
+      FR.waiters.add(wake);
+      timer = setTimeout(wake, 1400);
+      res.on("close", () => { if (timer) clearTimeout(timer); FR.waiters.delete(wake); done = true; });
+      return;
+    }
+
     if (p === "/api/chrome/act" && m === "POST") {
       const sid = activeSid();
       if (!sid) return json(res, 400, { error: "no tab" });
       const b = parseJson(await readBody(req));
-      if (b.kind === "click" || b.kind === "dblclick") {
-        const n = b.kind === "dblclick" ? 2 : 1;
-        await CH.cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: b.x, y: b.y, button: "left", clickCount: n }, sid).catch(() => {});
-        await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: b.x, y: b.y, button: "left", clickCount: n }, sid).catch(() => {});
-      } else if (b.kind === "wheel") {
-        await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: b.x, y: b.y, deltaX: b.dx || 0, deltaY: b.dy || 0 }, sid).catch(() => {});
-      } else if (b.kind === "type") {
-        await CH.cdp.send("Input.insertText", { text: String(b.text || "") }, sid).catch(() => {});
-      } else if (b.kind === "key") {
-        await sendKey(b.key);
-      } else if (b.kind === "reload") {
-        await CH.cdp.send("Page.reload", {}, sid).catch(() => {});
-      } else if (b.kind === "back") {
-        await CH.cdp.send("Runtime.evaluate", { expression: "history.back()" }, sid).catch(() => {});
-      } else if (b.kind === "forward") {
-        await CH.cdp.send("Runtime.evaluate", { expression: "history.forward()" }, sid).catch(() => {});
-      }
+      if (b.kind === "press" || b.kind === "release" || b.kind === "move" || b.kind === "wheel") await mouseEvent(b.kind, b);
+      else if (b.kind === "viewport") await setViewport(b.w, b.h);
+      else if (b.kind === "char") await typeChar(String(b.text || ""));
+      else if (b.kind === "type") await CH.cdp.send("Input.insertText", { text: String(b.text || "") }, sid).catch(() => {});
+      else if (b.kind === "key") await sendKey(b.key);
+      else if (b.kind === "reload") await CH.cdp.send("Page.reload", {}, sid).catch(() => {});
+      else if (b.kind === "back") await CH.cdp.send("Runtime.evaluate", { expression: "history.back()" }, sid).catch(() => {});
+      else if (b.kind === "forward") await CH.cdp.send("Runtime.evaluate", { expression: "history.forward()" }, sid).catch(() => {});
       return json(res, 200, { ok: true });
     }
+
     if (p === "/api/chrome/tab" && m === "POST") {
       if (!CH.cdp) return json(res, 400, { error: "browser not running" });
       const b = parseJson(await readBody(req));
       if (b.kind === "new") await newTarget("about:blank");
       else if (b.kind === "close" && b.id) {
         await CH.cdp.send("Target.closeTarget", { targetId: b.id }).catch(() => {});
-        await new Promise(r => setTimeout(r, 200));
+        await new Promise(r => setTimeout(r, 180));
         await broadcastTabs();
         const sid = activeSid();
         if (sid) startCast(sid);
@@ -603,10 +769,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(buf);
     }
     if (p === "/api/chrome/stream") {
+      if (req.socket) req.socket.setNoDelay(true);
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "access-control-allow-origin": "*" });
       res.write("retry: 1500\n\n");
       CH.clients.add(res);
       res.write("data: " + JSON.stringify({ t: "meta", url: "", downloads: [...CH.downloads.values()], mode: "headful", display: CH.display, displayReady: CH.displayReady }) + "\n\n");
+      res.write("data: " + JSON.stringify({ t: "cur", c: CH.cursor || "default" }) + "\n\n");
       broadcastTabs().catch(() => {});
       const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 15000);
       req.on("close", () => { clearInterval(ping); CH.clients.delete(res); });

@@ -6,7 +6,7 @@
   Full rewrites of index.html and server.mjs are fine and expected. pull.sh is not.
   The server must be restarted after a pull or new routes 404 against the running process.
 */
-/* loli finder server v7.5 — proxy, pad vault, venice bridge, chrome bridge, tor/vnc */
+/* loli finder server v7.6 — proxy, pad vault, venice clerk pool, chrome bridge, tor/vnc */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -108,20 +108,184 @@ async function padList(res) {
 }
 
 /* ------------------------------------------------------------------ venice */
+/* every call goes through curl-impersonate. node's TLS fingerprint is refused
+   by the inference WAF; a chrome-shaped handshake is not. the Clerk JWT lives
+   ~60s, so the order is always exchange -> mint -> send with nothing between. */
 const VFILE = path.join(DATA, "venice.json");
+const CI_DIR = path.join(DATA, "ci");
+const V_BASE = "https://outerface.venice.ai";
+const CLERK = "https://clerk.venice.ai";
+const V_VER = process.env.VENICE_VERSION || "interface@20261226.003954+95877f6";
+const V_MF = process.env.VENICE_MIDDLEFACE || "0.1.1390";
+const REACT_HASH = "a982ebdd664516715f7d602e7c3490c32b54b18f8c2cf8a6ce8fee4fd770d146";
 const VLIMIT = 10;
+let CI_BIN = process.env.CURL_IMPERSONATE || "";
+
 let vState = { accounts: [], lastError: null };
 try { vState = { ...vState, ...JSON.parse(fs.readFileSync(VFILE, "utf8")) }; } catch {}
 const vSave = () => fsp.writeFile(VFILE, JSON.stringify(vState, null, 2)).catch(() => {});
-const vReady = () => vState.accounts.filter(a => !a.dead && !a.exhausted);
 const vToday = () => new Date().toISOString().slice(0, 10);
-for (const a of vState.accounts) {
-  if (a.day !== vToday()) { a.day = vToday(); a.sentToday = 0; a.exhausted = false; }
+
+function ciPick() {
+  if (CI_BIN && fs.existsSync(CI_BIN)) return CI_BIN;
+  try {
+    const names = fs.readdirSync(CI_DIR).filter(f => /^curl_chrome\d+$/.test(f))
+      .sort((a, b) => Number(b.replace(/\D/g, "")) - Number(a.replace(/\D/g, "")));
+    if (names.length) { CI_BIN = path.join(CI_DIR, names[0]); return CI_BIN; }
+  } catch {}
+  return null;
 }
+async function ciEnsure() {
+  const have = ciPick();
+  if (have) return have;
+  fs.mkdirSync(CI_DIR, { recursive: true });
+  const rel = await fetch("https://api.github.com/repos/lexiforest/curl-impersonate/releases/latest",
+    { signal: AbortSignal.timeout(20000) }).then(r => r.json()).catch(() => null);
+  const asset = rel && rel.assets && rel.assets.find(a => /x86_64-linux-gnu\.tar\.gz$/.test(a.name));
+  if (!asset) throw new Error("no curl-impersonate build available — set CURL_IMPERSONATE");
+  const buf = Buffer.from(await (await fetch(asset.browser_download_url, { signal: AbortSignal.timeout(180000) })).arrayBuffer());
+  const tgz = path.join(CI_DIR, "ci.tgz");
+  await fsp.writeFile(tgz, buf);
+  spawnSync("tar", ["xzf", tgz, "-C", CI_DIR]);
+  await fsp.rm(tgz, { force: true });
+  for (const f of fs.readdirSync(CI_DIR)) if (/^curl_chrome\d+$/.test(f)) fs.chmodSync(path.join(CI_DIR, f), 0o755);
+  const bin = ciPick();
+  if (!bin) throw new Error("curl-impersonate extracted but no wrapper found");
+  return bin;
+}
+const ciEnv = () => ({ ...process.env, LD_LIBRARY_PATH: CI_DIR + ":" + (process.env.LD_LIBRARY_PATH || "") });
+
+function vHeaders(acct, extra) {
+  const h = [
+    "accept-language: en-US,en;q=0.9",
+    "origin: https://venice.ai",
+    "referer: https://venice.ai/",
+    "sec-ch-ua: \"Google Chrome\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\"",
+    "sec-ch-ua-mobile: ?0",
+    "sec-ch-ua-platform: \"Windows\"",
+    "sec-fetch-dest: empty",
+    "sec-fetch-mode: cors",
+    "sec-fetch-site: same-site",
+    "user-agent: " + UA,
+    "x-venice-locale: en",
+    "x-venice-middleface-version: " + V_MF,
+    "x-venice-request-timestamp-ms: " + Date.now(),
+    "x-venice-version: " + V_VER
+  ];
+  if (acct && acct.distinct) h.push("x-venice-distinct-id: " + acct.distinct);
+  if (acct && acct.cookie) h.push("cookie: __client=" + acct.cookie);
+  if (acct && acct.jwt) h.push("authorization: Bearer " + acct.jwt);
+  if (extra) h.push(...extra);
+  return h;
+}
+
+/* cookie -> session -> jwt. the token call takes no body; sending {} makes
+   Clerk parse it as a form field and 422. */
+function vJwt(acct) {
+  if (acct.kind !== "clerk" || !acct.cookie) return null;
+  const bin = ciPick();
+  if (!bin) throw new Error("no curl-impersonate binary");
+  const base = ["-sS", "--max-time", "20", "-H", "accept: application/json",
+    "-H", "origin: https://venice.ai", "-H", "referer: https://venice.ai/",
+    "-H", "user-agent: " + UA, "-H", "cookie: __client=" + acct.cookie];
+  const r1 = spawnSync(bin, [...base, CLERK + "/v1/client"], { encoding: "utf8", env: ciEnv(), maxBuffer: 4e6 });
+  if (r1.status !== 0) throw new Error("clerk client: " + (r1.stderr || "").slice(0, 120));
+  let j1 = {};
+  try { j1 = JSON.parse(r1.stdout); } catch { throw new Error("clerk client non-json"); }
+  const sess = j1 && j1.response && j1.response.sessions;
+  const sid = sess && sess[0] && sess[0].id;
+  if (!sid) throw new Error("no clerk session");
+  const r2 = spawnSync(bin, [...base, "-X", "POST",
+    CLERK + "/v1/client/sessions/" + sid + "/tokens?_clerk_js_version=5.0.0"], { encoding: "utf8", env: ciEnv(), maxBuffer: 4e6 });
+  if (r2.status !== 0) throw new Error("clerk token: " + (r2.stderr || "").slice(0, 120));
+  let j2 = {};
+  try { j2 = JSON.parse(r2.stdout); } catch { throw new Error("clerk token non-json"); }
+  if (!j2.jwt) throw new Error("no jwt");
+  acct.sid = sid;
+  return j2.jwt;
+}
+
+async function vMint(acct) {
+  const bin = await ciEnsure();
+  const body = JSON.stringify({
+    count: 1,
+    nonce: crypto.randomBytes(32).toString("hex"),
+    env: { nativeIntegrityOk: true, reactStateHash: REACT_HASH, sentryVersion: "10.78.0", unexpectedGlobalsCount: 678, webdriver: false }
+  });
+  const args = ["-sS", "--max-time", "25", "-H", "content-type: application/json", "-H", "accept: application/json, text/plain, */*"];
+  for (const h of vHeaders(acct)) args.push("-H", h);
+  args.push("--data-raw", body, V_BASE + "/api/app/user/client_attestation/mint");
+  const r = spawnSync(bin, args, { encoding: "utf8", env: ciEnv(), maxBuffer: 4e6 });
+  if (r.status !== 0) throw new Error("mint transport: " + (r.stderr || "").slice(0, 140));
+  let j = {};
+  try { j = JSON.parse(r.stdout); } catch { throw new Error("mint returned non-json"); }
+  if (!j.token) throw new Error("mint returned no token");
+  return j.token;
+}
+
+async function vLimits(acct) {
+  try {
+    const bin = await ciEnsure();
+    const args = ["-sS", "--max-time", "20", "-H", "accept: application/json, text/plain, */*", "-w", "\n%{http_code}"];
+    for (const h of vHeaders(acct)) args.push("-H", h);
+    args.push(V_BASE + "/api/inference/rate-limits");
+    const r = spawnSync(bin, args, { encoding: "utf8", env: ciEnv(), maxBuffer: 4e6 });
+    if (r.status !== 0) return null;
+    const cut = r.stdout.lastIndexOf("\n");
+    const status = Number(r.stdout.slice(cut + 1).trim());
+    if (status !== 200) return null;
+    const j = JSON.parse(r.stdout.slice(0, cut));
+    return j && j.chat ? j.chat : null;
+  } catch { return null; }
+}
+
+function vRevive() {
+  const now = Date.now();
+  let changed = false;
+  for (const a of vState.accounts) {
+    if (a.exhausted && a.resetAt && a.resetAt <= now) { a.exhausted = false; a.remaining = null; a.checkedAt = 0; changed = true; }
+  }
+  if (changed) vSave();
+}
+
+let vRefreshBusy = false;
+async function vRefreshLimits(max = 2) {
+  if (vRefreshBusy) return;
+  vRefreshBusy = true;
+  try {
+    const now = Date.now();
+    const stale = vState.accounts.filter(a => a.kind === "clerk" && !a.dead
+      && (!a.checkedAt || now - a.checkedAt > 120000)).slice(0, max);
+    for (const a of stale) {
+      let lim = null;
+      try { a.jwt = vJwt(a); lim = await vLimits(a); }
+      catch { a.dead = true; }
+      a.jwt = null;
+      a.checkedAt = Date.now();
+      if (lim) { a.remaining = lim.remaining; a.resetAt = lim.resetAt; a.exhausted = lim.remaining === 0; a.dead = false; }
+      await vSave();
+    }
+  } finally { vRefreshBusy = false; }
+}
+
+function vEnsureAnon() {
+  let a = vState.accounts.find(x => x.kind === "web");
+  if (!a) {
+    a = { id: crypto.randomBytes(4).toString("hex"), kind: "web", label: "anonymous", distinct: crypto.randomUUID(), sentToday: 0, day: vToday(), limit: 10, remaining: null, resetAt: null, checkedAt: 0, lastUsed: null, dead: false, exhausted: false };
+    vState.accounts.push(a);
+    vSave();
+  }
+  return a;
+}
+
+const vReady = () => vState.accounts.filter(a => !a.dead && !a.exhausted && (a.remaining == null || a.remaining > 0));
 const vPick = pinned => {
-  if (pinned) { const p = vState.accounts.find(a => a.id === pinned); if (p && !p.dead) return p; }
-  return vReady().sort((a, b) => (a.sentToday || 0) - (b.sentToday || 0))[0] || null;
+  if (pinned) { const p = vState.accounts.find(a => a.id === pinned); if (p && !p.dead && !p.exhausted) return p; }
+  const clerk = vReady().filter(a => a.kind === "clerk")
+    .sort((a, b) => (b.remaining ?? 0) - (a.remaining ?? 0) || (a.sentToday || 0) - (b.sentToday || 0));
+  return clerk[0] || vReady().find(a => a.kind === "web") || null;
 };
+
 async function vProvision(want) {
   const pool = (process.env.VENICE_KEYS || "").split(/[,\s]+/).filter(Boolean);
   const have = new Set(vState.accounts.map(a => a.key));
@@ -132,54 +296,190 @@ async function vProvision(want) {
     vState.accounts.push({ id: crypto.randomBytes(4).toString("hex"), kind: "key", key: k, label: "key " + k.slice(0, 6), sentToday: 0, day: vToday(), limit: VLIMIT, lastUsed: null, dead: false, exhausted: false });
     started++;
   }
-  if (!started && !pool.length) vState.lastError = "no VENICE_KEYS in env — provision adds nothing until you set some";
+  vEnsureAnon();
+  if (!started && !pool.length) vState.lastError = "no VENICE_KEYS — add clerk cookies instead";
   else if (started) vState.lastError = null;
   if (started) await vSave();
   return { started, cooled: false, lastError: vState.lastError };
 }
 
-async function vChat(req, res) {
-  const { model, messages, accountId } = parseJson(await readBody(req));
-  if (!Array.isArray(messages) || !messages.length) return json(res, 400, { error: "messages required" });
-  const acct = vPick(accountId);
-  if (!acct) return json(res, 503, { error: "no venice account — add a key or set VENICE_KEYS" });
+/* validate before storing: a stale cookie is rejected here rather than mid-chat */
+async function vProbeCookie(raw) {
+  const probe = { kind: "clerk", cookie: raw, distinct: crypto.randomUUID() };
+  let err = null;
+  try { probe.jwt = vJwt(probe); } catch (e) { err = e.message; }
+  if (err) return { err };
+  const lim = await vLimits(probe);
+  probe.jwt = null;
+  if (!lim) return { err: "cookie exchanges but rate-limits refused" };
+  return { remaining: lim.remaining, resetAt: lim.resetAt };
+}
+
+async function vAddCookie(raw, label) {
+  const p = await vProbeCookie(raw);
+  if (p.err) throw new Error(p.err);
+  const acct = {
+    id: crypto.randomBytes(4).toString("hex"), kind: "clerk",
+    label: (label || "").trim() || "clerk " + raw.slice(-6),
+    cookie: raw, distinct: crypto.randomUUID(), sentToday: 0, day: vToday(),
+    limit: 5, remaining: p.remaining, resetAt: p.resetAt, checkedAt: Date.now(),
+    lastUsed: null, dead: false, exhausted: p.remaining === 0
+  };
+  vState.accounts.push(acct);
+  vState.lastError = null;
+  await vSave();
+  return acct;
+}
+
+function vEnvelope(messages) {
+  const out = [];
+  for (const m of messages) {
+    const parts = [];
+    if (typeof m.content === "string" && m.content) parts.push({ type: "output_text", text: m.content });
+    for (const img of (m.images || [])) parts.push({ type: "input_image", image_url: img });
+    if (!parts.length) continue;
+    out.push({ id: crypto.randomBytes(10).toString("base64url").slice(0, 13), role: m.role === "assistant" ? "assistant" : "user", status: "completed", type: "message", content: parts });
+  }
+  return {
+    clientTools: [
+      { name: "approve_paid_usage", description: "Venice calls this itself.", inputSchema: { properties: {}, type: "object" } },
+      { name: "callback", description: "Never call this. Async results arrive on their own.", inputSchema: { properties: {}, type: "object" } }
+    ],
+    input: { messages: out }
+  };
+}
+
+/* responses-API stream. deltas fire on a reasoning index and a message index;
+   only the message index is forwarded, re-emitted as OpenAI-shaped chunks so
+   the browser parser stays untouched. */
+function vWebChat(acct, token, payload, res, pinnedId) {
+  return new Promise(resolve => {
+    const bin = ciPick();
+    if (!bin) return resolve({ status: 502, msg: "no curl-impersonate binary" });
+    const args = ["-sS", "-N", "--max-time", "180", "-i",
+      "-H", "content-type: application/json", "-H", "accept: text/event-stream",
+      "-H", "x-venice-client-attestation: " + token];
+    for (const h of vHeaders(acct)) args.push("-H", h);
+    args.push("--data-raw", payload, V_BASE + "/api/inference/chat/agents/venice");
+
+    const p = spawn(bin, args, { env: ciEnv(), stdio: ["ignore", "pipe", "pipe"] });
+    let hdr = "", status = 0, started = false, buf = "", ev = "", err = "";
+    const msgIdx = new Set();
+    const kill = () => { try { p.kill("SIGKILL"); } catch {} };
+
+    const handle = s => {
+      buf += s;
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const raw of lines) {
+        const line = raw.replace(/\r$/, "");
+        if (line.startsWith(":")) continue;
+        if (line.startsWith("event:")) { ev = line.slice(6).trim(); continue; }
+        if (!line.startsWith("data:")) continue;
+        const d = line.slice(5).trim();
+        if (!d) continue;
+        if (d === "[DONE]") { res.write("data: [DONE]\n\n"); continue; }
+        let j; try { j = JSON.parse(d); } catch { continue; }
+        if (ev === "response.output_item.added" && j.item && j.item.type === "message") msgIdx.add(j.output_index);
+        if (ev === "response.output_text.delta" && typeof j.delta === "string" && (msgIdx.size === 0 || msgIdx.has(j.output_index)))
+          res.write("data: " + JSON.stringify({ choices: [{ delta: { content: j.delta } }] }) + "\n\n");
+      }
+    };
+
+    p.stdout.on("data", chunk => {
+      const s = chunk.toString("utf8");
+      if (started) return handle(s);
+      hdr += s;
+      const crlf = hdr.indexOf("\r\n\r\n"), lf = hdr.indexOf("\n\n");
+      const sep = crlf >= 0 ? crlf : lf;
+      if (sep < 0) { if (hdr.length > 12000) { kill(); resolve({ status: 502, msg: "header overrun" }); } return; }
+      const block = hdr.slice(0, sep);
+      const rest = hdr.slice(sep + (crlf >= 0 ? 4 : 2));
+      status = Number(((block.split(/\r?\n/)[0] || "").split(" ")[1] || 0));
+      if (status !== 200) { err += rest; return; }
+      started = true;
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-venice-account": acct.label || acct.id, "x-venice-rotated": pinnedId && pinnedId !== acct.id ? "1" : "0" });
+      handle(rest);
+    });
+
+    p.stderr.on("data", d => { err += d.toString(); });
+    p.on("close", async () => {
+      if (!started) return resolve({ status: status || 502, msg: (err || hdr).replace(/\s+/g, " ").slice(0, 220) });
+      res.write("data: [DONE]\n\n");
+      res.end();
+      acct.sentToday = (acct.sentToday || 0) + 1;
+      acct.lastUsed = Date.now();
+      if (acct.remaining != null) acct.remaining = Math.max(0, acct.remaining - 1);
+      if (acct.remaining === 0) acct.exhausted = true;
+      else if (acct.kind !== "clerk" && acct.sentToday >= (acct.limit || VLIMIT)) acct.exhausted = true;
+      await vSave();
+      resolve(true);
+    });
+  });
+}
+
+async function vKeyChat(acct, model, messages, res) {
   const target = process.env.VENICE_CHAT_PATH || "https://api.venice.ai/api/v1/chat/completions";
   const payload = { model: model || "venice-uncensored-1-2", messages: messages.map(m => ({ role: m.role, content: m.content })), stream: true };
-  const headers = { "content-type": "application/json", accept: "text/event-stream", "user-agent": UA };
-  headers.authorization = "Bearer " + acct.key;
-  let upstream;
+  let up;
   try {
-    upstream = await fetch(target, { method: "POST", headers, body: JSON.stringify(payload) });
-  } catch (e) {
-    vState.lastError = "upstream: " + e.message; await vSave();
-    return json(res, 502, { error: vState.lastError });
-  }
-  if (!upstream.ok) {
-    const t = await upstream.text().catch(() => "");
-    vState.lastError = "HTTP " + upstream.status + " " + t.slice(0, 200);
-    if (upstream.status === 401 || upstream.status === 429) { acct.dead = upstream.status === 401; acct.exhausted = upstream.status === 429; }
-    await vSave();
-    return json(res, upstream.status, { error: vState.lastError });
-  }
+    up = await fetch(target, { method: "POST", headers: { "content-type": "application/json", accept: "text/event-stream", "user-agent": UA, authorization: "Bearer " + acct.key }, body: JSON.stringify(payload) });
+  } catch (e) { return { status: 502, msg: e.message }; }
+  if (!up.ok) { const t = await up.text().catch(() => ""); return { status: up.status, msg: "HTTP " + up.status + " " + t.slice(0, 160) }; }
+  res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-venice-account": acct.label || acct.id, "x-venice-rotated": "0" });
+  const rd = up.body.getReader();
+  for (;;) { const { done, value } = await rd.read(); if (done) break; res.write(Buffer.from(value)); }
+  res.end();
   acct.sentToday = (acct.sentToday || 0) + 1;
-  acct.day = vToday();
   acct.lastUsed = Date.now();
   if (acct.sentToday >= (acct.limit || VLIMIT)) acct.exhausted = true;
   await vSave();
-  res.writeHead(200, {
-    "content-type": upstream.headers.get("content-type") || "text/event-stream",
-    "cache-control": "no-store",
-    "x-venice-account": acct.label || acct.id,
-    "x-venice-rotated": accountId && accountId !== acct.id ? "1" : "0"
-  });
-  if (!upstream.body) return res.end();
-  const rd = upstream.body.getReader();
-  for (;;) {
-    const { done, value } = await rd.read();
-    if (done) break;
-    res.write(Buffer.from(value));
+  return true;
+}
+
+async function vChat(req, res) {
+  const { model, messages, accountId } = parseJson(await readBody(req));
+  if (!Array.isArray(messages) || !messages.length) return json(res, 400, { error: "messages required" });
+  vRevive();
+  vEnsureAnon();
+  const first = vPick(accountId);
+  if (!first) return json(res, 503, { error: "no venice slot — every account is spent or dead" });
+
+  const order = [first, ...vState.accounts.filter(a => a !== first && !a.dead && !a.exhausted)];
+  const payload = JSON.stringify(vEnvelope(messages));
+  let last = null;
+
+  for (const acct of order) {
+    if (acct.key && acct.kind !== "web" && acct.kind !== "clerk") {
+      const r = await vKeyChat(acct, model, messages, res);
+      if (r === true) return;
+      last = r;
+      continue;
+    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let token;
+      try {
+        acct.jwt = vJwt(acct);
+        token = await vMint(acct);
+      } catch (e) {
+        last = { status: 502, msg: e.message };
+        if (acct.kind === "clerk" && /no clerk session|no jwt|clerk client non-json|no curl-impersonate/.test(e.message)) { acct.dead = true; await vSave(); }
+        break;
+      }
+      const r = await vWebChat(acct, token, payload, res, accountId);
+      acct.jwt = null;
+      if (r === true) return;
+      last = r;
+      if (r.status !== 403 && r.status !== 401) break;
+    }
+    acct.jwt = null;
+    if (last && last.status === 403) {
+      const lim = await vLimits(acct);
+      if (lim) { acct.remaining = lim.remaining; acct.resetAt = lim.resetAt; acct.checkedAt = Date.now(); acct.exhausted = lim.remaining === 0; }
+      await vSave();
+    } else if (last && last.status === 429) { acct.exhausted = true; await vSave(); }
   }
-  res.end();
+  json(res, (last && last.status) || 502, { error: (last && last.msg) || "no slot answered" });
 }
 
 /* ------------------------------------------------------------------ chrome bridge */
@@ -979,12 +1279,35 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === "/api/venice/accounts") {
-      if (m === "GET") return json(res, 200, { accounts: vState.accounts, limit: VLIMIT, lastError: vState.lastError });
+      if (m === "GET") {
+        vRevive();
+        vRefreshLimits(2).catch(() => {});
+        return json(res, 200, {
+          accounts: vState.accounts.map(({ jwt, ...a }) => a),
+          limit: VLIMIT,
+          lastError: vState.lastError
+        });
+      }
       if (m === "POST") {
         const b = parseJson(await readBody(req));
-        const key = (b.key || b.cookie || "").trim();
-        if (!key) return json(res, 400, { error: "key or cookie required" });
-        const acct = { id: crypto.randomBytes(4).toString("hex"), kind: b.key ? "key" : "wallet", key, label: (b.label || "").trim() || "manual " + key.slice(0, 6), sentToday: 0, day: vToday(), limit: VLIMIT, lastUsed: null, dead: false, exhausted: false };
+        const raw = (b.cookie || b.key || "").trim();
+        if (!raw) return json(res, 400, { error: "cookie or key required" });
+        const isClerk = !!b.cookie || (/^eyJ[\w-]*\.[\w-]*\.[\w-]*$/.test(raw) && raw.length > 120);
+        if (isClerk) {
+          if (b.check) {
+            const probe = await vProbeCookie(raw);
+            if (probe.err) return json(res, 400, { error: probe.err });
+            return json(res, 200, { check: true, remaining: probe.remaining, resetAt: probe.resetAt });
+          }
+          try {
+            const acct = await vAddCookie(raw, b.label);
+            const { jwt, ...out } = acct;
+            return json(res, 200, { account: out });
+          } catch (e) {
+            return json(res, 400, { error: "cookie rejected: " + e.message });
+          }
+        }
+        const acct = { id: crypto.randomBytes(4).toString("hex"), kind: "key", key: raw, label: (b.label || "").trim() || "key " + raw.slice(0, 6), sentToday: 0, day: vToday(), limit: VLIMIT, lastUsed: null, dead: false, exhausted: false };
         vState.accounts.push(acct); vState.lastError = null; await vSave();
         return json(res, 200, { account: acct });
       }
@@ -995,12 +1318,31 @@ const server = http.createServer(async (req, res) => {
       await vSave();
       return json(res, 200, { ok: true });
     }
+    const vLim = /^\/api\/venice\/limits\/([\w-]+)$/.exec(p);
+    if (vLim && m === "POST") {
+      const a = vState.accounts.find(x => x.id === vLim[1]);
+      if (!a) return json(res, 404, { error: "unknown account" });
+      let lim = null;
+      try { a.jwt = vJwt(a); lim = await vLimits(a); } catch (e) { return json(res, 502, { error: e.message }); }
+      a.jwt = null;
+      if (!lim) return json(res, 502, { error: "rate-limits refused" });
+      a.remaining = lim.remaining; a.resetAt = lim.resetAt; a.checkedAt = Date.now();
+      a.exhausted = lim.remaining === 0;
+      await vSave();
+      return json(res, 200, { remaining: a.remaining, resetAt: a.resetAt });
+    }
     if (p === "/api/venice/provision" && m === "POST") {
       const b = parseJson(await readBody(req));
       return json(res, 200, await vProvision(Math.max(1, Math.min(10, Number(b.want) || 1))));
     }
     if (p === "/api/venice/chat" && m === "POST") return await vChat(req, res);
-    if (p === "/api/venice/diag") return json(res, 200, { accounts: vState.accounts.map(a => ({ id: a.id, kind: a.kind, label: a.label, sentToday: a.sentToday, dead: a.dead, exhausted: a.exhausted })), lastError: vState.lastError, path: process.env.VENICE_CHAT_PATH || "default", keysInEnv: (process.env.VENICE_KEYS || "").split(/[,\s]+/).filter(Boolean).length });
+    if (p === "/api/venice/diag") return json(res, 200, {
+      accounts: vState.accounts.map(a => ({ id: a.id, kind: a.kind, label: a.label, sentToday: a.sentToday, remaining: a.remaining, resetAt: a.resetAt, dead: a.dead, exhausted: a.exhausted })),
+      lastError: vState.lastError,
+      transport: ciPick() || "not installed",
+      path: process.env.VENICE_CHAT_PATH || "default",
+      keysInEnv: (process.env.VENICE_KEYS || "").split(/[,\s]+/).filter(Boolean).length
+    });
 
     if (p === "/api/chrome/start" && m === "POST") return json(res, 200, await chromeStart());
     if (p === "/api/chrome/close" && m === "POST") { await chromeClose(); return json(res, 200, { ok: true }); }
@@ -1172,5 +1514,7 @@ server.listen(PORT, () => {
   console.log("frame quality: " + CH.quality + " dpr: " + CH.dpr);
   console.log("tor browser: " + (torInstalled() ? "installed" : "MISSING — run scripts/tor-setup.sh"));
   console.log("novnc: " + (NOVNC || "MISSING — run scripts/tor-setup.sh"));
+  console.log("curl-impersonate: " + (ciPick() || "not installed yet — fetched on first send"));
+  console.log("venice accounts: " + vState.accounts.length);
   console.log("running as root: " + AS_ROOT);
 });

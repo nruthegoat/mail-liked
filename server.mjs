@@ -6,7 +6,7 @@
   Full rewrites of index.html and server.mjs are fine and expected. pull.sh is not.
   The server must be restarted after a pull or new routes 404 against the running process.
 */
-/* loli finder server v7.3 — proxy, pad vault, venice bridge, chrome bridge, tor/vnc */
+/* loli finder server v7.4 — proxy, pad vault, venice bridge, chrome bridge, tor/vnc */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -27,6 +27,7 @@ const XV = ":99";
 const UA = process.env.CHROME_UA ||
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 const QUALITY0 = Math.min(95, Math.max(40, Number(process.env.CHROME_QUALITY) || 78));
+const AS_ROOT = typeof process.getuid === "function" && process.getuid() === 0;
 
 for (const d of [DATA, DL, PADS, PROFILE]) fs.mkdirSync(d, { recursive: true });
 
@@ -280,7 +281,7 @@ async function ensureXvfb(disp, w, h) {
   if (displayLive(disp)) return;
   const r = spawnSync("which", ["Xvfb"], { encoding: "utf8" });
   if (r.status !== 0) throw new Error("Xvfb not installed — run scripts/tor-setup.sh");
-  spawn("Xvfb", [disp, "-screen", "0", `${w}x${h}x24`, "-nolisten", "tcp"], { detached: true, stdio: "ignore" }).unref();
+  spawn("Xvfb", [disp, "-screen", "0", `${w}x${h}x24`, "-nolisten", "tcp", "+extension", "RANDR"], { detached: true, stdio: "ignore" }).unref();
   for (let i = 0; i < 40; i++) {
     await new Promise(r2 => setTimeout(r2, 150));
     if (displayLive(disp)) return;
@@ -634,13 +635,21 @@ const NOVNC_DIRS = ["/usr/share/novnc", "/usr/share/webapps/novnc", "/opt/novnc"
 const NOVNC = NOVNC_DIRS.find(d => fs.existsSync(path.join(d, "core", "rfb.js"))) || null;
 const MIME = { ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".gif": "image/gif", ".ico": "image/x-icon", ".woff2": "font/woff2", ".map": "application/json" };
 
-const TOR = { proc: null, vnc: null, ws: null, running: false, status: "idle", error: "", log: [], clients: new Set() };
+const TOR = { proc: null, vnc: null, ws: null, running: false, status: "idle", error: "", log: [], clients: new Set(), poll: null, socks: false };
+
+/* tor-launcher owns the bootstrap. no TOR_SKIP_LAUNCH — that was the bug: it told
+   the browser an external tor already existed, so nothing ever connected. */
 const TOR_PREFS = `user_pref("extensions.torlauncher.prompt_at_startup", false);
+user_pref("extensions.torlauncher.quickstart", true);
 user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.startup.page", 1);
+user_pref("browser.startup.homepage", "about:tor");
+user_pref("browser.newtabpage.enabled", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
 user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
 user_pref("browser.shell.checkDefaultBrowser", false);
-user_pref("browser.startup.page", 0);
+user_pref("intl.language_notification.shown", true);
+user_pref("browser.safebrowsing.update.enabled", false);
 `;
 
 const torBin = () => path.join(TOR_DIR, "Browser", "start-tor-browser");
@@ -664,7 +673,7 @@ function torLog(msg) {
   for (const c of TOR.clients) { try { c.write("data: " + JSON.stringify({ t: "log", line }) + "\n\n"); } catch {} }
 }
 function torBroadcastState() {
-  const s = JSON.stringify({ t: "state", status: TOR.status, error: TOR.error, running: TOR.running });
+  const s = JSON.stringify({ t: "state", status: TOR.status, error: TOR.error, running: TOR.running, socks: TOR.socks });
   for (const c of TOR.clients) { try { c.write("data: " + s + "\n\n"); } catch {} }
 }
 const killPattern = p => { try { spawnSync("pkill", ["-f", p]); } catch {} };
@@ -679,6 +688,56 @@ function tcpOpen(port) {
   });
 }
 
+/* real readiness: a SOCKS5 CONNECT only succeeds once a circuit exists */
+function socksCheck() {
+  return new Promise(ok => {
+    const host = "check.torproject.org";
+    const s = net.connect(9150, "127.0.0.1");
+    let stage = 0;
+    const done = v => { try { s.destroy(); } catch {} ok(v); };
+    s.setTimeout(7000, () => done(false));
+    s.on("error", () => done(false));
+    s.on("connect", () => s.write(Buffer.from([5, 1, 0])));
+    s.on("data", d => {
+      if (stage === 0) {
+        if (d[0] !== 5 || d[1] !== 0) return done(false);
+        stage = 1;
+        const b = Buffer.alloc(7 + host.length);
+        b[0] = 5; b[1] = 1; b[2] = 0; b[3] = 3; b[4] = host.length;
+        Buffer.from(host).copy(b, 5);
+        b[5 + host.length] = 0x01;
+        b[6 + host.length] = 0xBB;
+        s.write(b);
+      } else if (stage === 1) {
+        done(d[1] === 0);
+      }
+    });
+  });
+}
+
+function watchBootstrap() {
+  if (TOR.poll) clearInterval(TOR.poll);
+  let tries = 0;
+  TOR.poll = setInterval(async () => {
+    tries++;
+    if (!TOR.running) { clearInterval(TOR.poll); TOR.poll = null; return; }
+    if (await socksCheck()) {
+      TOR.socks = true;
+      TOR.status = "running";
+      torLog("tor circuit is up — routing");
+      torBroadcastState();
+      clearInterval(TOR.poll);
+      TOR.poll = null;
+      return;
+    }
+    if (tries > 60) {
+      torLog("tor did not bootstrap in 90s — outbound Tor may be blocked");
+      clearInterval(TOR.poll);
+      TOR.poll = null;
+    }
+  }, 1500);
+}
+
 async function torStart() {
   if (TOR.running) return { ok: true };
   const deps = torDeps();
@@ -686,6 +745,7 @@ async function torStart() {
   if (missing.length) throw new Error("missing: " + missing.join(", ") + " — run scripts/tor-setup.sh");
 
   TOR.error = "";
+  TOR.socks = false;
   TOR.status = "starting";
   torBroadcastState();
   torLog("starting");
@@ -693,17 +753,18 @@ async function torStart() {
   try {
     killPattern("x11vnc -display " + XT);
     killPattern("websockify 127.0.0.1:6080");
-    await ensureXvfb(XT, 1280, 800);
+    await ensureXvfb(XT, 1440, 900);
     torLog("display " + XT + " up");
 
     fs.mkdirSync(TOR_PROFILE, { recursive: true });
-    const prefsFile = path.join(TOR_PROFILE, "user.js");
-    if (!fs.existsSync(prefsFile)) await fsp.writeFile(prefsFile, TOR_PREFS);
+    await fsp.writeFile(path.join(TOR_PROFILE, "user.js"), TOR_PREFS);
+
+    const env = { ...process.env, HOME: TOR_HOME, DISPLAY: XT };
+    if (AS_ROOT) env.MOZ_DISABLE_CONTENT_SANDBOX = "1";
+    delete env.TOR_SKIP_LAUNCH;
 
     TOR.proc = spawn(torBin(), ["--display", XT, "--", "-profile", TOR_PROFILE, "-no-remote"], {
-      env: { ...process.env, HOME: TOR_HOME, DISPLAY: XT, MOZ_DISABLE_CONTENT_SANDBOX: "1", TOR_SKIP_LAUNCH: "1" },
-      detached: true,
-      stdio: ["ignore", "pipe", "pipe"]
+      env, detached: true, stdio: ["ignore", "pipe", "pipe"]
     });
     TOR.proc.stdout.on("data", d => torLog("[browser] " + d.toString().trim().slice(0, 200)));
     TOR.proc.stderr.on("data", d => { const s = d.toString().trim(); if (s) torLog("[browser] " + s.slice(0, 200)); });
@@ -711,9 +772,12 @@ async function torStart() {
       torLog("browser exited (" + code + ")");
       torStop(true).catch(() => {});
     });
-    torLog("browser launched, waiting for tor bootstrap");
+    torLog("browser launched — tor-launcher is bootstrapping");
 
-    TOR.vnc = spawn("x11vnc", ["-display", XT, "-forever", "-shared", "-nopw", "-localhost", "-rfbport", "5900", "-quiet"], { stdio: "ignore" });
+    TOR.vnc = spawn("x11vnc", [
+      "-display", XT, "-forever", "-shared", "-nopw", "-localhost",
+      "-rfbport", "5900", "-randr", "-noxdamage", "-norc", "-quiet", "-desktop", "Tor"
+    ], { stdio: "ignore" });
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 250));
       if (await tcpOpen(5900)) break;
@@ -728,11 +792,12 @@ async function torStart() {
       if (await tcpOpen(6080)) break;
       if (i === 59) throw new Error("websockify did not open 6080");
     }
-    torLog("websocket bridge up — connect the viewer");
+    torLog("viewer bridge up — connect the pane");
 
     TOR.running = true;
-    TOR.status = "running";
+    TOR.status = "booting";
     torBroadcastState();
+    watchBootstrap();
     return { ok: true };
   } catch (e) {
     TOR.error = e.message;
@@ -745,6 +810,7 @@ async function torStart() {
 }
 
 async function torStop(quiet) {
+  if (TOR.poll) { clearInterval(TOR.poll); TOR.poll = null; }
   if (!quiet) { TOR.status = "stopping"; torBroadcastState(); }
   for (const p of [TOR.ws, TOR.vnc, TOR.proc]) {
     if (p && p.pid) { try { process.kill(-p.pid, "SIGTERM"); } catch { try { p.kill("SIGTERM"); } catch {} } }
@@ -753,7 +819,9 @@ async function torStop(quiet) {
   killPattern("websockify 127.0.0.1:6080");
   killPattern("x11vnc -display " + XT);
   killPattern("tor-browser/Browser/firefox");
+  killPattern("tor-browser/Browser/TorBrowser/Tor/tor");
   TOR.running = false;
+  TOR.socks = false;
   if (!quiet) { TOR.status = "idle"; torLog("stopped"); torBroadcastState(); }
 }
 
@@ -789,7 +857,10 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === "/api/tor/state") {
-      return json(res, 200, { running: TOR.running, status: TOR.status, error: TOR.error, deps: torDeps(), log: TOR.log.slice(-80) });
+      return json(res, 200, { running: TOR.running, status: TOR.status, error: TOR.error, socks: TOR.socks, deps: torDeps(), log: TOR.log.slice(-80) });
+    }
+    if (p === "/api/tor/status") {
+      return json(res, 200, { running: TOR.running, status: TOR.status, error: TOR.error, socks: TOR.socks });
     }
     if (p === "/api/tor/start" && m === "POST") return json(res, 200, await torStart());
     if (p === "/api/tor/stop" && m === "POST") { await torStop(false); return json(res, 200, { ok: true }); }
@@ -797,7 +868,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
       res.write("retry: 1500\n\n");
       TOR.clients.add(res);
-      res.write("data: " + JSON.stringify({ t: "state", status: TOR.status, error: TOR.error, running: TOR.running }) + "\n\n");
+      res.write("data: " + JSON.stringify({ t: "state", status: TOR.status, error: TOR.error, running: TOR.running, socks: TOR.socks }) + "\n\n");
       for (const line of TOR.log.slice(-60)) res.write("data: " + JSON.stringify({ t: "log", line }) + "\n\n");
       const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 15000);
       req.on("close", () => { clearInterval(ping); TOR.clients.delete(res); });
@@ -1010,4 +1081,5 @@ server.listen(PORT, () => {
   console.log("frame quality: " + CH.quality + " dpr: " + CH.dpr);
   console.log("tor browser: " + (torInstalled() ? "installed" : "MISSING — run scripts/tor-setup.sh"));
   console.log("novnc: " + (NOVNC || "MISSING — run scripts/tor-setup.sh"));
+  console.log("running as root: " + AS_ROOT);
 });

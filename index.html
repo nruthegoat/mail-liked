@@ -362,14 +362,15 @@ background:none;border:0;color:inherit;flex:0 0 auto}
 #viewChrome .ctab .x:hover{background:#0007}
 #viewChrome .ctabs .newtab{flex:0 0 auto;font-size:13px;line-height:1;padding:2px 8px;border-radius:6px}
 #viewChrome .cwrap{flex:1;display:flex;min-height:0;overflow:hidden}
-#viewChrome .cstage{flex:1;overflow-y:auto;overflow-x:hidden;background:#08080a;
-position:relative;outline:none;min-width:0;user-select:none;-webkit-user-select:none}
-#viewChrome .cstage img{display:block;width:100%;height:auto;cursor:default;
-user-select:none;-webkit-user-drag:none}
-#viewChrome .cstage img[hidden]{display:none}
+#viewChrome .cstage{flex:1;overflow:hidden;background:#08080a;position:relative;
+display:flex;align-items:center;justify-content:center;min-width:0;
+touch-action:none;user-select:none;-webkit-user-select:none;outline:none}
+#viewChrome .cstage canvas{display:block;background:#08080a;touch-action:none;
+-webkit-user-drag:none;user-select:none;-webkit-user-select:none;outline:none;cursor:default;
+image-rendering:auto}
 #viewChrome .chint{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;
 align-items:center;justify-content:center;text-align:center;color:var(--dim);
-font-size:13px;line-height:1.8;padding:24px}
+font-size:13px;line-height:1.8;padding:24px;pointer-events:none}
 #viewChrome .chint b{color:var(--fg)}
 #viewChrome .chint kbd{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--fg);
 border:1px solid var(--line);border-radius:4px;padding:0 4px;background:#0c090d}
@@ -457,7 +458,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v7.0</i>
+<span>loli</span> finder <i>v7.1</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -697,8 +698,8 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <div class="ctabs" id="cTabs"></div>
 <div class="cwrap">
 <div class="cstage" id="cStage" tabindex="0">
-<img id="cShot" alt="" hidden>
-<div class="chint" id="cHint">hit <b>start</b> to boot a real chrome under the server's own xvfb<br>then type an address and press go — clicks, keys and wheel go straight to the page<br><kbd>ctrl</kbd>+<kbd>a</kbd> selects the page, <kbd>⛶</kbd> goes fullscreen</div>
+<canvas id="cScreen" width="1280" height="800"></canvas>
+<div class="chint" id="cHint">hit <b>start</b> to boot a real chrome under the server's own xvfb<br>then type an address and press go — the pane below is the live page: click, drag, select text, scroll, type<br><kbd>ctrl</kbd>+<kbd>a</kbd> selects the page, <kbd>⛶</kbd> goes fullscreen</div>
 </div>
 <div class="cdl" id="cDlPane" hidden>
 <h3>downloads</h3>
@@ -741,9 +742,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v7.0 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
-const VERSION = "7.0";
-const BUILD = "v7.0-tabs-stealth";
+/* loli-finder-v7.1 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.1";
+const BUILD = "v7.1-live-pointer";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -826,7 +827,7 @@ L.push("-- settings --");
 L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, undatedOrder: undOrder(), videosOnly: $("#videosOnly").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, undatedSize: state.items.filter(i => !i.ts).length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
 L.push("");
 L.push("-- chrome --");
-L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement }, null, 2));
+L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement, viewport: CH.lastView, cursor: CH.cursor }, null, 2));
 L.push("");
 L.push("-- notes --");
 L.push(JSON.stringify({ tabs: N.tabs.length, active: N.active, chars: ($("#nText").value || "").length, encrypted: nt ? nt.enc : null, unlocked: !!(nt && nt.k), remote: N.remote, rev: nt ? nt.rev : null }, null, 2));
@@ -2488,7 +2489,14 @@ applyFit();
 refreshClCount();
 
 /* ================= chrome ================= */
-const CH = { es: null, ready: false, mode: "", display: "", displayReady: false, downloads: [], tabs: [], active: null, shot: $("#cShot"), hint: $("#cHint"), stage: $("#cStage") };
+const cv = $("#cScreen");
+const ctx = cv.getContext("2d", { alpha: false, desynchronized: true });
+const CH = {
+es: null, ready: false, live: false, mode: "", display: "", displayReady: false,
+downloads: [], tabs: [], active: null, hint: $("#cHint"), stage: $("#cStage"),
+frameSeq: 0, cursor: "default", viewTimer: null, lastView: { w: 0, h: 0 }
+};
+const BTN_MASK = { left: 1, middle: 4, right: 2 };
 
 function cStatus(text, cls){
 const el = $("#cStat");
@@ -2517,16 +2525,59 @@ function cAct(payload){
 if (!CH.ready) return Promise.resolve();
 return cPost("./api/chrome/act", payload).catch(err => cStatus(err.message, "bad"));
 }
+
+/* keep the canvas at the frame's aspect inside the pane */
+function fitCanvas(){
+const dw = cv.width || 1280, dh = cv.height || 800;
+const r = CH.stage.getBoundingClientRect();
+if (r.width < 2 || r.height < 2) return;
+const s = Math.min(r.width / dw, r.height / dh);
+cv.style.width = Math.max(1, Math.floor(dw * s)) + "px";
+cv.style.height = Math.max(1, Math.floor(dh * s)) + "px";
+}
+
+/* pull raw jpegs. the server only acks chrome once a frame is served, so an
+   idle pane costs nothing and a busy one never builds a backlog */
+async function pumpFrames(){
+while (CH.live){
+let r;
+try{
+r = await fetch("./api/chrome/frame?since=" + CH.frameSeq, { cache: "no-store" });
+}catch{
+if (!CH.live) break;
+await sleep(220);
+continue;
+}
+if (r.status === 204){ await sleep(110); continue; }
+if (!r.ok){ await sleep(220); continue; }
+const seq = Number(r.headers.get("x-frame-seq") || 0);
+if (seq <= CH.frameSeq){ await sleep(60); continue; }
+try{
+const blob = await r.blob();
+const bmp = await createImageBitmap(blob);
+CH.frameSeq = seq;
+if (cv.width !== bmp.width || cv.height !== bmp.height){
+cv.width = bmp.width;
+cv.height = bmp.height;
+fitCanvas();
+}
+ctx.drawImage(bmp, 0, 0);
+bmp.close();
+CH.hint.hidden = true;
+CH.ready = true;
+}catch{ await sleep(90); }
+}
+}
+
 function cConnect(){
 if (CH.es) return;
+CH.live = true;
 CH.es = new EventSource("./api/chrome/stream");
 CH.es.onopen = () => cStatus("live", "ok");
 CH.es.onmessage = ev => {
 let m;
 try{ m = JSON.parse(ev.data); }catch{ return; }
 if (m.t === "frame"){
-CH.shot.src = "data:image/jpeg;base64," + m.d;
-CH.shot.hidden = false;
 CH.hint.hidden = true;
 CH.ready = true;
 }
@@ -2537,17 +2588,29 @@ if (m.mode) CH.mode = m.mode;
 if (m.display !== undefined){ CH.display = m.display; CH.displayReady = !!m.displayReady; cPaintDisp(m); }
 cStatus("live", "ok");
 }
+else if (m.t === "cur"){
+if (m.c && m.c !== CH.cursor){ CH.cursor = m.c; cv.style.cursor = m.c; }
+}
 else if (m.t === "tabs"){
 CH.tabs = Array.isArray(m.tabs) ? m.tabs : [];
 CH.active = m.active || null;
 cPaintTabs();
 }
 else if (m.t === "dl"){ cUpsertDownload(m.rec); }
-else if (m.t === "dead"){ CH.ready = false; CH.tabs = []; CH.active = null; cPaintTabs(); cStatus(m.why || "browser gone", "bad"); CH.shot.hidden = true; CH.hint.hidden = false; }
+else if (m.t === "dead"){
+CH.ready = false; CH.tabs = []; CH.active = null;
+cPaintTabs();
+cStatus(m.why || "browser gone", "bad");
+ctx.fillStyle = "#08080a";
+ctx.fillRect(0, 0, cv.width, cv.height);
+CH.hint.hidden = false;
+}
 };
 CH.es.onerror = () => { cStatus("stream dropped — retrying", "warn"); };
+pumpFrames();
 }
 function cDisconnect(){
+CH.live = false;
 if (CH.es){ CH.es.close(); CH.es = null; }
 }
 function cUpsertDownload(rec){
@@ -2650,7 +2713,9 @@ cStatus("booting…", "warn");
 try{
 await cPost("./api/chrome/start");
 CH.ready = true;
+CH.frameSeq = 0;
 cConnect();
+pushViewport(true);
 cStatus("live", "ok");
 }catch(err){
 cStatus(err.message, "bad");
@@ -2677,15 +2742,29 @@ CH.ready = true;
 cConnect();
 }catch(err){ cStatus(err.message, "bad"); }
 }
+
+/* canvas pixels -> page pixels */
 function cCoords(e){
-const r = CH.shot.getBoundingClientRect();
-const nw = CH.shot.naturalWidth || 1440;
-const nh = CH.shot.naturalHeight || 900;
+const r = cv.getBoundingClientRect();
+const sx = (cv.width || 1280) / (r.width || 1);
+const sy = (cv.height || 800) / (r.height || 1);
 return {
-x: Math.round((e.clientX - r.left) * (nw / r.width)),
-y: Math.round((e.clientY - r.top) * (nh / r.height))
+x: Math.round((e.clientX - r.left) * sx),
+y: Math.round((e.clientY - r.top) * sy)
 };
 }
+
+/* pin the real browser viewport to the pane so it renders fewer pixels */
+function pushViewport(force){
+const r = CH.stage.getBoundingClientRect();
+if (r.width < 60 || r.height < 60) return;
+const w = Math.round(r.width), h = Math.round(r.height);
+if (!force && Math.abs(w - CH.lastView.w) < 14 && Math.abs(h - CH.lastView.h) < 14) return;
+CH.lastView = { w, h };
+cAct({ kind: "viewport", w, h });
+setTimeout(fitCanvas, 140);
+}
+
 function cOnShow(){
 if (!CH.es){
 fetch("./api/chrome/state", { cache: "no-store" })
@@ -2703,10 +2782,11 @@ CH.active = j.active || null;
 cPaintTabs();
 cConnect();
 if (j.meta && j.meta.url) $("#cUrl").value = j.meta.url;
+pushViewport(true);
 } else cStatus("idle", "");
 })
 .catch(() => cStatus("server unreachable", "bad"));
-}
+} else pushViewport(true);
 }
 
 /* ---- chrome fullscreen ---- */
@@ -2715,6 +2795,7 @@ const on = document.fullscreenElement === $("#viewChrome") || document.webkitFul
 $("#cFull").textContent = on ? "⤡" : "⛶";
 $("#cFull").title = on ? "leave fullscreen" : "fullscreen the browser pane";
 $("#cFull").classList.toggle("primary", on);
+setTimeout(() => { fitCanvas(); pushViewport(true); }, 60);
 }
 function cToggleFull(){
 const d = document;
@@ -2752,8 +2833,12 @@ cDisconnect();
 CH.ready = false;
 CH.tabs = [];
 CH.active = null;
+CH.frameSeq = 0;
+CH.cursor = "default";
+cv.style.cursor = "default";
+ctx.fillStyle = "#08080a";
+ctx.fillRect(0, 0, cv.width, cv.height);
 cPaintTabs();
-CH.shot.hidden = true;
 CH.hint.hidden = false;
 cStatus("idle", "");
 cPaintDisp(null);
@@ -2796,18 +2881,52 @@ cAct({ kind: "reload" });
 }catch(err){ log("cookie push failed: " + err.message, "e"); }
 };
 
-CH.stage.addEventListener("mousedown", e => {
-if (!CH.ready || e.button !== 0) return;
-CH.stage.focus();
-const c = cCoords(e);
-cAct({ kind: "click", x: c.x, y: c.y });
-});
-CH.stage.addEventListener("dblclick", e => {
+/* ---- pointer: press / drag / release, no native image drag ---- */
+let pointerDown = false, pointerBtn = "left", moveRaf = 0, movePending = null;
+let lastClickTs = 0, clickN = 0;
+function nextClicks(){
+const t = performance.now();
+clickN = (t - lastClickTs < 420 && clickN < 3) ? clickN + 1 : 1;
+lastClickTs = t;
+return clickN;
+}
+
+cv.addEventListener("pointerdown", e => {
 if (!CH.ready) return;
+e.preventDefault();
+CH.stage.focus();
+try{ cv.setPointerCapture(e.pointerId); }catch{}
 const c = cCoords(e);
-cAct({ kind: "dblclick", x: c.x, y: c.y });
+pointerDown = true;
+pointerBtn = e.button === 2 ? "right" : e.button === 1 ? "middle" : "left";
+cAct({ kind: "press", x: c.x, y: c.y, button: pointerBtn, buttons: BTN_MASK[pointerBtn], clicks: nextClicks() });
 });
-CH.stage.addEventListener("wheel", e => {
+
+cv.addEventListener("pointermove", e => {
+if (!CH.ready) return;
+movePending = cCoords(e);
+if (moveRaf) return;
+moveRaf = requestAnimationFrame(() => {
+moveRaf = 0;
+const c = movePending;
+movePending = null;
+if (!c) return;
+cAct({ kind: "move", x: c.x, y: c.y, buttons: pointerDown ? BTN_MASK[pointerBtn] : 0 });
+});
+});
+
+function endPointer(e){
+if (!pointerDown || !CH.ready) return;
+const c = cCoords(e);
+pointerDown = false;
+cAct({ kind: "release", x: c.x, y: c.y, button: pointerBtn, buttons: 0, clicks: clickN || 1 });
+try{ cv.releasePointerCapture(e.pointerId); }catch{}
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("contextmenu", e => e.preventDefault());
+
+cv.addEventListener("wheel", e => {
 if (!CH.ready) return;
 e.preventDefault();
 const c = cCoords(e);
@@ -2823,6 +2942,7 @@ cAct({ kind: "key", key: mod + "+" + (e.shiftKey ? "Shift+" : "") + up });
 }
 CH.stage.addEventListener("keydown", e => {
 if (!CH.ready) return;
+if (e.isComposing) return;
 if ((e.ctrlKey || e.metaKey) && !e.altKey && (CHORD_KEY.test(e.key) || ["+", "-", "[", "]", "0"].includes(e.key))){
 e.preventDefault();
 e.stopPropagation();
@@ -2832,7 +2952,7 @@ return;
 if (e.key === "F5" || e.key === "F11"){ e.preventDefault(); cAct({ kind: "key", key: e.key }); return; }
 const special = ["Enter","Backspace","Tab","Escape","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Home","End","PageUp","PageDown","Delete"];
 if (special.includes(e.key)){ e.preventDefault(); cAct({ kind: "key", key: e.key }); return; }
-if (e.key.length === 1 && !e.ctrlKey && !e.metaKey){ e.preventDefault(); cAct({ kind: "type", text: e.key }); }
+if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); cAct({ kind: "char", text: e.key }); }
 });
 CH.stage.addEventListener("paste", e => {
 if (!CH.ready) return;
@@ -2855,6 +2975,17 @@ e.preventDefault();
 CH.stage.focus();
 cAct({ kind: "key", key: (e.ctrlKey ? "Control" : "Meta") + "+A" });
 });
+
+/* keep the viewport and the canvas fitted to the pane */
+const stageRO = new ResizeObserver(() => {
+fitCanvas();
+if (!CH.ready) return;
+clearTimeout(CH.viewTimer);
+CH.viewTimer = setTimeout(() => pushViewport(false), 280);
+});
+stageRO.observe(CH.stage);
+window.addEventListener("resize", () => { fitCanvas(); });
+
 cPaintDownloads();
 cPaintTabs();
 

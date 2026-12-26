@@ -405,24 +405,26 @@ padding:6px 8px;font-size:11.5px;display:flex;flex-direction:column;gap:3px}
 #viewTor{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:#08080a}
 #viewTor[hidden]{display:none}
 #viewTor .tbar{display:flex;align-items:center;gap:6px;padding:7px 10px;
-background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-#viewTor .tbar button{font-size:12px;padding:5px 9px;border-radius:6px}
+background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap;overflow-x:auto}
+#viewTor .tbar button{font-size:12px;padding:5px 9px;border-radius:6px;flex:0 0 auto}
 #viewTor .tbar button.primary{background:#7d4698;border-color:#7d4698;color:#fff;font-weight:700}
 #viewTor .tbar button.narrow{padding:5px 7px}
-#viewTor .tbar select{width:auto;font-size:11.5px;padding:4px 6px}
+#viewTor .tbar select{width:auto;font-size:11.5px;padding:4px 6px;flex:0 0 auto}
 #viewTor .tstat{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;
-padding:1px 8px;white-space:nowrap}
+padding:1px 8px;white-space:nowrap;flex:0 0 auto}
 #viewTor .tstat.ok{color:var(--ok);border-color:#1c3a26}
 #viewTor .tstat.bad{color:var(--bad);border-color:#4a2020}
 #viewTor .tstat.warn{color:var(--warn);border-color:#4a3c1c}
 #viewTor .tstat.onion{color:#c58cff;border-color:#3a2f5c}
-#viewTor .tstage{flex:1;position:relative;overflow:hidden;background:#08080a;
-display:flex;align-items:center;justify-content:center;min-height:0}
-#viewTor #tScreen{width:100%;height:100%}
-#viewTor #tScreen canvas{outline:none}
+
+/* the stage fills; the viewer canvas is sized by noVNC against it */
+#viewTor .tstage{flex:1;position:relative;overflow:hidden;background:#000;min-height:0;display:flex}
+#viewTor #tScreen{flex:1;min-width:0;min-height:0;position:relative;display:flex}
+#viewTor #tScreen canvas{display:block;outline:none;margin:auto;image-rendering:auto}
+
 #viewTor .thint{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;
 align-items:center;justify-content:center;text-align:center;color:var(--dim);
-font-size:13px;line-height:1.8;padding:28px;background:#08080a}
+font-size:13px;line-height:1.8;padding:28px;background:#08080a;z-index:4}
 #viewTor .thint[hidden]{display:none}
 #viewTor .thint b{color:var(--fg)}
 #viewTor .thint .big{font-size:15px;color:var(--fg);font-weight:600}
@@ -432,6 +434,7 @@ background:#0c090d;border:1px solid var(--line);border-radius:4px;padding:2px 6p
 #viewTor .dep{font-size:10.5px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--dim)}
 #viewTor .dep.ok{color:var(--ok);border-color:#1c3a26}
 #viewTor .dep.bad{color:var(--bad);border-color:#4a2020}
+#viewTor .tboot{font-size:12px;color:var(--warn);min-height:18px}
 #viewTor .tlog{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--dim);
 background:#0c090d;border-top:1px solid var(--line);padding:6px 10px;height:96px;
 overflow-y:auto;white-space:pre-wrap;word-break:break-word}
@@ -513,7 +516,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v7.3</i>
+<span>loli</span> finder <i>v7.4</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -773,9 +776,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <span class="tstat" id="tStat">idle</span>
 <span class="tstat onion" id="tOnion">onion routing</span>
 <span style="flex:1"></span>
-<select id="tScaling" title="scaling">
-<option value="fit">scale: fit</option>
-<option value="1:1">scale: 1:1</option>
+<select id="tScaling" title="how the remote screen fits the pane">
+<option value="resize">fill window</option>
+<option value="fit">fit (scale)</option>
 </select>
 <button class="narrow" id="tViewOnly" title="toggle input passthrough">⌨</button>
 <button class="narrow" id="tPaste" title="send your local clipboard to the remote">📋</button>
@@ -791,6 +794,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <div>A real Tor Browser on its own display, streamed through noVNC. Nothing leaves this box except through the Tor network.</div>
 <div class="deps" id="tDeps"></div>
 <div id="tDepMsg">checking dependencies…</div>
+<div class="tboot" id="tBoot"></div>
 </div>
 <div class="tclip" id="tClip" hidden>
 <span class="txt" id="tClipTxt"></span>
@@ -839,9 +843,9 @@ window.dispatchEvent(new Event("rfb-ready"));
 </script>
 <script>
 "use strict";
-/* loli-finder-v7.3 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
-const VERSION = "7.3";
-const BUILD = "v7.3-tor-vnc";
+/* loli-finder-v7.4 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC TOR_BOOTSTRAP NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.4";
+const BUILD = "v7.4-tor-launcher";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -927,7 +931,7 @@ L.push("-- chrome --");
 L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement, viewport: CH.lastView, cursor: CH.cursor, quality: frameQ, actQueue: actQ.length }, null, 2));
 L.push("");
 L.push("-- tor --");
-L.push(JSON.stringify({ running: T.running, status: T.status, error: T.error, connected: T.connected, viewOnly: T.rfb ? T.rfb.viewOnly : null, scale: $("#tScaling").value, deps: T.deps }, null, 2));
+L.push(JSON.stringify({ running: T.running, status: T.status, error: T.error, connected: T.connected, socks: T.socks, viewOnly: T.rfb ? T.rfb.viewOnly : null, scale: $("#tScaling").value, deps: T.deps }, null, 2));
 L.push("");
 L.push("-- notes --");
 L.push(JSON.stringify({ tabs: N.tabs.length, active: N.active, chars: ($("#nText").value || "").length, encrypted: nt ? nt.enc : null, unlocked: !!(nt && nt.k), remote: N.remote, rev: nt ? nt.rev : null }, null, 2));
@@ -3130,7 +3134,7 @@ cPaintDownloads();
 cPaintTabs();
 
 /* ================= tor ================= */
-const T = { rfb: null, running: false, status: "idle", error: "", connected: false, deps: {}, es: null, poll: null };
+const T = { rfb: null, running: false, status: "idle", error: "", connected: false, socks: false, deps: {}, es: null, poll: null, ro: null };
 
 function tStatus(text, cls){
 const el = $("#tStat");
@@ -3155,7 +3159,7 @@ else msg.innerHTML = "everything present — press <b>start tor</b>";
 function tLogLine(line){
 const box = $("#tLog");
 const d = document.createElement("div");
-if (/fail|error|exited/i.test(line)) d.className = "e";
+if (/fail|error|exited|blocked/i.test(line)) d.className = "e";
 d.textContent = line;
 box.appendChild(d);
 box.scrollTop = 1e9;
@@ -3163,10 +3167,17 @@ while (box.children.length > 400) box.removeChild(box.firstChild);
 }
 function tSetConnected(on){
 T.connected = on;
-$("#tStart").disabled = on;
-$("#tStop").disabled = !on;
-if (on){ $("#tHint").hidden = true; }
-else if (T.running){ $("#tHint").hidden = false; }
+$("#tStart").disabled = on || T.running;
+$("#tStop").disabled = !T.running;
+if (on) $("#tHint").hidden = true;
+}
+/* the remote screen is resized to the pane, so fullscreen is real pixels */
+function tApplyScaling(){
+if (!T.rfb) return;
+const mode = $("#tScaling").value;
+T.rfb.resizeSession = mode === "resize";
+T.rfb.scaleViewport = mode === "fit";
+T.rfb.clipViewport = false;
 }
 function tConnect(){
 const RFB = window.__RFB;
@@ -3179,13 +3190,15 @@ T.rfb = new RFB($("#tScreen"), url, { shared: true, wsProtocols: ["binary"] });
 tStatus("viewer failed: " + err.message, "bad");
 return;
 }
-T.rfb.scaleViewport = $("#tScaling").value === "fit";
-T.rfb.resizeSession = false;
-T.rfb.background = "#08080a";
+tApplyScaling();
+T.rfb.background = "#000";
 T.rfb.qualityLevel = 6;
 T.rfb.compressionLevel = 2;
 T.rfb.showDotCursor = true;
-T.rfb.addEventListener("connect", () => { tSetConnected(true); tStatus("connected", "ok"); });
+T.rfb.addEventListener("connect", () => {
+tSetConnected(true);
+tStatus(T.socks ? "connected" : "connected — bootstrapping", T.socks ? "ok" : "warn");
+});
 T.rfb.addEventListener("disconnect", e => {
 tSetConnected(false);
 tStatus(e.detail && e.detail.clean ? "disconnected" : "connection lost", e.detail && e.detail.clean ? "" : "bad");
@@ -3205,6 +3218,22 @@ try{ T.rfb.disconnect(); }catch{}
 T.rfb = null;
 tSetConnected(false);
 }
+function tPaintBoot(){
+const boot = $("#tBoot");
+if (T.status === "booting"){
+boot.textContent = "bootstrapping tor — this takes 20-60s. leave it alone.";
+$("#tHint").hidden = false;
+} else if (T.status === "starting"){
+boot.textContent = "starting display, browser and viewer…";
+$("#tHint").hidden = false;
+} else if (T.status === "failed"){
+boot.textContent = "";
+} else if (T.running && T.socks){
+boot.textContent = "";
+} else {
+boot.textContent = "";
+}
+}
 async function tRefresh(){
 try{
 const r = await fetch("./api/tor/state", { cache: "no-store" });
@@ -3212,16 +3241,20 @@ const j = await r.json();
 T.running = !!j.running;
 T.status = j.status || "idle";
 T.error = j.error || "";
+T.socks = !!j.socks;
 T.deps = j.deps || {};
 tPaintDeps(T.deps);
 if (j.log){ const box = $("#tLog"); box.innerHTML = ""; for (const l of j.log) tLogLine(l); }
-if (T.status === "starting") tStatus("starting…", "warn");
-else if (T.status === "failed") tStatus("failed: " + T.error, "bad");
-else if (T.running) tStatus(T.connected ? "connected" : "ready", T.connected ? "ok" : "onion");
+if (T.status === "failed") tStatus("failed: " + T.error, "bad");
+else if (T.status === "booting") tStatus("bootstrapping…", "warn");
+else if (T.status === "starting") tStatus("starting…", "warn");
+else if (T.running) tStatus(T.connected ? (T.socks ? "connected" : "connected — no circuit") : "ready", T.connected && T.socks ? "ok" : "onion");
 else tStatus("idle");
+tPaintBoot();
 $("#tStart").disabled = T.running;
 $("#tStop").disabled = !T.running;
 if (T.running && !T.connected && !T.rfb) tConnect();
+if (!T.running && T.rfb) tDisconnect();
 }catch{ tStatus("server unreachable", "bad"); }
 }
 function tStream(){
@@ -3231,11 +3264,15 @@ T.es.onmessage = ev => {
 let m; try{ m = JSON.parse(ev.data); }catch{ return; }
 if (m.t === "log") tLogLine(m.line);
 else if (m.t === "state"){
-T.status = m.status; T.error = m.error || ""; T.running = !!m.running;
-if (m.status === "starting") tStatus("starting…", "warn");
-else if (m.status === "failed") tStatus("failed: " + m.error, "bad");
-else if (m.status === "running") tStatus(T.connected ? "connected" : "ready", T.connected ? "ok" : "onion");
-else tStatus("idle");
+T.status = m.status; T.error = m.error || ""; T.running = !!m.running; T.socks = !!m.socks;
+if (m.status === "failed") tStatus("failed: " + m.error, "bad");
+else if (m.status === "booting") tStatus("bootstrapping…", "warn");
+else if (m.status === "starting") tStatus("starting…", "warn");
+else if (m.status === "running"){
+tStatus(T.connected ? "connected" : "ready", T.connected ? "ok" : "onion");
+$("#tHint").hidden = true;
+} else tStatus("idle");
+tPaintBoot();
 $("#tStart").disabled = T.running;
 $("#tStop").disabled = !T.running;
 if (m.running && !T.connected && !T.rfb) tConnect();
@@ -3261,6 +3298,7 @@ async function tStop(){
 tDisconnect();
 try{ await fetch("./api/tor/stop", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); }catch{}
 T.running = false;
+T.socks = false;
 tStatus("idle");
 $("#tHint").hidden = false;
 }
@@ -3268,6 +3306,7 @@ function tSyncFull(){
 const on = document.fullscreenElement === $("#viewTor") || document.webkitFullscreenElement === $("#viewTor");
 $("#tFull").textContent = on ? "⤡" : "⛶";
 $("#tFull").classList.toggle("primary", on);
+if (on) setTimeout(() => { tApplyScaling(); }, 80);
 }
 function tToggleFull(){
 const d = document;
@@ -3298,11 +3337,8 @@ $("#tFull").onclick = () => tToggleFull();
 document.addEventListener("fullscreenchange", tSyncFull);
 document.addEventListener("webkitfullscreenchange", tSyncFull);
 tSyncFull();
-$("#tScaling").onchange = () => {
-store.set("tor.scale", $("#tScaling").value);
-if (T.rfb) T.rfb.scaleViewport = $("#tScaling").value === "fit";
-};
-$("#tScaling").value = store.get("tor.scale", "fit");
+$("#tScaling").value = store.get("tor.scale", "resize");
+$("#tScaling").onchange = () => { store.set("tor.scale", $("#tScaling").value); tApplyScaling(); };
 $("#tViewOnly").onclick = () => {
 if (!T.rfb) return;
 T.rfb.viewOnly = !T.rfb.viewOnly;
@@ -3328,6 +3364,10 @@ $("#tClipCopy").onclick = async () => {
 try{ await navigator.clipboard.writeText($("#tClipTxt").textContent); $("#tClipCopy").textContent = "✓"; setTimeout(() => $("#tClipCopy").textContent = "copy", 1200); }catch{}
 };
 $("#tClipX").onclick = () => { $("#tClip").hidden = true; };
+
+/* keep the remote framebuffer matched to the pane */
+T.ro = new ResizeObserver(() => { tApplyScaling(); });
+T.ro.observe($("#tStage"));
 
 /* ================= venice ================= */
 const V = {

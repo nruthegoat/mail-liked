@@ -516,7 +516,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v7.4</i>
+<span>loli</span> finder <i>v7.5</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -660,7 +660,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <select id="typeFilter" style="width:auto">
 <option value="all">all types</option>
 <option value="video">video only</option>
-<option value="photos only">photos only</option>
+<option value="photo">photos only</option>
 </select>
 </header>
 <div id="feed"></div>
@@ -843,9 +843,9 @@ window.dispatchEvent(new Event("rfb-ready"));
 </script>
 <script>
 "use strict";
-/* loli-finder-v7.4 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC TOR_BOOTSTRAP NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
-const VERSION = "7.4";
-const BUILD = "v7.4-tor-launcher";
+/* loli-finder-v7.5 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC TOR_BOOTSTRAP TOR_FRESH_DISPLAY VNC_FALLBACK TOR_SCALE_FLOOR NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.5";
+const BUILD = "v7.5-vnc-resize";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -931,7 +931,7 @@ L.push("-- chrome --");
 L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement, viewport: CH.lastView, cursor: CH.cursor, quality: frameQ, actQueue: actQ.length }, null, 2));
 L.push("");
 L.push("-- tor --");
-L.push(JSON.stringify({ running: T.running, status: T.status, error: T.error, connected: T.connected, socks: T.socks, viewOnly: T.rfb ? T.rfb.viewOnly : null, scale: $("#tScaling").value, deps: T.deps }, null, 2));
+L.push(JSON.stringify({ running: T.running, status: T.status, error: T.error, connected: T.connected, socks: T.socks, viewOnly: T.rfb ? T.rfb.viewOnly : null, scale: $("#tScaling").value, resizeSession: T.rfb ? T.rfb.resizeSession : null, scaleViewport: T.rfb ? T.rfb.scaleViewport : null, fb: T.fb, deps: T.deps }, null, 2));
 L.push("");
 L.push("-- notes --");
 L.push(JSON.stringify({ tabs: N.tabs.length, active: N.active, chars: ($("#nText").value || "").length, encrypted: nt ? nt.enc : null, unlocked: !!(nt && nt.k), remote: N.remote, rev: nt ? nt.rev : null }, null, 2));
@@ -3134,7 +3134,7 @@ cPaintDownloads();
 cPaintTabs();
 
 /* ================= tor ================= */
-const T = { rfb: null, running: false, status: "idle", error: "", connected: false, socks: false, deps: {}, es: null, poll: null, ro: null };
+const T = { rfb: null, running: false, status: "idle", error: "", connected: false, socks: false, deps: {}, es: null, poll: null, ro: null, fb: "" };
 
 function tStatus(text, cls){
 const el = $("#tStat");
@@ -3171,13 +3171,14 @@ $("#tStart").disabled = on || T.running;
 $("#tStop").disabled = !T.running;
 if (on) $("#tHint").hidden = true;
 }
-/* the remote screen is resized to the pane, so fullscreen is real pixels */
+/* the pane always fills. resize mode asks the server for real pixels, and if the
+   server refuses, scaleViewport upscales rather than leaving a small canvas */
 function tApplyScaling(){
 if (!T.rfb) return;
 const mode = $("#tScaling").value;
-T.rfb.resizeSession = mode === "resize";
-T.rfb.scaleViewport = mode === "fit";
 T.rfb.clipViewport = false;
+T.rfb.scaleViewport = true;
+T.rfb.resizeSession = mode === "resize";
 }
 function tConnect(){
 const RFB = window.__RFB;
@@ -3196,12 +3197,19 @@ T.rfb.qualityLevel = 6;
 T.rfb.compressionLevel = 2;
 T.rfb.showDotCursor = true;
 T.rfb.addEventListener("connect", () => {
+tApplyScaling();
 tSetConnected(true);
 tStatus(T.socks ? "connected" : "connected — bootstrapping", T.socks ? "ok" : "warn");
 });
 T.rfb.addEventListener("disconnect", e => {
 tSetConnected(false);
+T.fb = "";
 tStatus(e.detail && e.detail.clean ? "disconnected" : "connection lost", e.detail && e.detail.clean ? "" : "bad");
+});
+T.rfb.addEventListener("desktopSize", e => {
+if (!e.detail) return;
+T.fb = e.detail.width + "×" + e.detail.height;
+tStatus((T.socks ? "connected" : "connected — bootstrapping") + " · " + T.fb, T.socks ? "ok" : "warn");
 });
 T.rfb.addEventListener("credentialsrequired", () => { try{ T.rfb.sendCredentials({ password: "" }); }catch{} });
 T.rfb.addEventListener("securityfailure", e => tStatus("security: " + (e.detail && e.detail.reason || "?"), "bad"));
@@ -3216,6 +3224,7 @@ function tDisconnect(){
 if (!T.rfb) return;
 try{ T.rfb.disconnect(); }catch{}
 T.rfb = null;
+T.fb = "";
 tSetConnected(false);
 }
 function tPaintBoot(){
@@ -3224,12 +3233,8 @@ if (T.status === "booting"){
 boot.textContent = "bootstrapping tor — this takes 20-60s. leave it alone.";
 $("#tHint").hidden = false;
 } else if (T.status === "starting"){
-boot.textContent = "starting display, browser and viewer…";
+boot.textContent = "rebuilding the display, then starting browser and viewer…";
 $("#tHint").hidden = false;
-} else if (T.status === "failed"){
-boot.textContent = "";
-} else if (T.running && T.socks){
-boot.textContent = "";
 } else {
 boot.textContent = "";
 }
@@ -3365,8 +3370,13 @@ try{ await navigator.clipboard.writeText($("#tClipTxt").textContent); $("#tClipC
 };
 $("#tClipX").onclick = () => { $("#tClip").hidden = true; };
 
-/* keep the remote framebuffer matched to the pane */
-T.ro = new ResizeObserver(() => { tApplyScaling(); });
+/* keep the remote framebuffer matched to the pane, debounced so a drag of the
+   window edge doesn't spray SetDesktopSize at the server */
+let tRoTimer = null;
+T.ro = new ResizeObserver(() => {
+clearTimeout(tRoTimer);
+tRoTimer = setTimeout(() => tApplyScaling(), 120);
+});
 T.ro.observe($("#tStage"));
 
 /* ================= venice ================= */

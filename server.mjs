@@ -6,12 +6,13 @@
   Full rewrites of index.html and server.mjs are fine and expected. pull.sh is not.
   The server must be restarted after a pull or new routes 404 against the running process.
 */
-/* loli finder server v7.2 — proxy, pad vault, venice bridge, stealth chrome bridge */
+/* loli finder server v7.3 — proxy, pad vault, venice bridge, chrome bridge, tor/vnc */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
+import net from "node:net";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
@@ -28,6 +29,9 @@ const UA = process.env.CHROME_UA ||
 const QUALITY0 = Math.min(95, Math.max(40, Number(process.env.CHROME_QUALITY) || 78));
 
 for (const d of [DATA, DL, PADS, PROFILE]) fs.mkdirSync(d, { recursive: true });
+
+let WSMod = null;
+try { WSMod = await import("ws"); } catch { WSMod = null; }
 
 const json = (res, code, obj) => {
   const b = JSON.stringify(obj);
@@ -185,9 +189,6 @@ const CH = {
   quality: QUALITY0, dpr: Number(process.env.CHROME_DPR) || 1
 };
 
-/* latest frame + ack backpressure: chrome only gets the next frame once we've
-   handed this one to a viewer, so an idle pane costs nothing and a busy one
-   never queues up a backlog */
 const FR = { seq: 0, buf: null, meta: null, waiters: new Set(), ack: null, ackTimer: null, vw: 1280, vh: 800 };
 
 function ackFrame() {
@@ -244,7 +245,6 @@ const STEALTH_JS = `(() => {
   } catch (e) {}
 })();`;
 
-/* reports the hovered element's cursor back so the pane can wear it */
 const CURSOR_JS = `(() => {
   if (window.__vcurHook) return;
   window.__vcurHook = true;
@@ -274,18 +274,18 @@ function chromeBin() {
   }
   return null;
 }
-const displayLive = () => fs.existsSync("/tmp/.X11-unix/X" + XV.slice(1));
+const displayLive = d => fs.existsSync("/tmp/.X11-unix/X" + d.replace(":", ""));
 
-async function ensureXvfb() {
-  if (displayLive()) { CH.display = XV; CH.displayReady = true; return; }
+async function ensureXvfb(disp, w, h) {
+  if (displayLive(disp)) return;
   const r = spawnSync("which", ["Xvfb"], { encoding: "utf8" });
-  if (r.status !== 0) { CH.display = ""; CH.displayReady = false; throw new Error("Xvfb not installed — run the apt line"); }
-  spawn("Xvfb", [XV, "-screen", "0", "1440x900x24", "-nolisten", "tcp"], { detached: true, stdio: "ignore" }).unref();
+  if (r.status !== 0) throw new Error("Xvfb not installed — run scripts/tor-setup.sh");
+  spawn("Xvfb", [disp, "-screen", "0", `${w}x${h}x24`, "-nolisten", "tcp"], { detached: true, stdio: "ignore" }).unref();
   for (let i = 0; i < 40; i++) {
     await new Promise(r2 => setTimeout(r2, 150));
-    if (displayLive()) { CH.display = XV; CH.displayReady = true; return; }
+    if (displayLive(disp)) return;
   }
-  throw new Error("Xvfb did not come up");
+  throw new Error("Xvfb did not come up on " + disp);
 }
 
 let WSImpl = null;
@@ -442,7 +442,6 @@ async function sendKey(spec) {
   await CH.cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers: mods }, sid).catch(() => {});
 }
 
-/* a real typed character: keydown + text so page key handlers fire, then keyup */
 async function typeChar(ch) {
   const sid = activeSid(); if (!sid) return;
   const shift = ch !== ch.toLowerCase() && /[a-zA-Z]/.test(ch);
@@ -458,8 +457,6 @@ async function typeChar(ch) {
 const BTN = { left: "left", right: "right", middle: "middle" };
 const BIT = { left: 1, right: 2, middle: 4 };
 
-/* the held button must ride on mouseMoved: the renderer decides drag vs hover
-   from `button`, not from the `buttons` bitmask alone */
 async function mouseEvent(kind, b) {
   const sid = activeSid(); if (!sid) return;
   const button = BTN[b.button] || "left";
@@ -511,7 +508,7 @@ async function chromeStart() {
   if (CH.running && CH.cdp) return { ok: true };
   const bin = chromeBin();
   if (!bin) throw new Error("no chrome binary — run the install line, or set CHROME_BIN");
-  await ensureXvfb();
+  await ensureXvfb(XV, 1440, 900);
   const args = [
     "--no-sandbox", "--remote-debugging-port=9222",
     "--user-data-dir=" + PROFILE,
@@ -628,6 +625,138 @@ async function chromeSave() {
   return rec;
 }
 
+/* ------------------------------------------------------------------ tor over vnc */
+const XT = ":98";
+const TOR_DIR = path.join(DATA, "tor-browser");
+const TOR_HOME = path.join(DATA, "tor-home");
+const TOR_PROFILE = path.join(TOR_HOME, "profile");
+const NOVNC_DIRS = ["/usr/share/novnc", "/usr/share/webapps/novnc", "/opt/novnc"];
+const NOVNC = NOVNC_DIRS.find(d => fs.existsSync(path.join(d, "core", "rfb.js"))) || null;
+const MIME = { ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".html": "text/html; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".gif": "image/gif", ".ico": "image/x-icon", ".woff2": "font/woff2", ".map": "application/json" };
+
+const TOR = { proc: null, vnc: null, ws: null, running: false, status: "idle", error: "", log: [], clients: new Set() };
+const TOR_PREFS = `user_pref("extensions.torlauncher.prompt_at_startup", false);
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("datareporting.policy.dataSubmissionEnabled", false);
+user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.startup.page", 0);
+`;
+
+const torBin = () => path.join(TOR_DIR, "Browser", "start-tor-browser");
+const torInstalled = () => fs.existsSync(torBin());
+const has = b => spawnSync("which", [b], { encoding: "utf8" }).status === 0;
+
+function torDeps() {
+  return {
+    Xvfb: has("Xvfb"),
+    x11vnc: has("x11vnc"),
+    websockify: has("websockify") || has("websockify.py"),
+    novnc: !!NOVNC,
+    ws: !!WSMod,
+    browser: torInstalled()
+  };
+}
+function torLog(msg) {
+  const line = new Date().toLocaleTimeString() + " " + msg;
+  TOR.log.push(line);
+  if (TOR.log.length > 300) TOR.log.shift();
+  for (const c of TOR.clients) { try { c.write("data: " + JSON.stringify({ t: "log", line }) + "\n\n"); } catch {} }
+}
+function torBroadcastState() {
+  const s = JSON.stringify({ t: "state", status: TOR.status, error: TOR.error, running: TOR.running });
+  for (const c of TOR.clients) { try { c.write("data: " + s + "\n\n"); } catch {} }
+}
+const killPattern = p => { try { spawnSync("pkill", ["-f", p]); } catch {} };
+
+function tcpOpen(port) {
+  return new Promise(ok => {
+    const s = net.connect(port, "127.0.0.1");
+    const done = v => { try { s.destroy(); } catch {} ok(v); };
+    s.setTimeout(600, () => done(false));
+    s.on("connect", () => done(true));
+    s.on("error", () => done(false));
+  });
+}
+
+async function torStart() {
+  if (TOR.running) return { ok: true };
+  const deps = torDeps();
+  const missing = Object.entries(deps).filter(([, v]) => !v).map(([k]) => k);
+  if (missing.length) throw new Error("missing: " + missing.join(", ") + " — run scripts/tor-setup.sh");
+
+  TOR.error = "";
+  TOR.status = "starting";
+  torBroadcastState();
+  torLog("starting");
+
+  try {
+    killPattern("x11vnc -display " + XT);
+    killPattern("websockify 127.0.0.1:6080");
+    await ensureXvfb(XT, 1280, 800);
+    torLog("display " + XT + " up");
+
+    fs.mkdirSync(TOR_PROFILE, { recursive: true });
+    const prefsFile = path.join(TOR_PROFILE, "user.js");
+    if (!fs.existsSync(prefsFile)) await fsp.writeFile(prefsFile, TOR_PREFS);
+
+    TOR.proc = spawn(torBin(), ["--display", XT, "--", "-profile", TOR_PROFILE, "-no-remote"], {
+      env: { ...process.env, HOME: TOR_HOME, DISPLAY: XT, MOZ_DISABLE_CONTENT_SANDBOX: "1", TOR_SKIP_LAUNCH: "1" },
+      detached: true,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    TOR.proc.stdout.on("data", d => torLog("[browser] " + d.toString().trim().slice(0, 200)));
+    TOR.proc.stderr.on("data", d => { const s = d.toString().trim(); if (s) torLog("[browser] " + s.slice(0, 200)); });
+    TOR.proc.on("exit", code => {
+      torLog("browser exited (" + code + ")");
+      torStop(true).catch(() => {});
+    });
+    torLog("browser launched, waiting for tor bootstrap");
+
+    TOR.vnc = spawn("x11vnc", ["-display", XT, "-forever", "-shared", "-nopw", "-localhost", "-rfbport", "5900", "-quiet"], { stdio: "ignore" });
+    for (let i = 0; i < 60; i++) {
+      await new Promise(r => setTimeout(r, 250));
+      if (await tcpOpen(5900)) break;
+      if (i === 59) throw new Error("x11vnc did not open 5900");
+    }
+    torLog("vnc up on 5900");
+
+    const wsb = has("websockify") ? "websockify" : "websockify.py";
+    TOR.ws = spawn(wsb, ["127.0.0.1:6080", "127.0.0.1:5900"], { stdio: "ignore" });
+    for (let i = 0; i < 60; i++) {
+      await new Promise(r => setTimeout(r, 250));
+      if (await tcpOpen(6080)) break;
+      if (i === 59) throw new Error("websockify did not open 6080");
+    }
+    torLog("websocket bridge up — connect the viewer");
+
+    TOR.running = true;
+    TOR.status = "running";
+    torBroadcastState();
+    return { ok: true };
+  } catch (e) {
+    TOR.error = e.message;
+    TOR.status = "failed";
+    torBroadcastState();
+    torLog("failed: " + e.message);
+    await torStop(true).catch(() => {});
+    throw e;
+  }
+}
+
+async function torStop(quiet) {
+  if (!quiet) { TOR.status = "stopping"; torBroadcastState(); }
+  for (const p of [TOR.ws, TOR.vnc, TOR.proc]) {
+    if (p && p.pid) { try { process.kill(-p.pid, "SIGTERM"); } catch { try { p.kill("SIGTERM"); } catch {} } }
+  }
+  TOR.ws = null; TOR.vnc = null; TOR.proc = null;
+  killPattern("websockify 127.0.0.1:6080");
+  killPattern("x11vnc -display " + XT);
+  killPattern("tor-browser/Browser/firefox");
+  TOR.running = false;
+  if (!quiet) { TOR.status = "idle"; torLog("stopped"); torBroadcastState(); }
+}
+
 /* ------------------------------------------------------------------ router */
 const server = http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://" + (req.headers.host || "localhost"));
@@ -646,6 +775,34 @@ const server = http.createServer(async (req, res) => {
       return res.end(html);
     }
     if (p === "/fetch") return await handleFetch(req, res, u);
+
+    if (p === "/vnc/ws") return json(res, 426, { error: "upgrade required" });
+    if (p.startsWith("/vnc/")) {
+      if (!NOVNC) return json(res, 503, { error: "noVNC not installed — run scripts/tor-setup.sh" });
+      const rel = decodeURIComponent(p.slice(5));
+      const full = path.normalize(path.join(NOVNC, rel));
+      if (!full.startsWith(NOVNC)) return json(res, 403, { error: "outside" });
+      const buf = await fsp.readFile(full).catch(() => null);
+      if (!buf) return json(res, 404, { error: "not found" });
+      res.writeHead(200, { "content-type": MIME[path.extname(full).toLowerCase()] || "application/octet-stream", "cache-control": "no-cache" });
+      return res.end(buf);
+    }
+
+    if (p === "/api/tor/state") {
+      return json(res, 200, { running: TOR.running, status: TOR.status, error: TOR.error, deps: torDeps(), log: TOR.log.slice(-80) });
+    }
+    if (p === "/api/tor/start" && m === "POST") return json(res, 200, await torStart());
+    if (p === "/api/tor/stop" && m === "POST") { await torStop(false); return json(res, 200, { ok: true }); }
+    if (p === "/api/tor/log") {
+      res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
+      res.write("retry: 1500\n\n");
+      TOR.clients.add(res);
+      res.write("data: " + JSON.stringify({ t: "state", status: TOR.status, error: TOR.error, running: TOR.running }) + "\n\n");
+      for (const line of TOR.log.slice(-60)) res.write("data: " + JSON.stringify({ t: "log", line }) + "\n\n");
+      const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 15000);
+      req.on("close", () => { clearInterval(ping); TOR.clients.delete(res); });
+      return;
+    }
 
     if (p === "/api/pads" && m === "GET") return await padList(res);
     const padM = /^\/api\/pads\/([\w-]{1,60})$/.exec(p);
@@ -696,7 +853,6 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { quality: await setQuality(b.quality) });
     }
 
-    /* raw jpeg frame, long-polled. chrome waits for the ack, so nothing piles up */
     if (p === "/api/chrome/frame") {
       if (req.socket) req.socket.setNoDelay(true);
       const since = Number(u.searchParams.get("since") || 0);
@@ -819,9 +975,39 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+/* websocket proxy: browser -> us -> websockify. both legs are ws-framed so a
+   message pipe is all that is needed */
+if (WSMod) {
+  const { WebSocketServer, WebSocket } = WSMod;
+  const wss = new WebSocketServer({ noServer: true, handleProtocols: () => "binary" });
+  server.on("upgrade", (req, socket, head) => {
+    const u = new URL(req.url, "http://x");
+    if (u.pathname !== "/vnc/ws") { try { socket.destroy(); } catch {} return; }
+    wss.handleUpgrade(req, socket, head, client => {
+      if (!TOR.running) { try { client.close(1011, "vnc not running"); } catch {} return; }
+      const up = new WebSocket("ws://127.0.0.1:6080/websockify", ["binary"]);
+      const pending = [];
+      up.on("open", () => { for (const m of pending) up.send(m, { binary: true }); pending.length = 0; });
+      client.on("message", (data, isBin) => {
+        if (up.readyState === WebSocket.OPEN) up.send(data, { binary: isBin });
+        else if (pending.length < 512) pending.push(data);
+      });
+      up.on("message", (data, isBin) => { if (client.readyState === WebSocket.OPEN) client.send(data, { binary: isBin }); });
+      client.on("close", () => { try { up.close(); } catch {} });
+      up.on("close", () => { try { client.close(); } catch {} });
+      client.on("error", () => { try { up.close(); } catch {} });
+      up.on("error", () => { try { client.close(); } catch {} });
+    });
+  });
+}
+
+process.on("exit", () => { killPattern("websockify 127.0.0.1:6080"); killPattern("x11vnc -display " + XT); });
+
 server.listen(PORT, () => {
   console.log("loli finder server on http://localhost:" + PORT);
   console.log("chrome bin: " + (chromeBin() || "MISSING — install chrome"));
   console.log("proxy: " + (CH.proxy || "none"));
   console.log("frame quality: " + CH.quality + " dpr: " + CH.dpr);
+  console.log("tor browser: " + (torInstalled() ? "installed" : "MISSING — run scripts/tor-setup.sh"));
+  console.log("novnc: " + (NOVNC || "MISSING — run scripts/tor-setup.sh"));
 });

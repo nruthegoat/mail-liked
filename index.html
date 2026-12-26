@@ -1,3 +1,10 @@
+<!--
+  AGENT NOTE — read this before editing
+  ./pull.sh is how these two files get into the codespace. It is pulled, never hand-edited.
+  Do NOT rewrite, reformat, rename or delete pull.sh, and don't change the filenames it fetches.
+  Full rewrites of index.html and server.mjs are fine and expected. pull.sh is not.
+  The server must be restarted after a pull or new routes 404 against the running process.
+-->
 <!DOCTYPE html>
 <html lang="en">
  <head>
@@ -339,6 +346,7 @@ background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 #viewChrome .cbar button.narrow{padding:5px 7px}
 #viewChrome #cUrl{flex:1;min-width:200px;font-size:12.5px}
 #viewChrome #cProxy{width:190px;font-size:11.5px}
+#viewChrome #cQuality{font-variant-numeric:tabular-nums;min-width:38px}
 #viewChrome .cstat{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;
 padding:1px 8px;white-space:nowrap}
 #viewChrome .cstat.ok{color:var(--ok);border-color:#1c3a26}
@@ -458,7 +466,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v7.1</i>
+<span>loli</span> finder <i>v7.2</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -688,6 +696,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <span class="cdisp" id="cDisp">display —</span>
 <span class="cdisp stealth" id="cStealth">stealth on</span>
 <span style="flex:1"></span>
+<button class="narrow" id="cQuality" title="frame quality — click to cycle">q78</button>
 <button class="narrow" id="cFull" title="fullscreen the browser pane">⛶</button>
 <button id="cCookie" title="push the stored session cookie into the browser">push cookie</button>
 <button id="cSave" title="save the current page html into downloads">save html</button>
@@ -699,7 +708,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <div class="cwrap">
 <div class="cstage" id="cStage" tabindex="0">
 <canvas id="cScreen" width="1280" height="800"></canvas>
-<div class="chint" id="cHint">hit <b>start</b> to boot a real chrome under the server's own xvfb<br>then type an address and press go — the pane below is the live page: click, drag, select text, scroll, type<br><kbd>ctrl</kbd>+<kbd>a</kbd> selects the page, <kbd>⛶</kbd> goes fullscreen</div>
+<div class="chint" id="cHint">hit <b>start</b> to boot a real chrome under the server's own xvfb<br>then type an address and press go — the pane below is the live page: click, drag, select text, scroll, type<br><kbd>ctrl</kbd>+<kbd>a</kbd> selects the page, <kbd>⛶</kbd> goes fullscreen, the <kbd>q</kbd> button trades sharpness for bandwidth</div>
 </div>
 <div class="cdl" id="cDlPane" hidden>
 <h3>downloads</h3>
@@ -742,9 +751,9 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 <script>
 "use strict";
-/* loli-finder-v7.1 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
-const VERSION = "7.1";
-const BUILD = "v7.1-live-pointer";
+/* loli-finder-v7.2 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.2";
+const BUILD = "v7.2-drag-quality";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -827,7 +836,7 @@ L.push("-- settings --");
 L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#accounts").value, source: srcSel.value, proxy: proxySel.value, autoAll: $("#autoAll").checked, minAgeH: $("#minAgeH").value, maxAgeH: $("#maxAgeH").value, hideUndated: $("#hideUndated").checked, undatedOrder: undOrder(), videosOnly: $("#videosOnly").checked, showRejected: $("#showRejected").checked, cookieSet: !!$("#cookie").value.trim(), typeFilter: $("#typeFilter").value, feedSize: state.items.length, undatedSize: state.items.filter(i => !i.ts).length, rejectedSize: state.rejected.length, lastShape: state.shape }, null, 2));
 L.push("");
 L.push("-- chrome --");
-L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement, viewport: CH.lastView, cursor: CH.cursor }, null, 2));
+L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement, viewport: CH.lastView, cursor: CH.cursor, quality: frameQ, actQueue: actQ.length }, null, 2));
 L.push("");
 L.push("-- notes --");
 L.push(JSON.stringify({ tabs: N.tabs.length, active: N.active, chars: ($("#nText").value || "").length, encrypted: nt ? nt.enc : null, unlocked: !!(nt && nt.k), remote: N.remote, rev: nt ? nt.rev : null }, null, 2));
@@ -2491,12 +2500,22 @@ refreshClCount();
 /* ================= chrome ================= */
 const cv = $("#cScreen");
 const ctx = cv.getContext("2d", { alpha: false, desynchronized: true });
+ctx.imageSmoothingEnabled = true;
+ctx.imageSmoothingQuality = "high";
 const CH = {
 es: null, ready: false, live: false, mode: "", display: "", displayReady: false,
 downloads: [], tabs: [], active: null, hint: $("#cHint"), stage: $("#cStage"),
 frameSeq: 0, cursor: "default", viewTimer: null, lastView: { w: 0, h: 0 }
 };
 const BTN_MASK = { left: 1, middle: 4, right: 2 };
+let frameQ = store.get("chrome.q", 78);
+
+function paintQuality(){
+const el = $("#cQuality");
+el.textContent = "q" + frameQ;
+el.classList.toggle("primary", frameQ >= 90);
+el.title = "frame quality " + frameQ + " — click to cycle (55 / 75 / 90)";
+}
 
 function cStatus(text, cls){
 const el = $("#cStat");
@@ -2521,9 +2540,30 @@ const j = await r.json().catch(() => ({}));
 if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
 return j;
 }
+
+/* one act in flight at a time, so press -> move -> release can never reorder.
+   moves and wheels coalesce into the tail instead of piling up. */
+const actQ = [];
+let actBusy = false;
 function cAct(payload){
-if (!CH.ready) return Promise.resolve();
-return cPost("./api/chrome/act", payload).catch(err => cStatus(err.message, "bad"));
+if (!CH.ready) return;
+const tail = actQ[actQ.length - 1];
+if (tail && tail.kind === "move" && payload.kind === "move"){ actQ[actQ.length - 1] = payload; return; }
+if (tail && tail.kind === "wheel" && payload.kind === "wheel"){ tail.dx += payload.dx; tail.dy += payload.dy; return; }
+if (actQ.length > 64) actQ.shift();
+actQ.push(payload);
+drainActs();
+}
+async function drainActs(){
+if (actBusy) return;
+actBusy = true;
+try{
+while (actQ.length){
+const p = actQ.shift();
+try{ await cPost("./api/chrome/act", p); }
+catch(err){ cStatus(err.message, "bad"); }
+}
+} finally { actBusy = false; }
 }
 
 /* keep the canvas at the frame's aspect inside the pane */
@@ -2585,6 +2625,7 @@ else if (m.t === "meta"){
 if (m.url && m.url !== "about:blank") $("#cUrl").value = m.url;
 if (Array.isArray(m.downloads)){ CH.downloads = m.downloads; cPaintDownloads(); }
 if (m.mode) CH.mode = m.mode;
+if (m.quality){ frameQ = m.quality; paintQuality(); }
 if (m.display !== undefined){ CH.display = m.display; CH.displayReady = !!m.displayReady; cPaintDisp(m); }
 cStatus("live", "ok");
 }
@@ -2712,6 +2753,7 @@ async function cStart(){
 cStatus("booting…", "warn");
 try{
 await cPost("./api/chrome/start");
+await cPost("./api/chrome/quality", { quality: frameQ }).catch(() => {});
 CH.ready = true;
 CH.frameSeq = 0;
 cConnect();
@@ -2774,6 +2816,7 @@ if (j.downloads) CH.downloads = j.downloads;
 cPaintDownloads();
 cPaintDisp({ display: j.display || "", displayReady: !!j.displayReady });
 if (j.proxy !== undefined && !$("#cProxy").value) $("#cProxy").value = j.proxy || "";
+if (j.quality){ frameQ = j.quality; paintQuality(); }
 if (j.running){
 CH.ready = true;
 CH.mode = j.mode || "";
@@ -2813,6 +2856,14 @@ $("#cFull").onclick = () => cToggleFull();
 document.addEventListener("fullscreenchange", cSyncFull);
 document.addEventListener("webkitfullscreenchange", cSyncFull);
 cSyncFull();
+
+paintQuality();
+$("#cQuality").onclick = async () => {
+frameQ = frameQ >= 90 ? 55 : frameQ >= 75 ? 90 : 75;
+paintQuality();
+store.set("chrome.q", frameQ);
+try{ await cPost("./api/chrome/quality", { quality: frameQ }); }catch{}
+};
 
 $("#cStart").onclick = () => cStart().catch(() => {});
 $("#cGo").onclick = () => cNav($("#cUrl").value.trim());
@@ -2899,6 +2950,7 @@ try{ cv.setPointerCapture(e.pointerId); }catch{}
 const c = cCoords(e);
 pointerDown = true;
 pointerBtn = e.button === 2 ? "right" : e.button === 1 ? "middle" : "left";
+cAct({ kind: "hover", x: c.x, y: c.y });
 cAct({ kind: "press", x: c.x, y: c.y, button: pointerBtn, buttons: BTN_MASK[pointerBtn], clicks: nextClicks() });
 });
 
@@ -2911,7 +2963,11 @@ moveRaf = 0;
 const c = movePending;
 movePending = null;
 if (!c) return;
-cAct({ kind: "move", x: c.x, y: c.y, buttons: pointerDown ? BTN_MASK[pointerBtn] : 0 });
+cAct({
+kind: "move", x: c.x, y: c.y,
+button: pointerDown ? pointerBtn : "none",
+buttons: pointerDown ? BTN_MASK[pointerBtn] : 0
+});
 });
 });
 

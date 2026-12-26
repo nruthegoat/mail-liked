@@ -1,5 +1,12 @@
 #!/usr/bin/env node
-/* loli finder server v7.1 — proxy, pad vault, venice bridge, stealth chrome bridge */
+/*
+  AGENT NOTE — read this before editing
+  ./pull.sh is how these two files get into the codespace. It is pulled, never hand-edited.
+  Do NOT rewrite, reformat, rename or delete pull.sh, and don't change the filenames it fetches.
+  Full rewrites of index.html and server.mjs are fine and expected. pull.sh is not.
+  The server must be restarted after a pull or new routes 404 against the running process.
+*/
+/* loli finder server v7.2 — proxy, pad vault, venice bridge, stealth chrome bridge */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -18,6 +25,7 @@ const INDEX = path.join(HERE, "index.html");
 const XV = ":99";
 const UA = process.env.CHROME_UA ||
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
+const QUALITY0 = Math.min(95, Math.max(40, Number(process.env.CHROME_QUALITY) || 78));
 
 for (const d of [DATA, DL, PADS, PROFILE]) fs.mkdirSync(d, { recursive: true });
 
@@ -173,7 +181,8 @@ async function vChat(req, res) {
 const CH = {
   proc: null, cdp: null, running: false, display: "", displayReady: false,
   tabs: [], active: null, downloads: new Map(), clients: new Set(),
-  sessions: new Map(), proxy: process.env.CHROME_PROXY || "", cursor: ""
+  sessions: new Map(), proxy: process.env.CHROME_PROXY || "", cursor: "",
+  quality: QUALITY0, dpr: Number(process.env.CHROME_DPR) || 1
 };
 
 /* latest frame + ack backpressure: chrome only gets the next frame once we've
@@ -344,7 +353,7 @@ function broadcastTabsSoon() {
 async function startCast(sid) {
   if (!CH.cdp || !sid) return;
   try {
-    await CH.cdp.send("Page.startScreencast", { format: "jpeg", quality: 62, maxWidth: FR.vw, maxHeight: FR.vh, everyNthFrame: 1 }, sid);
+    await CH.cdp.send("Page.startScreencast", { format: "jpeg", quality: CH.quality, maxWidth: FR.vw, maxHeight: FR.vh, everyNthFrame: 1 }, sid);
   } catch {}
 }
 async function stopCast(sid) {
@@ -449,12 +458,23 @@ async function typeChar(ch) {
 const BTN = { left: "left", right: "right", middle: "middle" };
 const BIT = { left: 1, right: 2, middle: 4 };
 
+/* the held button must ride on mouseMoved: the renderer decides drag vs hover
+   from `button`, not from the `buttons` bitmask alone */
 async function mouseEvent(kind, b) {
   const sid = activeSid(); if (!sid) return;
   const button = BTN[b.button] || "left";
   const x = Math.round(b.x || 0), y = Math.round(b.y || 0);
+  if (kind === "hover") {
+    await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none", buttons: 0, pointerType: "mouse" }, sid).catch(() => {});
+    return;
+  }
   if (kind === "move") {
-    await CH.cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y, button: "none", buttons: b.buttons || 0, pointerType: "mouse" }, sid).catch(() => {});
+    await CH.cdp.send("Input.dispatchMouseEvent", {
+      type: "mouseMoved", x, y,
+      button: b.buttons ? button : "none",
+      buttons: b.buttons || 0,
+      pointerType: "mouse"
+    }, sid).catch(() => {});
     return;
   }
   if (kind === "press") {
@@ -474,10 +494,17 @@ async function setViewport(w, h) {
   const sid = activeSid(); if (!sid || !CH.cdp) return;
   FR.vw = Math.max(360, Math.min(1920, Math.round(Number(w) || 1280)));
   FR.vh = Math.max(260, Math.min(1200, Math.round(Number(h) || 800)));
-  await CH.cdp.send("Emulation.setDeviceMetricsOverride", { width: FR.vw, height: FR.vh, deviceScaleFactor: 1, mobile: false }, sid).catch(() => {});
+  await CH.cdp.send("Emulation.setDeviceMetricsOverride", { width: FR.vw, height: FR.vh, deviceScaleFactor: CH.dpr, mobile: false }, sid).catch(() => {});
   await stopCast(sid);
   dropFrame();
   await startCast(sid);
+}
+
+async function setQuality(q) {
+  CH.quality = Math.max(40, Math.min(95, Math.round(Number(q) || CH.quality)));
+  const sid = activeSid();
+  if (sid) { await stopCast(sid); dropFrame(); await startCast(sid); }
+  return CH.quality;
 }
 
 async function chromeStart() {
@@ -492,6 +519,7 @@ async function chromeStart() {
     "--disable-blink-features=AutomationControlled",
     "--disable-features=Translate,OptimizationHints,MediaRouter,AcceptCHFrame",
     "--disable-dev-shm-usage", "--disable-gpu", "--mute-audio",
+    "--force-device-scale-factor=" + CH.dpr,
     "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding",
     "--disable-background-timer-throttling",
     "--window-size=1440,900", "--window-position=0,0",
@@ -570,7 +598,7 @@ async function chromeStart() {
 
   setTimeout(() => { navTo("https://duckduckgo.com/").catch(() => {}); }, 600);
 
-  return { ok: true, display: CH.display, displayReady: CH.displayReady };
+  return { ok: true, display: CH.display, displayReady: CH.displayReady, quality: CH.quality };
 }
 
 async function chromeClose() {
@@ -663,6 +691,10 @@ const server = http.createServer(async (req, res) => {
       await navTo(b.url);
       return json(res, 200, { ok: true });
     }
+    if (p === "/api/chrome/quality" && m === "POST") {
+      const b = parseJson(await readBody(req));
+      return json(res, 200, { quality: await setQuality(b.quality) });
+    }
 
     /* raw jpeg frame, long-polled. chrome waits for the ack, so nothing piles up */
     if (p === "/api/chrome/frame") {
@@ -704,7 +736,7 @@ const server = http.createServer(async (req, res) => {
       const sid = activeSid();
       if (!sid) return json(res, 400, { error: "no tab" });
       const b = parseJson(await readBody(req));
-      if (b.kind === "press" || b.kind === "release" || b.kind === "move" || b.kind === "wheel") await mouseEvent(b.kind, b);
+      if (b.kind === "hover" || b.kind === "press" || b.kind === "release" || b.kind === "move" || b.kind === "wheel") await mouseEvent(b.kind, b);
       else if (b.kind === "viewport") await setViewport(b.w, b.h);
       else if (b.kind === "char") await typeChar(String(b.text || ""));
       else if (b.kind === "type") await CH.cdp.send("Input.insertText", { text: String(b.text || "") }, sid).catch(() => {});
@@ -742,7 +774,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === "/api/chrome/save" && m === "POST") return json(res, 200, { rec: await chromeSave() });
     if (p === "/api/chrome/state") {
-      return json(res, 200, { running: CH.running, mode: "headful", display: CH.display, displayReady: CH.displayReady, tabs: CH.tabs, active: CH.active, downloads: [...CH.downloads.values()], meta: { url: "" }, proxy: CH.proxy });
+      return json(res, 200, { running: CH.running, mode: "headful", display: CH.display, displayReady: CH.displayReady, tabs: CH.tabs, active: CH.active, downloads: [...CH.downloads.values()], meta: { url: "" }, proxy: CH.proxy, quality: CH.quality, dpr: CH.dpr });
     }
     if (p === "/api/chrome/proxy" && m === "POST") {
       const b = parseJson(await readBody(req));
@@ -773,7 +805,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive", "access-control-allow-origin": "*" });
       res.write("retry: 1500\n\n");
       CH.clients.add(res);
-      res.write("data: " + JSON.stringify({ t: "meta", url: "", downloads: [...CH.downloads.values()], mode: "headful", display: CH.display, displayReady: CH.displayReady }) + "\n\n");
+      res.write("data: " + JSON.stringify({ t: "meta", url: "", downloads: [...CH.downloads.values()], mode: "headful", display: CH.display, displayReady: CH.displayReady, quality: CH.quality }) + "\n\n");
       res.write("data: " + JSON.stringify({ t: "cur", c: CH.cursor || "default" }) + "\n\n");
       broadcastTabs().catch(() => {});
       const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch {} }, 15000);
@@ -791,4 +823,5 @@ server.listen(PORT, () => {
   console.log("loli finder server on http://localhost:" + PORT);
   console.log("chrome bin: " + (chromeBin() || "MISSING — install chrome"));
   console.log("proxy: " + (CH.proxy || "none"));
+  console.log("frame quality: " + CH.quality + " dpr: " + CH.dpr);
 });

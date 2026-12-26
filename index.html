@@ -401,6 +401,52 @@ padding:6px 8px;font-size:11.5px;display:flex;flex-direction:column;gap:3px}
 #viewChrome:fullscreen .cstage,#viewChrome:-webkit-full-screen .cstage{background:#000}
 #viewChrome:fullscreen .cbar,#viewChrome:-webkit-full-screen .cbar{padding:10px 14px}
 
+/* ================= tor ================= */
+#viewTor{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:#08080a}
+#viewTor[hidden]{display:none}
+#viewTor .tbar{display:flex;align-items:center;gap:6px;padding:7px 10px;
+background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#viewTor .tbar button{font-size:12px;padding:5px 9px;border-radius:6px}
+#viewTor .tbar button.primary{background:#7d4698;border-color:#7d4698;color:#fff;font-weight:700}
+#viewTor .tbar button.narrow{padding:5px 7px}
+#viewTor .tbar select{width:auto;font-size:11.5px;padding:4px 6px}
+#viewTor .tstat{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:10px;
+padding:1px 8px;white-space:nowrap}
+#viewTor .tstat.ok{color:var(--ok);border-color:#1c3a26}
+#viewTor .tstat.bad{color:var(--bad);border-color:#4a2020}
+#viewTor .tstat.warn{color:var(--warn);border-color:#4a3c1c}
+#viewTor .tstat.onion{color:#c58cff;border-color:#3a2f5c}
+#viewTor .tstage{flex:1;position:relative;overflow:hidden;background:#08080a;
+display:flex;align-items:center;justify-content:center;min-height:0}
+#viewTor #tScreen{width:100%;height:100%}
+#viewTor #tScreen canvas{outline:none}
+#viewTor .thint{position:absolute;inset:0;display:flex;flex-direction:column;gap:10px;
+align-items:center;justify-content:center;text-align:center;color:var(--dim);
+font-size:13px;line-height:1.8;padding:28px;background:#08080a}
+#viewTor .thint[hidden]{display:none}
+#viewTor .thint b{color:var(--fg)}
+#viewTor .thint .big{font-size:15px;color:var(--fg);font-weight:600}
+#viewTor .thint code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:var(--warn);
+background:#0c090d;border:1px solid var(--line);border-radius:4px;padding:2px 6px}
+#viewTor .deps{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:560px}
+#viewTor .dep{font-size:10.5px;border:1px solid var(--line);border-radius:10px;padding:1px 8px;color:var(--dim)}
+#viewTor .dep.ok{color:var(--ok);border-color:#1c3a26}
+#viewTor .dep.bad{color:var(--bad);border-color:#4a2020}
+#viewTor .tlog{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--dim);
+background:#0c090d;border-top:1px solid var(--line);padding:6px 10px;height:96px;
+overflow-y:auto;white-space:pre-wrap;word-break:break-word}
+#viewTor .tlog[hidden]{display:none}
+#viewTor .tlog .e{color:var(--bad)}
+#viewTor .tclip{position:absolute;left:12px;bottom:12px;right:12px;display:flex;gap:6px;
+align-items:center;background:#1a1419ee;border:1px solid #5a2f45;border-radius:8px;
+padding:6px 8px;font-size:11.5px;color:#ffd9ea;z-index:5}
+#viewTor .tclip[hidden]{display:none}
+#viewTor .tclip .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewTor .tclip button{font-size:11px;padding:3px 8px;border-radius:5px}
+#viewTor:fullscreen,#viewTor:-webkit-full-screen{background:#000}
+#viewTor:fullscreen .tbar,#viewTor:-webkit-full-screen .tbar{padding:10px 14px}
+#viewTor:fullscreen .tlog,#viewTor:-webkit-full-screen .tlog{display:none}
+
 /* ================= notes ================= */
 #viewNotes{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:var(--bg)}
 #viewNotes[hidden]{display:none}
@@ -450,6 +496,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 #viewChrome{min-height:78vh}
 #viewChrome .cwrap{flex-direction:column}
 #viewChrome .cdl{width:100%;min-width:0;border-left:0;border-top:1px solid var(--line);max-height:180px}
+#viewTor{min-height:78vh}
 #viewNotes{min-height:78vh}
 .item .t{width:96px;height:64px}
 .sect{flex-wrap:wrap} .sectH{margin-left:0;width:100%;text-align:left}
@@ -466,7 +513,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v7.2</i>
+<span>loli</span> finder <i>v7.3</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -590,6 +637,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <button class="tab" id="tabCollage">collage</button>
 <button class="tab" id="tabVenice">venice</button>
 <button class="tab" id="tabChrome">chrome</button>
+<button class="tab" id="tabTor">tor</button>
 <button class="tab" id="tabNotes">notes</button>
 <span style="flex:1"></span>
 <span class="build" id="buildStamp">build</span>
@@ -718,6 +766,41 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 </div>
 </div>
 
+<div id="viewTor" hidden>
+<div class="tbar">
+<button class="primary" id="tStart">start tor</button>
+<button id="tStop" disabled>stop</button>
+<span class="tstat" id="tStat">idle</span>
+<span class="tstat onion" id="tOnion">onion routing</span>
+<span style="flex:1"></span>
+<select id="tScaling" title="scaling">
+<option value="fit">scale: fit</option>
+<option value="1:1">scale: 1:1</option>
+</select>
+<button class="narrow" id="tViewOnly" title="toggle input passthrough">⌨</button>
+<button class="narrow" id="tPaste" title="send your local clipboard to the remote">📋</button>
+<button class="narrow" id="tCad" title="send ctrl+alt+del">c-a-d</button>
+<button class="narrow" id="tFull" title="fullscreen">⛶</button>
+<button id="tLogBtn">log</button>
+<button id="tReconnect" title="drop and re-open the viewer">reconnect</button>
+</div>
+<div class="tstage" id="tStage">
+<div id="tScreen"></div>
+<div class="thint" id="tHint">
+<div class="big">tor browser over vnc</div>
+<div>A real Tor Browser on its own display, streamed through noVNC. Nothing leaves this box except through the Tor network.</div>
+<div class="deps" id="tDeps"></div>
+<div id="tDepMsg">checking dependencies…</div>
+</div>
+<div class="tclip" id="tClip" hidden>
+<span class="txt" id="tClipTxt"></span>
+<button id="tClipCopy">copy</button>
+<button id="tClipX">✕</button>
+</div>
+</div>
+<div class="tlog" id="tLog" hidden></div>
+</div>
+
 <div id="viewNotes" hidden>
 <div class="ntabs" id="nTabs"></div>
 <div class="nbar">
@@ -749,11 +832,16 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <button class="close">close</button>
 <pre></pre>
 </div>
+<script type="module">
+import RFB from "/vnc/core/rfb.js";
+window.__RFB = RFB;
+window.dispatchEvent(new Event("rfb-ready"));
+</script>
 <script>
 "use strict";
-/* loli-finder-v7.2 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
-const VERSION = "7.2";
-const BUILD = "v7.2-drag-quality";
+/* loli-finder-v7.3 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.3";
+const BUILD = "v7.3-tor-vnc";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -805,7 +893,7 @@ const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&
 
 /* ---------- identity ---------- */
 function fnv(str){ let h = 0x811c9dc5; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0"); }
-const SELF_HASH = fnv(document.querySelector("script").textContent);
+const SELF_HASH = fnv(document.querySelectorAll("script")[1].textContent);
 
 /* ---------- diagnostics ---------- */
 const diag = { on:true, t0:Date.now(), env:null, events:[], verdicts:[], probe:[], funnel:[], notes:[], liker:[] };
@@ -837,6 +925,9 @@ L.push(JSON.stringify({ accounts: state.accounts.map(labelOf), rawAccounts: $("#
 L.push("");
 L.push("-- chrome --");
 L.push(JSON.stringify({ running: CH.ready, mode: CH.mode, display: CH.display, displayReady: CH.displayReady, proxy: $("#cProxy").value, tabs: CH.tabs.length, active: CH.active, url: $("#cUrl").value, downloads: CH.downloads.length, fullscreen: !!document.fullscreenElement, viewport: CH.lastView, cursor: CH.cursor, quality: frameQ, actQueue: actQ.length }, null, 2));
+L.push("");
+L.push("-- tor --");
+L.push(JSON.stringify({ running: T.running, status: T.status, error: T.error, connected: T.connected, viewOnly: T.rfb ? T.rfb.viewOnly : null, scale: $("#tScaling").value, deps: T.deps }, null, 2));
 L.push("");
 L.push("-- notes --");
 L.push(JSON.stringify({ tabs: N.tabs.length, active: N.active, chars: ($("#nText").value || "").length, encrypted: nt ? nt.enc : null, unlocked: !!(nt && nt.k), remote: N.remote, rev: nt ? nt.rev : null }, null, 2));
@@ -2186,27 +2277,32 @@ diagNote("error: " + (e.message || "?"));
 
 /* ---------- views ---------- */
 function showView(which){
-const collage = which === "collage", ven = which === "venice", chr = which === "chrome", nts = which === "notes";
+const collage = which === "collage", ven = which === "venice", chr = which === "chrome",
+nts = which === "notes", tor = which === "tor";
 $("#viewCollage").hidden = !collage;
 $("#viewVenice").hidden = !ven;
 $("#viewChrome").hidden = !chr;
+$("#viewTor").hidden = !tor;
 $("#viewNotes").hidden = !nts;
-$("#feedBar").hidden = collage || ven || chr || nts;
-$("#feed").hidden = collage || ven || chr || nts;
+$("#feedBar").hidden = collage || ven || chr || nts || tor;
+$("#feed").hidden = collage || ven || chr || nts || tor;
 $("#tabFeed").classList.toggle("on", which === "feed");
 $("#tabCollage").classList.toggle("on", collage);
 $("#tabVenice").classList.toggle("on", ven);
 $("#tabChrome").classList.toggle("on", chr);
+$("#tabTor").classList.toggle("on", tor);
 $("#tabNotes").classList.toggle("on", nts);
 store.set("view", which);
 if(ven) vOnShow();
 if(chr) cOnShow();
+if(tor) tOnShow();
 if(nts) nOnShow();
 }
 $("#tabFeed").onclick = () => showView("feed");
 $("#tabCollage").onclick = () => showView("collage");
 $("#tabVenice").onclick = () => showView("venice");
 $("#tabChrome").onclick = () => showView("chrome");
+$("#tabTor").onclick = () => showView("tor");
 $("#tabNotes").onclick = () => showView("notes");
 
 /* ================= collage ================= */
@@ -2541,8 +2637,6 @@ if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
 return j;
 }
 
-/* one act in flight at a time, so press -> move -> release can never reorder.
-   moves and wheels coalesce into the tail instead of piling up. */
 const actQ = [];
 let actBusy = false;
 function cAct(payload){
@@ -2566,7 +2660,6 @@ catch(err){ cStatus(err.message, "bad"); }
 } finally { actBusy = false; }
 }
 
-/* keep the canvas at the frame's aspect inside the pane */
 function fitCanvas(){
 const dw = cv.width || 1280, dh = cv.height || 800;
 const r = CH.stage.getBoundingClientRect();
@@ -2576,8 +2669,6 @@ cv.style.width = Math.max(1, Math.floor(dw * s)) + "px";
 cv.style.height = Math.max(1, Math.floor(dh * s)) + "px";
 }
 
-/* pull raw jpegs. the server only acks chrome once a frame is served, so an
-   idle pane costs nothing and a busy one never builds a backlog */
 async function pumpFrames(){
 while (CH.live){
 let r;
@@ -2785,7 +2876,6 @@ cConnect();
 }catch(err){ cStatus(err.message, "bad"); }
 }
 
-/* canvas pixels -> page pixels */
 function cCoords(e){
 const r = cv.getBoundingClientRect();
 const sx = (cv.width || 1280) / (r.width || 1);
@@ -2796,7 +2886,6 @@ y: Math.round((e.clientY - r.top) * sy)
 };
 }
 
-/* pin the real browser viewport to the pane so it renders fewer pixels */
 function pushViewport(force){
 const r = CH.stage.getBoundingClientRect();
 if (r.width < 60 || r.height < 60) return;
@@ -2832,7 +2921,6 @@ pushViewport(true);
 } else pushViewport(true);
 }
 
-/* ---- chrome fullscreen ---- */
 function cSyncFull(){
 const on = document.fullscreenElement === $("#viewChrome") || document.webkitFullscreenElement === $("#viewChrome");
 $("#cFull").textContent = on ? "⤡" : "⛶";
@@ -2932,7 +3020,6 @@ cAct({ kind: "reload" });
 }catch(err){ log("cookie push failed: " + err.message, "e"); }
 };
 
-/* ---- pointer: press / drag / release, no native image drag ---- */
 let pointerDown = false, pointerBtn = "left", moveRaf = 0, movePending = null;
 let lastClickTs = 0, clickN = 0;
 function nextClicks(){
@@ -2989,7 +3076,6 @@ const c = cCoords(e);
 cAct({ kind: "wheel", x: c.x, y: c.y, dx: e.deltaX, dy: e.deltaY });
 }, { passive: false });
 
-/* ctrl/meta chords go to the page, so ctrl+a selects the page and not the app */
 const CHORD_KEY = /^[a-z]$/i;
 function sendChord(e){
 const mod = e.ctrlKey ? "Control" : "Meta";
@@ -3018,7 +3104,6 @@ e.preventDefault();
 cAct({ kind: "type", text: t });
 });
 
-/* if focus sits on the page body while the chrome tab is up, still grab ctrl+a */
 window.addEventListener("keydown", e => {
 if ($("#viewChrome").hidden) return;
 if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
@@ -3032,7 +3117,6 @@ CH.stage.focus();
 cAct({ kind: "key", key: (e.ctrlKey ? "Control" : "Meta") + "+A" });
 });
 
-/* keep the viewport and the canvas fitted to the pane */
 const stageRO = new ResizeObserver(() => {
 fitCanvas();
 if (!CH.ready) return;
@@ -3044,6 +3128,206 @@ window.addEventListener("resize", () => { fitCanvas(); });
 
 cPaintDownloads();
 cPaintTabs();
+
+/* ================= tor ================= */
+const T = { rfb: null, running: false, status: "idle", error: "", connected: false, deps: {}, es: null, poll: null };
+
+function tStatus(text, cls){
+const el = $("#tStat");
+el.textContent = text;
+el.className = "tstat" + (cls ? " " + cls : "");
+}
+function tPaintDeps(deps){
+const box = $("#tDeps");
+box.innerHTML = "";
+const labels = { Xvfb: "xvfb", x11vnc: "x11vnc", websockify: "websockify", novnc: "novnc", ws: "ws module", browser: "tor browser" };
+for (const [k, label] of Object.entries(labels)){
+const d = document.createElement("span");
+d.className = "dep " + (deps[k] ? "ok" : "bad");
+d.textContent = label + (deps[k] ? " ✓" : " ✕");
+box.appendChild(d);
+}
+const missing = Object.entries(deps).filter(([, v]) => !v).map(([k]) => labels[k]);
+const msg = $("#tDepMsg");
+if (missing.length) msg.innerHTML = "missing: <code>" + escapeHtml(missing.join(", ")) + "</code><br>run <code>bash scripts/tor-setup.sh</code> then restart the server";
+else msg.innerHTML = "everything present — press <b>start tor</b>";
+}
+function tLogLine(line){
+const box = $("#tLog");
+const d = document.createElement("div");
+if (/fail|error|exited/i.test(line)) d.className = "e";
+d.textContent = line;
+box.appendChild(d);
+box.scrollTop = 1e9;
+while (box.children.length > 400) box.removeChild(box.firstChild);
+}
+function tSetConnected(on){
+T.connected = on;
+$("#tStart").disabled = on;
+$("#tStop").disabled = !on;
+if (on){ $("#tHint").hidden = true; }
+else if (T.running){ $("#tHint").hidden = false; }
+}
+function tConnect(){
+const RFB = window.__RFB;
+if (!RFB){ tStatus("viewer module missing — reload", "bad"); return; }
+if (T.rfb) tDisconnect();
+const url = (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/vnc/ws";
+try{
+T.rfb = new RFB($("#tScreen"), url, { shared: true, wsProtocols: ["binary"] });
+}catch(err){
+tStatus("viewer failed: " + err.message, "bad");
+return;
+}
+T.rfb.scaleViewport = $("#tScaling").value === "fit";
+T.rfb.resizeSession = false;
+T.rfb.background = "#08080a";
+T.rfb.qualityLevel = 6;
+T.rfb.compressionLevel = 2;
+T.rfb.showDotCursor = true;
+T.rfb.addEventListener("connect", () => { tSetConnected(true); tStatus("connected", "ok"); });
+T.rfb.addEventListener("disconnect", e => {
+tSetConnected(false);
+tStatus(e.detail && e.detail.clean ? "disconnected" : "connection lost", e.detail && e.detail.clean ? "" : "bad");
+});
+T.rfb.addEventListener("credentialsrequired", () => { try{ T.rfb.sendCredentials({ password: "" }); }catch{} });
+T.rfb.addEventListener("securityfailure", e => tStatus("security: " + (e.detail && e.detail.reason || "?"), "bad"));
+T.rfb.addEventListener("clipboard", e => {
+if (!e.detail || !e.detail.text) return;
+$("#tClipTxt").textContent = e.detail.text;
+$("#tClip").hidden = false;
+});
+tStatus("connecting…", "warn");
+}
+function tDisconnect(){
+if (!T.rfb) return;
+try{ T.rfb.disconnect(); }catch{}
+T.rfb = null;
+tSetConnected(false);
+}
+async function tRefresh(){
+try{
+const r = await fetch("./api/tor/state", { cache: "no-store" });
+const j = await r.json();
+T.running = !!j.running;
+T.status = j.status || "idle";
+T.error = j.error || "";
+T.deps = j.deps || {};
+tPaintDeps(T.deps);
+if (j.log){ const box = $("#tLog"); box.innerHTML = ""; for (const l of j.log) tLogLine(l); }
+if (T.status === "starting") tStatus("starting…", "warn");
+else if (T.status === "failed") tStatus("failed: " + T.error, "bad");
+else if (T.running) tStatus(T.connected ? "connected" : "ready", T.connected ? "ok" : "onion");
+else tStatus("idle");
+$("#tStart").disabled = T.running;
+$("#tStop").disabled = !T.running;
+if (T.running && !T.connected && !T.rfb) tConnect();
+}catch{ tStatus("server unreachable", "bad"); }
+}
+function tStream(){
+if (T.es) return;
+T.es = new EventSource("./api/tor/log");
+T.es.onmessage = ev => {
+let m; try{ m = JSON.parse(ev.data); }catch{ return; }
+if (m.t === "log") tLogLine(m.line);
+else if (m.t === "state"){
+T.status = m.status; T.error = m.error || ""; T.running = !!m.running;
+if (m.status === "starting") tStatus("starting…", "warn");
+else if (m.status === "failed") tStatus("failed: " + m.error, "bad");
+else if (m.status === "running") tStatus(T.connected ? "connected" : "ready", T.connected ? "ok" : "onion");
+else tStatus("idle");
+$("#tStart").disabled = T.running;
+$("#tStop").disabled = !T.running;
+if (m.running && !T.connected && !T.rfb) tConnect();
+if (!m.running) tDisconnect();
+}
+};
+T.es.onerror = () => {};
+}
+async function tStart(){
+tStatus("starting…", "warn");
+try{
+const r = await fetch("./api/tor/start", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+const j = await r.json().catch(() => ({}));
+if (!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+T.running = true;
+tConnect();
+}catch(err){
+tStatus("failed: " + err.message, "bad");
+tLogLine(new Date().toLocaleTimeString() + " failed: " + err.message);
+}
+}
+async function tStop(){
+tDisconnect();
+try{ await fetch("./api/tor/stop", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); }catch{}
+T.running = false;
+tStatus("idle");
+$("#tHint").hidden = false;
+}
+function tSyncFull(){
+const on = document.fullscreenElement === $("#viewTor") || document.webkitFullscreenElement === $("#viewTor");
+$("#tFull").textContent = on ? "⤡" : "⛶";
+$("#tFull").classList.toggle("primary", on);
+}
+function tToggleFull(){
+const d = document;
+if (d.fullscreenElement || d.webkitFullscreenElement){
+(d.exitFullscreen || d.webkitExitFullscreen).call(d);
+return;
+}
+const el = $("#viewTor");
+try{
+if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+}catch{}
+}
+
+function tOnShow(){
+tStream();
+tRefresh();
+if (T.poll) clearInterval(T.poll);
+T.poll = setInterval(() => { if(!$("#viewTor").hidden) tRefresh(); }, 2500);
+if (T.running && !T.rfb) tConnect();
+}
+window.addEventListener("rfb-ready", () => { if (!T.rfb && T.running) tConnect(); });
+
+$("#tStart").onclick = () => tStart();
+$("#tStop").onclick = () => tStop();
+$("#tReconnect").onclick = () => { tDisconnect(); setTimeout(tConnect, 250); };
+$("#tFull").onclick = () => tToggleFull();
+document.addEventListener("fullscreenchange", tSyncFull);
+document.addEventListener("webkitfullscreenchange", tSyncFull);
+tSyncFull();
+$("#tScaling").onchange = () => {
+store.set("tor.scale", $("#tScaling").value);
+if (T.rfb) T.rfb.scaleViewport = $("#tScaling").value === "fit";
+};
+$("#tScaling").value = store.get("tor.scale", "fit");
+$("#tViewOnly").onclick = () => {
+if (!T.rfb) return;
+T.rfb.viewOnly = !T.rfb.viewOnly;
+$("#tViewOnly").classList.toggle("primary", T.rfb.viewOnly);
+tStatus(T.rfb.viewOnly ? "view only" : "connected", T.rfb.viewOnly ? "warn" : "ok");
+};
+$("#tPaste").onclick = async () => {
+if (!T.rfb) return;
+try{
+const text = await navigator.clipboard.readText();
+if (!text) return;
+T.rfb.clipboardPasteFrom(text);
+tStatus("clipboard sent", "ok");
+setTimeout(() => tStatus(T.connected ? "connected" : "ready", T.connected ? "ok" : "onion"), 1400);
+}catch{ tStatus("clipboard read blocked", "bad"); }
+};
+$("#tCad").onclick = () => {
+if (!T.rfb) return;
+try{ T.rfb.sendCtrlAltDel(); }catch{}
+};
+$("#tLogBtn").onclick = () => { const l = $("#tLog"); l.hidden = !l.hidden; };
+$("#tClipCopy").onclick = async () => {
+try{ await navigator.clipboard.writeText($("#tClipTxt").textContent); $("#tClipCopy").textContent = "✓"; setTimeout(() => $("#tClipCopy").textContent = "copy", 1200); }catch{}
+};
+$("#tClipX").onclick = () => { $("#tClip").hidden = true; };
 
 /* ================= venice ================= */
 const V = {

@@ -6,7 +6,7 @@
   Full rewrites of index.html and server.mjs are fine and expected. pull.sh is not.
   The server must be restarted after a pull or new routes 404 against the running process.
 */
-/* loli finder server v7.4 — proxy, pad vault, venice bridge, chrome bridge, tor/vnc */
+/* loli finder server v7.5 — proxy, pad vault, venice bridge, chrome bridge, tor/vnc */
 import http from "node:http";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -677,6 +677,7 @@ function torBroadcastState() {
   for (const c of TOR.clients) { try { c.write("data: " + s + "\n\n"); } catch {} }
 }
 const killPattern = p => { try { spawnSync("pkill", ["-f", p]); } catch {} };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function tcpOpen(port) {
   return new Promise(ok => {
@@ -686,6 +687,108 @@ function tcpOpen(port) {
     s.on("connect", () => done(true));
     s.on("error", () => done(false));
   });
+}
+
+/* the socket file outlives a dead Xvfb, so its presence proves nothing —
+   only a real round-trip to the server does */
+function displayAlive(d) {
+  if (!displayLive(d)) return Promise.resolve(false);
+  return new Promise(ok => {
+    const r = spawnSync("xdpyinfo", ["-display", d], { encoding: "utf8", timeout: 4000 });
+    if (r.error || r.status === null) return ok(true);
+    ok(r.status === 0);
+  });
+}
+
+async function waitPortFree(port, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (!(await tcpOpen(port))) return true;
+    await sleep(120);
+  }
+  return !(await tcpOpen(port));
+}
+
+/* most capable first. -randr is not supported by every x11vnc build, so a
+   failure downgrades to a plain viewer instead of killing the whole start. */
+const VNC_VARIANTS = [
+  ["-randr", "-noxdamage", "-norc", "-auth", "guess"],
+  ["-noxdamage", "-norc", "-auth", "guess"],
+  ["-norc", "-auth", "guess"],
+  ["-norc"]
+];
+
+/* always rebuild :98 from zero. never trust what is already there. */
+async function freshDisplay() {
+  killPattern("Xvfb " + XT);
+  await sleep(250);
+  try { fs.unlinkSync("/tmp/.X11-unix/X98"); } catch {}
+  try { fs.unlinkSync("/tmp/.X98-lock"); } catch {}
+  if (spawnSync("which", ["Xvfb"], { encoding: "utf8" }).status !== 0) throw new Error("Xvfb not installed — run scripts/tor-setup.sh");
+  spawn("Xvfb", [XT, "-screen", "0", "1440x900x24", "-nolisten", "tcp", "-ac", "+extension", "RANDR"], { detached: true, stdio: "ignore" }).unref();
+  for (let i = 0; i < 50; i++) {
+    await sleep(150);
+    if (await displayAlive(XT)) { torLog("display " + XT + " rebuilt"); return; }
+  }
+  throw new Error("display " + XT + " never became usable — something else may be holding it");
+}
+
+async function startVnc() {
+  let tail = "";
+  for (const extra of VNC_VARIANTS) {
+    const args = ["-display", XT, "-forever", "-shared", "-nopw", "-localhost", "-rfbport", "5900", "-desktop", "Tor", ...extra];
+    const p = spawn("x11vnc", args, { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", gone = false;
+    const grab = d => { out += d.toString(); if (out.length > 6000) out = out.slice(-6000); };
+    p.stdout.on("data", grab);
+    p.stderr.on("data", grab);
+    p.on("exit", () => { gone = true; });
+    for (let i = 0; i < 60; i++) {
+      await sleep(200);
+      if (await tcpOpen(5900)) {
+        TOR.vnc = p;
+        torLog("vnc listening on 5900 [" + extra.join(" ") + "]");
+        p.on("exit", () => { if (TOR.vnc === p) { TOR.vnc = null; torLog("x11vnc exited"); } });
+        return;
+      }
+      if (gone) break;
+    }
+    tail = out.trim().split("\n").filter(Boolean).slice(-5).join(" | ").slice(0, 400);
+    torLog("x11vnc failed [" + extra.join(" ") + "]: " + (tail || "exited silently"));
+    try { p.kill("SIGKILL"); } catch {}
+    await waitPortFree(5900, 2000);
+  }
+  throw new Error("x11vnc never bound 5900 — " + (tail || "no output"));
+}
+
+async function startWs() {
+  const bins = [];
+  if (has("websockify")) bins.push("websockify");
+  if (has("websockify.py")) bins.push("websockify.py");
+  if (!bins.length) throw new Error("websockify not installed — run scripts/tor-setup.sh");
+  let tail = "";
+  for (const bin of bins) {
+    const p = spawn(bin, ["127.0.0.1:6080", "127.0.0.1:5900"], { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "", gone = false;
+    const grab = d => { out += d.toString(); if (out.length > 4000) out = out.slice(-4000); };
+    p.stdout.on("data", grab);
+    p.stderr.on("data", grab);
+    p.on("exit", () => { gone = true; });
+    for (let i = 0; i < 60; i++) {
+      await sleep(200);
+      if (await tcpOpen(6080)) {
+        TOR.ws = p;
+        torLog("viewer bridge up on 6080 via " + bin);
+        return;
+      }
+      if (gone) break;
+    }
+    tail = out.trim().split("\n").filter(Boolean).slice(-5).join(" | ").slice(0, 400);
+    torLog("websockify failed via " + bin + ": " + (tail || "exited silently"));
+    try { p.kill("SIGKILL"); } catch {}
+    await waitPortFree(6080, 2000);
+  }
+  throw new Error("websockify never bound 6080 — " + (tail || "no output"));
 }
 
 /* real readiness: a SOCKS5 CONNECT only succeeds once a circuit exists */
@@ -752,9 +855,12 @@ async function torStart() {
 
   try {
     killPattern("x11vnc -display " + XT);
+    killPattern("x11vnc -rfbport 5900");
     killPattern("websockify 127.0.0.1:6080");
-    await ensureXvfb(XT, 1440, 900);
-    torLog("display " + XT + " up");
+    if (!(await waitPortFree(5900, 5000))) torLog("warning: 5900 still busy after 5s");
+    if (!(await waitPortFree(6080, 5000))) torLog("warning: 6080 still busy after 5s");
+
+    await freshDisplay();
 
     fs.mkdirSync(TOR_PROFILE, { recursive: true });
     await fsp.writeFile(path.join(TOR_PROFILE, "user.js"), TOR_PREFS);
@@ -774,25 +880,9 @@ async function torStart() {
     });
     torLog("browser launched — tor-launcher is bootstrapping");
 
-    TOR.vnc = spawn("x11vnc", [
-      "-display", XT, "-forever", "-shared", "-nopw", "-localhost",
-      "-rfbport", "5900", "-randr", "-noxdamage", "-norc", "-quiet", "-desktop", "Tor"
-    ], { stdio: "ignore" });
-    for (let i = 0; i < 60; i++) {
-      await new Promise(r => setTimeout(r, 250));
-      if (await tcpOpen(5900)) break;
-      if (i === 59) throw new Error("x11vnc did not open 5900");
-    }
-    torLog("vnc up on 5900");
-
-    const wsb = has("websockify") ? "websockify" : "websockify.py";
-    TOR.ws = spawn(wsb, ["127.0.0.1:6080", "127.0.0.1:5900"], { stdio: "ignore" });
-    for (let i = 0; i < 60; i++) {
-      await new Promise(r => setTimeout(r, 250));
-      if (await tcpOpen(6080)) break;
-      if (i === 59) throw new Error("websockify did not open 6080");
-    }
-    torLog("viewer bridge up — connect the pane");
+    await startVnc();
+    await startWs();
+    torLog("viewer bridge ready — connect the pane");
 
     TOR.running = true;
     TOR.status = "booting";
@@ -818,6 +908,7 @@ async function torStop(quiet) {
   TOR.ws = null; TOR.vnc = null; TOR.proc = null;
   killPattern("websockify 127.0.0.1:6080");
   killPattern("x11vnc -display " + XT);
+  killPattern("x11vnc -rfbport 5900");
   killPattern("tor-browser/Browser/firefox");
   killPattern("tor-browser/Browser/TorBrowser/Tor/tor");
   TOR.running = false;

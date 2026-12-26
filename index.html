@@ -7,7 +7,7 @@
 -->
 <!DOCTYPE html>
 <html lang="en">
- <head>
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>loli finder</title>
@@ -277,13 +277,24 @@ display:flex;flex-direction:column;gap:4px;font-size:11px}
 font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:var(--fg)}
 #viewVenice .va .kd{font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);
 border:1px solid var(--vline);border-radius:8px;padding:0 4px}
-#viewVenice .va .kd.wallet{color:#9f8cff;border-color:#3a2f5c}
+#viewVenice .va .kd.clerk{color:#ffb3d9;border-color:#5a2f45}
+#viewVenice .va .kd.web{color:#9f8cff;border-color:#3a2f5c}
+#viewVenice .va .kd.key{color:#ffd76a;border-color:#4a3c1c}
 #viewVenice .va .bar{height:3px;border-radius:2px;background:#241b21;overflow:hidden}
 #viewVenice .va .bar i{display:block;height:100%;background:var(--ok)}
 #viewVenice .va .bar i.low{background:var(--warn)}
 #viewVenice .va .bar i.out{background:var(--bad)}
 #viewVenice .va .met{display:flex;align-items:center;gap:6px;font-size:9.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 #viewVenice .va .met button{font-size:9.5px;padding:1px 5px;border-radius:4px;margin-left:auto}
+#viewVenice .va .met .st{margin-right:auto}
+#viewVenice .vadd{display:flex;flex-direction:column;gap:5px;border-top:1px solid var(--vline);padding-top:8px}
+#viewVenice .vadd textarea{font-size:10px;font-family:ui-monospace,Menlo,monospace;height:52px;padding:5px 6px}
+#viewVenice .vadd .row{gap:5px}
+#viewVenice .vadd button{font-size:11px;padding:5px 6px;border-radius:5px}
+#viewVenice .vadd input[type=text]{font-size:11px;padding:5px 6px}
+#viewVenice .vaddmsg{font-size:10px;color:var(--dim);min-height:13px;word-break:break-word;line-height:1.35}
+#viewVenice .vaddmsg.ok{color:var(--ok)}
+#viewVenice .vaddmsg.bad{color:var(--bad)}
 #viewVenice .vlog{font-family:ui-monospace,Menlo,monospace;font-size:10px;color:var(--dim);
 background:var(--vwell);border:1px solid var(--vline);border-radius:6px;padding:6px;
 height:118px;overflow-y:auto;white-space:pre-wrap;word-break:break-word;flex:0 0 auto}
@@ -516,7 +527,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <path d="M16.4 31h7.2L27 44H13z"/>
 <path d="M17.4 43.4h2.4l-.4 13.2h-2.4zM20.2 43.4h2.4l.4 13.2h-2.4z"/>
 </g></svg>
-<span>loli</span> finder <i>v7.5</i>
+<span>loli</span> finder <i>v7.6</i>
 </h1>
 <div>
 <label for="accounts">Accounts (one per line)</label>
@@ -601,7 +612,7 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <details id="vDiagPanel">
 <summary>Venice diagnostics <b id="vDiagCount">0</b></summary>
 <div style="margin-top:8px;display:flex;flex-direction:column;gap:7px">
-<p class="hint">Upstream path, status, content-type, rotation chain, first bytes of every reply, and provision stderr. A 200 <code>text/html</code> on a send means the chat path is wrong — paste the real one into VENICE_CHAT_PATH.</p>
+<p class="hint">Per-account transport, Clerk exchange, mint status, rate-limit reads, rotation chain and first bytes of every reply. A 200 <code>text/html</code> on a send means Cloudflare, not the app — check that the impersonation binary is present.</p>
 <div class="row">
 <button id="vDiagCopy">Copy venice bundle</button>
 <button id="vDiagDl">.json</button>
@@ -695,8 +706,17 @@ max-height:230px;flex-direction:row;flex-wrap:wrap;overflow-y:auto}
 <div class="vctl">
 <label class="vlab">keep ready <b id="vTargetVal">3</b></label>
 <input type="range" id="vTarget" min="1" max="10" value="3">
-<button class="primary" id="vProvision">Provision now</button>
-<button id="vAddManual">Paste key…</button>
+<button class="primary" id="vProvision">Provision from env keys</button>
+</div>
+<div class="vadd">
+<label class="vlab">add account <b>cookie</b></label>
+<textarea id="vCookie" placeholder="__client=eyJhbGciOi… from clerk.venice.ai" spellcheck="false"></textarea>
+<div class="row">
+<input id="vLabel" type="text" placeholder="label">
+<button id="vCheck">check</button>
+<button class="primary" id="vAddAcct">add</button>
+</div>
+<div class="vaddmsg" id="vAddMsg"></div>
 </div>
 <div class="verr" id="vErr" hidden></div>
 <div id="vPool" class="vpool"></div>
@@ -843,9 +863,9 @@ window.dispatchEvent(new Event("rfb-ready"));
 </script>
 <script>
 "use strict";
-/* loli-finder-v7.5 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC TOR_BOOTSTRAP TOR_FRESH_DISPLAY VNC_FALLBACK TOR_SCALE_FLOOR NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
-const VERSION = "7.5";
-const BUILD = "v7.5-vnc-resize";
+/* loli-finder-v7.6 capability: LIKER_HOSTS VENICE_POOL VENICE_DIAG CLERK_POOL VENICE_COOKIE_CHECK UNDATED_SECTION CHROME_HEADFUL CHROME_TABS CHROME_FULLSCREEN CHROME_DL_INDEX CHROME_STEALTH CHROME_PROXY CHROME_RAWFrames CHROME_POINTER CHROME_CURSOR CHROME_QUALITY TOR_VNC TOR_BOOTSTRAP TOR_FRESH_DISPLAY VNC_FALLBACK TOR_SCALE_FLOOR NOTES_VAULT NOTES_TABS PAD_SYNC FEED_INAPP_OPEN XVFB_MANAGED */
+const VERSION = "7.6";
+const BUILD = "v7.6-clerk-pool";
 const LIKER_CAP = 10;
 const LIKER_TIMEOUT = 20000;
 const LIKER_MAX_INFLIGHT = 3;
@@ -944,7 +964,9 @@ L.push("");
 L.push("-- venice accounts --");
 if(!V.accounts.length) L.push("(none)");
 for(const a of V.accounts) L.push([a.id, a.kind, a.label, a.dead ? "dead" : a.exhausted ? "out" : "ok",
-(a.sentToday || 0) + "/" + (a.limit || 10), "used=" + (a.lastUsed ? new Date(a.lastUsed).toISOString() : "-")].join(" "));
+"remaining=" + (a.remaining == null ? "?" : a.remaining),
+"reset=" + (a.resetAt ? new Date(a.resetAt).toISOString() : "-"),
+"used=" + (a.lastUsed ? new Date(a.lastUsed).toISOString() : "-")].join(" "));
 L.push("");
 L.push("-- venice convo shape (roles only, no text) --");
 if(!V.convo.length) L.push("(none)");
@@ -3172,7 +3194,7 @@ $("#tStop").disabled = !T.running;
 if (on) $("#tHint").hidden = true;
 }
 /* the pane always fills. resize mode asks the server for real pixels, and if the
-   server refuses, scaleViewport upscales rather than leaving a small canvas */
+server refuses, scaleViewport upscales rather than leaving a small canvas */
 function tApplyScaling(){
 if (!T.rfb) return;
 const mode = $("#tScaling").value;
@@ -3371,7 +3393,7 @@ try{ await navigator.clipboard.writeText($("#tClipTxt").textContent); $("#tClipC
 $("#tClipX").onclick = () => { $("#tClip").hidden = true; };
 
 /* keep the remote framebuffer matched to the pane, debounced so a drag of the
-   window edge doesn't spray SetDesktopSize at the server */
+window edge doesn't spray SetDesktopSize at the server */
 let tRoTimer = null;
 T.ro = new ResizeObserver(() => {
 clearTimeout(tRoTimer);
@@ -3423,7 +3445,7 @@ box.innerHTML = "";
 if(!V.convo.length){
 const e = document.createElement("div");
 e.className = "vempty";
-e.innerHTML = "Nothing here yet. The transcript below is the context — whichever account answers, it sees all of it.<br><br>Provision a pool on the left and it will rotate under you before the current one runs dry.";
+e.innerHTML = "Nothing here yet. The transcript below is the context — whichever account answers, it sees all of it.<br><br>Add account cookies on the left and the pool rotates under you before the current one runs dry.";
 box.appendChild(e);
 return;
 }
@@ -3467,6 +3489,10 @@ wrap.dataset.idx = idx;
 return wrap;
 }
 
+function vLeft(a){
+return a.remaining == null ? null : a.remaining;
+}
+
 function vPaintPool(){
 const box = $("#vPool");
 box.innerHTML = "";
@@ -3479,7 +3505,7 @@ const top = document.createElement("div");
 top.className = "top";
 const kd = document.createElement("span");
 kd.className = "kd " + (a.kind || "");
-kd.textContent = a.kind || "acct";
+kd.textContent = a.kind === "web" ? "anon" : (a.kind || "acct");
 const nm = document.createElement("span");
 nm.className = "nm";
 nm.textContent = a.label || a.id;
@@ -3489,15 +3515,35 @@ row.appendChild(top);
 const bar = document.createElement("div");
 bar.className = "bar";
 const i = document.createElement("i");
-const used = a.sentToday || 0;
-const pct = Math.min(100, used / (a.limit || V.limit) * 100);
+const left = vLeft(a);
+const lim = a.limit || V.limit || 10;
+const pct = left == null ? 0 : Math.min(100, Math.max(0, left / Math.max(1, lim) * 100));
 i.style.width = pct + "%";
-i.className = pct >= 100 ? "out" : pct > 60 ? "low" : "";
+i.className = left === 0 ? "out" : left != null && left <= 1 ? "low" : "";
 bar.appendChild(i);
 row.appendChild(bar);
 const met = document.createElement("div");
 met.className = "met";
-met.textContent = a.dead ? "dead" : a.exhausted ? "spent" : used + "/" + (a.limit || V.limit);
+const st = document.createElement("span");
+st.className = "st";
+if(a.dead) st.textContent = "dead";
+else if(a.exhausted) st.textContent = "spent";
+else if(left == null) st.textContent = "unchecked";
+else st.textContent = left + " left";
+met.appendChild(st);
+if(a.resetAt){
+const r = document.createElement("span");
+r.textContent = new Date(a.resetAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+r.title = "resets " + new Date(a.resetAt).toString();
+met.appendChild(r);
+}
+if(a.kind === "clerk"){
+const re = document.createElement("button");
+re.textContent = "↻";
+re.title = "re-read this account's quota";
+re.onclick = () => vRecheck(a.id);
+met.appendChild(re);
+}
 const pin = document.createElement("button");
 pin.textContent = V.pinned === a.id ? "unpin" : "pin";
 pin.onclick = () => { V.pinned = V.pinned === a.id ? null : a.id; vEvent("pin", { id: a.id, on: !!V.pinned }); vPaintPool(); };
@@ -3512,7 +3558,7 @@ box.appendChild(row);
 if(!V.accounts.length){
 const e = document.createElement("div");
 e.className = "hint";
-e.textContent = "No accounts. Set VENICE_KEYS in the env, or paste a key.";
+e.textContent = "No accounts yet. Paste a __client cookie below.";
 box.appendChild(e);
 }
 }
@@ -3531,13 +3577,26 @@ vPaintPool();
 const active = V.pinned ? V.accounts.find(a => a.id === V.pinned) : V.accounts.find(a => !a.dead && !a.exhausted);
 $("#vAcct").textContent = active ? (active.label || active.id) : "no account";
 $("#vAcct").className = "vbadge" + (active ? " hot" : "");
-$("#vQuota").textContent = active ? (active.limit - (active.sentToday||0)) + " left" : "—";
+const left = active ? vLeft(active) : null;
+$("#vQuota").textContent = active ? (left == null ? "unchecked" : left + " left") : "—";
 if(!V.streaming) vAutoTopUp();
 }catch(err){
 $("#vReady").textContent = "offline";
 $("#vAcct").textContent = "server unreachable";
 $("#vAcct").className = "vbadge";
 vEvent("pool-fail", { err: err.message });
+}
+}
+
+async function vRecheck(id){
+try{
+const r = await fetch("./api/venice/limits/" + encodeURIComponent(id), { method: "POST" });
+const j = await r.json().catch(() => ({}));
+if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+vLog("rechecked " + id + " — " + j.remaining + " left", "s");
+vRefreshPool();
+}catch(err){
+vLog("recheck failed: " + err.message, "e");
 }
 }
 
@@ -3553,7 +3612,7 @@ err.hidden = false;
 err.textContent = j.lastError;
 }
 if(j.started){
-vLog("topping up — " + j.started + " queued", "w");
+vLog("topping up — " + j.started + " key(s) queued", "w");
 vEvent("provision", { want: V.target - ready, started: j.started });
 } else if(j.cooled){
 vEvent("provision-cooled", {});
@@ -3567,6 +3626,66 @@ vEvent("delete", { id });
 if(V.pinned === id) V.pinned = null;
 vLog("removed " + id);
 vRefreshPool();
+}
+
+function vCookieValue(){
+const raw = ($("#vCookie").value || "").trim();
+return raw.replace(/^__client=/, "").trim();
+}
+
+function vAddMsg(text, cls){
+const el = $("#vAddMsg");
+el.textContent = text || "";
+el.className = "vaddmsg" + (cls ? " " + cls : "");
+}
+
+async function vCheckCookie(){
+const val = vCookieValue();
+if(!val){ vAddMsg("paste a cookie first", "bad"); return; }
+$("#vCheck").disabled = true;
+vAddMsg("checking…");
+try{
+const r = await fetch("./api/venice/accounts", {
+method: "POST", headers: { "content-type": "application/json" },
+body: JSON.stringify({ cookie: val, check: true })
+});
+const j = await r.json().catch(() => ({}));
+if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+vAddMsg("ok — " + j.remaining + " left, resets " + new Date(j.resetAt).toLocaleTimeString(), "ok");
+vEvent("cookie-check", { remaining: j.remaining });
+}catch(err){
+vAddMsg(err.message, "bad");
+vEvent("cookie-check-fail", { err: err.message });
+}finally{
+$("#vCheck").disabled = false;
+}
+}
+
+async function vAddAccount(){
+const val = vCookieValue();
+if(!val){ vAddMsg("paste a cookie first", "bad"); return; }
+$("#vAddAcct").disabled = true;
+vAddMsg("adding…");
+try{
+const r = await fetch("./api/venice/accounts", {
+method: "POST", headers: { "content-type": "application/json" },
+body: JSON.stringify({ cookie: val, label: $("#vLabel").value.trim() })
+});
+const j = await r.json().catch(() => ({}));
+if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+vAddMsg("added " + (j.account?.label || "") + " — " + j.account?.remaining + " left", "ok");
+vLog("added " + (j.account?.label || j.account?.id), "s");
+vEvent("add-cookie", { id: j.account?.id, remaining: j.account?.remaining });
+$("#vCookie").value = "";
+$("#vLabel").value = "";
+vRefreshPool();
+}catch(err){
+vAddMsg(err.message, "bad");
+vLog("add failed: " + err.message, "e");
+vEvent("add-fail", { err: err.message });
+}finally{
+$("#vAddAcct").disabled = false;
+}
 }
 
 function vAttach(files){
@@ -3666,7 +3785,7 @@ const rotated = res.headers.get("x-venice-rotated");
 vEvent("response", { status: res.status, ctype, acct: reply.acct, rotated: rotated === "1" });
 if(/text\/html/.test(ctype)){
 vEvent("contract-mismatch", { why: "client got html", status: res.status });
-vNote("response was HTML — check VENICE_CHAT_PATH");
+vNote("response was HTML — Cloudflare refused the transport");
 }
 if(rotated === "1"){
 vLog("rotated to " + reply.acct + " — context carried", "w");
@@ -3778,25 +3897,11 @@ vLog("provision requested", "w");
 vEvent("provision-click", {});
 try{ await vAutoTopUp(); } finally { setTimeout(() => $("#vProvision").disabled = false, 4000); }
 };
-$("#vAddManual").onclick = async () => {
-const key = prompt("Paste a venice.ai API key:");
-if(!key || !key.trim()) return;
-const label = prompt("Label for this account (optional):") || "";
-try{
-const r = await fetch("./api/venice/accounts", {
-method:"POST", headers:{ "content-type":"application/json" },
-body: JSON.stringify({ key: key.trim(), label })
+$("#vCheck").onclick = () => vCheckCookie();
+$("#vAddAcct").onclick = () => vAddAccount();
+$("#vCookie").addEventListener("keydown", e => {
+if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); vAddAccount(); }
 });
-const j = await r.json();
-if(!r.ok) throw new Error(j.error || "HTTP " + r.status);
-vLog("added " + (j.account?.label || j.account?.id), "s");
-vEvent("add-manual", { id: j.account?.id, len: key.length });
-vRefreshPool();
-}catch(err){
-vLog("add failed: " + err.message, "e");
-vEvent("add-fail", { err: err.message });
-}
-};
 $("#vDiagCopy").onclick = copyBundle;
 $("#vDiagDl").onclick = async () => {
 const server = await vServerDiag();
